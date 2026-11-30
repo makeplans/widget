@@ -1,0 +1,85 @@
+/* Themes: the colours, corners, shadow and heading font of the themed widget,
+   as variables that every template's styles are written with. A theme is one
+   block here; it changes no layout. A page can also set any variable on the
+   element (makeplans-booking { --mb-accent: #0a7; }). */
+:host {
+  --mb-accent: #2f5bea;      /* the chosen day and time, links, focus */
+  --mb-on-accent: #fff;
+  --mb-action: var(--mb-accent); /* the button that moves the booking on */
+  --mb-on-action: var(--mb-on-accent);
+  --mb-bg: #fff;
+  --mb-soft: #f1f3f7;        /* days, the chosen time, loading blocks */
+  --mb-text: #1d2330;
+  --mb-muted: #6b7384;
+  --mb-line: #dde1e9;
+  --mb-error: #a5281b;
+  --mb-error-bg: #fbeae7;
+  --mb-ok: #2f7a3a;
+  --mb-ok-bg: #e8f3e6;
+  --mb-radius: 18px;         /* the card */
+  --mb-radius-s: 10px;       /* buttons and fields */
+  --mb-shadow: 0 12px 40px rgba(20, 30, 60, .1);
+  --mb-backdrop: rgba(15, 20, 35, .55);
+  --mb-heading-font: inherit;
+
+  display: block;
+  color-scheme: light;
+}
+:host([theme="dark"]) {
+  --mb-accent: #8fb0ff;
+  --mb-on-accent: #0e1424;
+  --mb-bg: #181b22;
+  --mb-soft: #252933;
+  --mb-text: #f1f3f6;
+  --mb-muted: #9ca4b3;
+  --mb-line: #343a47;
+  --mb-error: #ffb4a8;
+  --mb-error-bg: #4a211c;
+  --mb-ok: #9fdcaa;
+  --mb-ok-bg: #1f3a25;
+  --mb-shadow: 0 12px 40px rgba(0, 0, 0, .45);
+  --mb-backdrop: rgba(0, 0, 0, .7);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :host([theme="auto"]) {
+    --mb-accent: #8fb0ff;
+    --mb-on-accent: #0e1424;
+    --mb-bg: #181b22;
+    --mb-soft: #252933;
+    --mb-text: #f1f3f6;
+    --mb-muted: #9ca4b3;
+    --mb-line: #343a47;
+    --mb-error: #ffb4a8;
+    --mb-error-bg: #4a211c;
+    --mb-ok: #9fdcaa;
+    --mb-ok-bg: #1f3a25;
+    --mb-shadow: 0 12px 40px rgba(0, 0, 0, .45);
+    --mb-backdrop: rgba(0, 0, 0, .7);
+    color-scheme: dark;
+  }
+}
+:host([theme="warm"]) {
+  --mb-accent: #bb4e45;
+  --mb-action: #f2c14e;
+  --mb-on-action: #3d261b;
+  --mb-soft: #f6efe8;
+  --mb-text: #33291f;
+  --mb-muted: #766960;
+  --mb-line: #eadfd5;
+  --mb-radius: 22px;
+  --mb-radius-s: 12px;
+  --mb-shadow: 0 18px 50px rgba(93, 47, 42, .12);
+  --mb-backdrop: rgba(60, 25, 20, .55);
+  --mb-heading-font: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+}
+:host([theme="mono"]) {
+  --mb-accent: #111;
+  --mb-soft: #f2f2f2;
+  --mb-text: #111;
+  --mb-muted: #666;
+  --mb-line: #111;
+  --mb-radius: 0;
+  --mb-radius-s: 0;
+  --mb-shadow: none;
+}

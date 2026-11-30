@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Makeplans widget: a Book button</title>
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back" href="index.html">← All demos</a>
+    <h1>A "Book" button, and the next free times</h1>
+    <p class="lead">With <code>mode="popup"</code> the form stays out of the page until it is asked for. Any link or button with <code>data-booking-open</code> opens it. Give a link your booking site as its address, and it still works if the script fails to load.</p>
+
+    <div class="example" data-show>
+      <a class="btn" href="https://example.makeplans.com" data-booking-open>Book a time</a>
+
+      <makeplans-booking mode="popup" account="example" service-id="1"></makeplans-booking>
+    </div>
+
+    <h2>The next free times</h2>
+    <p><code>&lt;makeplans-times&gt;</code> shows the next free times. A click opens the same popup with that time already chosen.</p>
+    <div class="example" data-show>
+      <makeplans-times account="example" service-id="1" count="3"></makeplans-times>
+    </div>
+  </div>
+  <script src="show-code.js"></script>
+  <script src="dummy.js"></script>
+  <script src="../dist/makeplans-widget.js"></script>
+</body>
+</html>

@@ -1,0 +1,560 @@
+/* Template "steps": a card with three steps, the days as a strip of five and
+   the times of the chosen day in a grid. Layout only; every colour, corner
+   and shadow is a variable from themes.css. */
+[hidden] {
+  display: none !important;
+}
+svg {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button,
+input,
+textarea {
+  font: inherit;
+}
+.mb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.mb-card {
+  container-type: inline-size;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 1.4rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: start;
+  color: var(--mb-text);
+  background: var(--mb-bg);
+  border: 1px solid var(--mb-line);
+  border-radius: var(--mb-radius);
+  box-shadow: var(--mb-shadow);
+}
+h3 {
+  margin: 0 0 .2rem;
+  font-family: var(--mb-heading-font);
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+h3:focus,
+[tabindex="-1"]:focus {
+  outline: none;
+}
+a {
+  color: var(--mb-accent);
+}
+
+.mb-resource {
+  margin: 0 0 .15rem;
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--mb-accent);
+}
+.mb-resource:empty,
+.mb-chosen small:empty {
+  display: none;
+}
+.mb-chosen small {
+  display: block;
+  font-size: .78rem;
+  font-weight: 400;
+  color: var(--mb-muted);
+}
+.mb-when [data-resource]:not(:empty)::after {
+  content: ' ·';
+}
+
+/* Step line */
+.bk-steps {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 0 0 1.1rem;
+  padding: 0;
+  list-style: none;
+  font-size: .78rem;
+  color: var(--mb-muted);
+}
+.bk-steps li {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  white-space: nowrap;
+}
+.bk-steps li + li::before {
+  content: '';
+  width: 1.3rem;
+  height: 1px;
+  margin-inline-end: .15rem;
+  background: var(--mb-line);
+}
+.bk-steps b {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  font-size: .72rem;
+  background: var(--mb-soft);
+  border-radius: 50%;
+}
+.bk-steps .is-current {
+  font-weight: 600;
+  color: var(--mb-text);
+}
+.bk-steps .is-current b,
+.bk-steps .is-done b {
+  color: var(--mb-on-accent);
+  background: var(--mb-accent);
+}
+/* A finished step shows a check in place of its number */
+.bk-steps .is-done b {
+  font-size: 0;
+}
+.bk-steps .is-done b::before {
+  content: '';
+  width: .28rem;
+  height: .55rem;
+  margin-top: -.12rem;
+  border: solid var(--mb-on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.mb-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem .9rem;
+  margin: 0 0 1rem;
+  font-size: .84rem;
+  color: var(--mb-muted);
+}
+.mb-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+}
+.mb-meta > span:has([data-duration]:empty) {
+  display: none;
+}
+.mb-meta svg {
+  color: var(--mb-accent);
+}
+/* Some languages write the time zone's name without a capital */
+[data-zone] {
+  display: inline-block;
+}
+[data-zone]::first-letter {
+  text-transform: uppercase;
+}
+.mb-status {
+  margin: 0 0 1rem;
+  padding: .6rem .8rem;
+  font-size: .9rem;
+  color: var(--mb-error);
+  background: var(--mb-error-bg);
+  border-radius: var(--mb-radius-s);
+}
+
+/* Day strip */
+.bk-daynav {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) 1.6rem;
+  gap: .35rem;
+  align-items: stretch;
+  margin-bottom: .9rem;
+}
+.bk-arrow {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 1.2rem;
+  color: var(--mb-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.bk-arrow:disabled {
+  opacity: .3;
+  cursor: default;
+}
+.bk-arrow:dir(rtl) svg {
+  transform: scaleX(-1);
+}
+.bk-days {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .35rem;
+}
+.bk-day {
+  padding: .45rem 0 .5rem;
+  text-align: center;
+  color: var(--mb-text);
+  background: var(--mb-soft);
+  border: 1px solid transparent;
+  border-radius: var(--mb-radius-s);
+  cursor: pointer;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.bk-day small {
+  display: block;
+  font-size: .72rem;
+  text-transform: capitalize;
+  opacity: .75;
+}
+.bk-day b {
+  display: block;
+  font-size: 1.05rem;
+}
+.bk-day[aria-checked="true"] small {
+  opacity: 1;
+}
+.bk-day:hover {
+  border-color: var(--mb-accent);
+}
+.bk-day[aria-checked="true"] {
+  color: var(--mb-on-accent);
+  background: var(--mb-accent);
+}
+
+/* Time grid */
+.bk-part {
+  margin: 0 0 .35rem;
+  font-size: .72rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--mb-muted);
+}
+.bk-group {
+  margin-bottom: .9rem;
+}
+[data-slots] {
+  display: flow-root;
+}
+.bk-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .4rem;
+}
+.bk-slot {
+  padding: .55rem 0;
+  font-size: .88rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--mb-text);
+  background: var(--mb-bg);
+  border: 1.5px solid var(--mb-line);
+  border-radius: var(--mb-radius-s);
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.bk-slot:hover {
+  border-color: var(--mb-accent);
+}
+.bk-slot[aria-checked="true"] {
+  font-weight: 600;
+  color: var(--mb-on-accent);
+  background: var(--mb-accent);
+  border-color: var(--mb-accent);
+}
+@media (pointer: coarse) {
+  .bk-slot {
+    padding-block: .75rem;
+  }
+}
+/* Narrow: three times across, and only the current step is named */
+@container (max-width: 330px) {
+  .bk-slots {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .bk-steps li:not(.is-current) {
+    font-size: 0;
+  }
+}
+.bk-day:focus-visible,
+.bk-slot:focus-visible,
+.bk-arrow:focus-visible,
+.mb-go:focus-visible,
+.mb-small:focus-visible,
+.mb-close:focus-visible,
+.mb-chosen button:focus-visible,
+.mb-link:focus-visible {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 2px;
+}
+
+/* The button that moves the booking on */
+.mb-go {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin-top: .3rem;
+  padding: .85rem 1rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  color: var(--mb-on-action);
+  background: var(--mb-action);
+  border: 0;
+  border-radius: var(--mb-radius-s);
+  cursor: pointer;
+  transition: transform .15s, background .2s, color .2s;
+}
+.mb-go:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.mb-go[data-continue]:disabled {
+  font-weight: 600;
+  color: var(--mb-muted);
+  background: var(--mb-soft);
+  cursor: default;
+}
+.mb-go[data-submit]:disabled,
+.mb-go[data-verify]:disabled {
+  opacity: .7;
+  cursor: progress;
+}
+.mb-small {
+  display: inline-block;
+  padding: .45rem .8rem;
+  font-size: .88rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--mb-accent);
+  background: none;
+  border: 1.5px solid var(--mb-accent);
+  border-radius: var(--mb-radius-s);
+  cursor: pointer;
+}
+
+/* Loading: the day strip and time grid as blocks, so the card keeps its size */
+.mb-skeleton .bk-days {
+  margin: 0 1.95rem .9rem;
+}
+.mb-skeleton .bk-slots {
+  margin-bottom: .9rem;
+}
+.mb-skeleton i {
+  height: 2.4rem;
+  background: var(--mb-soft);
+  border-radius: var(--mb-radius-s);
+  animation: mb-pulse 1.2s ease-in-out infinite alternate;
+}
+.mb-skeleton .bk-days i {
+  height: 3.3rem;
+}
+.mb-empty {
+  padding: 1.5rem 0 .5rem;
+  text-align: center;
+}
+.mb-empty p {
+  margin: 0 0 1rem;
+}
+
+/* Details */
+.mb-chosen {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  margin: 0 0 1rem;
+  padding: .6rem .8rem;
+  font-size: .9rem;
+  font-weight: 600;
+  background: var(--mb-soft);
+  border-radius: var(--mb-radius-s);
+}
+.mb-chosen button {
+  padding: 0;
+  font-size: .85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  color: var(--mb-accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+/* Small text buttons still get a finger-sized height */
+.mb-chosen button,
+.mb-link {
+  min-height: 1.5rem;
+}
+.bk-field {
+  display: block;
+  margin: 0 0 .7rem;
+  font-size: .82rem;
+  font-weight: 600;
+}
+.bk-field em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--mb-muted);
+}
+.bk-field input,
+.bk-field textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin: .25rem 0 0;
+  padding: .6rem .7rem;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--mb-text);
+  background: var(--mb-bg);
+  border: 1px solid var(--mb-line);
+  border-radius: var(--mb-radius-s);
+}
+.bk-field input:focus,
+.bk-field textarea:focus {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 1px;
+}
+.bk-field [aria-invalid="true"] {
+  border-color: var(--mb-error);
+}
+.bk-field textarea {
+  min-height: 3.6rem;
+  resize: vertical;
+}
+.bk-field small {
+  display: block;
+  margin-top: .3rem;
+  font-size: .95em;
+  font-weight: 400;
+  color: var(--mb-error);
+}
+
+/* Done */
+.mb-done {
+  padding-top: .5rem;
+  text-align: center;
+}
+.mb-done h3 {
+  margin-top: .7rem;
+}
+.mb-done p {
+  margin: .3rem 0;
+  font-size: .92rem;
+}
+.mb-done .mb-when {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.mb-done .mb-small,
+.mb-done .mb-go {
+  margin-top: .7rem;
+}
+.mb-code {
+  max-width: 16rem;
+  margin: 1rem auto 0;
+  text-align: start;
+}
+.mb-code input {
+  font-size: 1.2rem;
+  letter-spacing: .15em;
+  text-align: center;
+}
+.mb-check span {
+  display: grid;
+}
+.mb-check {
+  display: inline-grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  font-size: 1.5rem;
+  color: var(--mb-ok);
+  background: var(--mb-ok-bg);
+  border-radius: 50%;
+  animation: mb-pop .45s cubic-bezier(.2, 1.4, .4, 1);
+}
+
+.mb-link {
+  padding: 0;
+  font-size: .88rem;
+  text-decoration: underline;
+  color: var(--mb-accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Popup */
+dialog.mb-host {
+  box-sizing: border-box;
+  width: min(430px, calc(100vw - 1.5rem));
+  max-height: calc(100vh - 1.5rem);
+  /* From the top, not centred, so it doesn't move when a step is taller */
+  margin-top: max(.75rem, 8vh);
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--mb-text);
+  background: none;
+  border: 0;
+  border-radius: var(--mb-radius);
+}
+dialog.mb-host::backdrop {
+  background: var(--mb-backdrop);
+}
+dialog.mb-host[open] {
+  animation: mb-in .25s ease;
+}
+dialog.mb-host .mb-card {
+  position: relative;
+  padding-top: 2.6rem;
+  box-shadow: none;
+}
+.mb-close {
+  position: absolute;
+  top: .6rem;
+  inset-inline-end: .6rem;
+  display: grid;
+  place-items: center;
+  padding: .3rem;
+  font-size: 1.2rem;
+  color: var(--mb-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--mb-radius-s);
+  cursor: pointer;
+}
+
+@keyframes mb-pulse {
+  to { opacity: .45; }
+}
+@keyframes mb-pop {
+  from { transform: scale(.4); opacity: 0; }
+}
+@keyframes mb-in {
+  from { transform: translateY(8px); opacity: 0; }
+}
+/* Where the system replaces colours, the chosen day and time keep a mark */
+@media (forced-colors: active) {
+  .bk-day[aria-checked="true"],
+  .bk-slot[aria-checked="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mb-check,
+  dialog.mb-host[open],
+  .mb-skeleton i {
+    animation: none;
+  }
+}

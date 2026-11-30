@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Makeplans widget: your own markup</title>
+  <!-- Everything below is the page's own: the widget brings no styles here -->
+  <style>
+    body { max-width: 30rem; margin: 2rem auto; padding: 0 1rem; font-family: Georgia, serif; }
+    [hidden] { display: none !important; }
+    [data-days], [data-times] { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+    button { padding: .5rem .8rem; font: inherit; background: #fff; border: 1px solid #999; cursor: pointer; }
+    [aria-checked="true"] { color: #fff; background: #00695c; border-color: #00695c; }
+    label { display: block; margin: .6rem 0; }
+    input { display: block; width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; }
+    [data-error], [data-status], [data-code-error] { color: #b00020; }
+  </style>
+</head>
+<body>
+  <p><a href="index.html">← All demos</a></p>
+  <h1>Book a haircut</h1>
+  <p>Everything on this page is the page's own markup and CSS; view the source to copy it. The code is 123456.</p>
+
+  <makeplans-booking mode="inline" account="example" service-id="1">
+    <p data-status role="alert" hidden data-taken="That time was just taken. Pick another." data-failed="Something went wrong. Try again."></p>
+
+    <div data-step="time">
+      <p data-loading>Finding free times…</p>
+      <div data-picker hidden>
+        <strong data-month></strong>
+        <div>
+          <button type="button" data-page="-1">Earlier</button>
+          <button type="button" data-page="1">Later</button>
+        </div>
+        <div data-days role="radiogroup" aria-label="Day"></div>
+        <div data-slots role="radiogroup" aria-label="Time" data-morning="Morning" data-afternoon="Afternoon"></div>
+        <button type="button" data-continue data-label="Continue" data-idle="Choose a time" disabled>Choose a time</button>
+      </div>
+      <div data-empty hidden>
+        <p data-empty-text data-text-full="No free times right now." data-text-error="The times could not be loaded."></p>
+        <button type="button" data-retry>Try again</button>
+      </div>
+    </div>
+
+    <form data-step="details" hidden novalidate>
+      <p><span tabindex="-1" data-when></span> <button type="button" data-back>Change</button></p>
+      <label>Full name
+        <input name="name" required>
+        <small data-error hidden data-required="Please fill in this field."></small>
+      </label>
+      <label>Email
+        <input name="email" type="email" required>
+        <small data-error hidden data-required="Please fill in this field." data-invalid="Not a valid email address."></small>
+      </label>
+      <!-- Any other name is sent to Makeplans in custom_data -->
+      <label>Hair length
+        <input name="hair_length">
+        <small data-error hidden></small>
+      </label>
+      <button data-submit data-label="Book" data-sending="Booking…">Book</button>
+    </form>
+
+    <div data-step="done" hidden>
+      <h2 tabindex="-1"><span data-pending>Check your email</span><span data-payment hidden>One step left</span><span data-approval hidden>Request sent</span><span data-confirmed hidden>See you then!</span></h2>
+      <p data-when></p>
+      <div data-pending data-by="code">
+        <label>The code we sent to <b data-email></b> (123456 here)
+          <input data-code inputmode="numeric" autocomplete="one-time-code">
+          <small data-code-error hidden data-wrong="That code isn't right." data-failed="Something went wrong. Try again."></small>
+        </label>
+        <button type="button" data-verify data-label="Confirm" data-sending="Confirming…">Confirm</button>
+      </div>
+      <p data-pending data-by="link">Click the link we sent to <b data-email></b>.</p>
+      <p data-payment hidden><a data-pay href="#">Pay now</a> to complete your booking.</p>
+      <p data-approval hidden>We'll email you when your booking is approved.</p>
+      <p data-confirmed hidden><button type="button" data-again>Book another</button></p>
+      <p data-confirmed hidden><a data-calendar href="#">Add to calendar</a></p>
+    </div>
+
+    <template data-part="day"><button type="button" role="radio" data-day><span data-weekday></span> <b data-date></b></button></template>
+    <template data-part="group"><div><em data-label></em><div data-times></div></div></template>
+    <template data-part="slot"><button type="button" role="radio" data-slot></button></template>
+  </makeplans-booking>
+
+  <script src="dummy.js"></script>
+  <script src="../dist/makeplans-widget.core.js"></script>
+</body>
+</html>

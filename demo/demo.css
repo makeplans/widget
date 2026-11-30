@@ -1,0 +1,18 @@
+/* Shared by the demo pages. Nothing here styles the widget. */
+body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; color: #222; background: #f4f5f7; }
+.page { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+.back { font-size: .9rem; color: #555; }
+h1 { margin: .5rem 0; font-size: 1.7rem; line-height: 1.2; }
+h2 { margin: 2.5rem 0 .5rem; font-size: 1.15rem; }
+p { margin: .5rem 0; }
+.lead { color: #555; }
+code { padding: .1em .3em; font-size: .9em; background: #e6e8ec; border-radius: 4px; }
+pre { margin: 1rem 0; padding: 1rem; overflow-x: auto; font-size: .85rem; line-height: 1.5; color: #e8eaf0; background: #1c1f26; border-radius: 10px; }
+pre code { padding: 0; background: none; }
+.example { margin: 1rem 0; }
+.btn { display: inline-block; padding: .7rem 1.2rem; font-weight: 600; color: #fff; text-decoration: none; background: #222; border-radius: 8px; }
+.note { padding: .7rem 1rem; font-size: .9rem; background: #fff7d6; border-radius: 8px; }
+ul.cases { padding: 0; list-style: none; }
+ul.cases li { margin: .8rem 0; padding: 1rem 1.2rem; background: #fff; border-radius: 10px; }
+ul.cases a { font-weight: 600; color: #1a3fc4; }
+ul.cases span { display: block; color: #555; }

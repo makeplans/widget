@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Makeplans widget: a booking form in the page</title>
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back" href="index.html">← All demos</a>
+    <h1>A booking form in the page</h1>
+    <p class="lead">Put the tag where the form should be. <code>account</code> is the name in your Makeplans address, <code>service-id</code> the service to book.</p>
+
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="1"></makeplans-booking>
+    </div>
+
+    <h2>Choose the fields</h2>
+    <p>Name and email are always asked for. <code>fields</code> lists what else; a <code>*</code> makes a field required.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="2" fields="name email phonenumber*"></makeplans-booking>
+    </div>
+  </div>
+  <script src="show-code.js"></script>
+  <script src="dummy.js"></script>
+  <script src="../dist/makeplans-widget.js"></script>
+</body>
+</html>

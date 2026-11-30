@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Widget tests: running</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; margin: 2rem; }
+    li.fail { color: #b00020; font-weight: 600; }
+    #stage { position: absolute; left: -9999px; width: 420px; }
+  </style>
+</head>
+<body>
+  <!-- The elements in a browser against a stand-in for the API. Run `node
+       build.js`, open this file, and read the list (or the page title).
+       Each test uses its own service id, so they don't share times. -->
+  <h1>Widget tests</h1>
+  <ol id="results"></ol>
+  <div id="stage"></div>
+
+  <script>
+    var sent = [];
+    // What the stand-in API does differently for a service id
+    var cases = {2: 'taken', 3: 'payment'};
+
+    function answer(method, url, body) {
+      var service = /\/services\/(\d+)\/slots/.exec(url.pathname);
+      if (service) {
+        var day = new Date();
+        day.setDate(day.getDate() + 1);
+        return [200, [9, 10, 14].map(function(hour, i) {
+          var start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour);
+          return {timestamp: start.toISOString(), timestamp_end: new Date(+start + 30 * 60000).toISOString(), free: 1, available_resources: i === 1 ? [1] : [1, 2]};
+        })];
+      }
+      if (/\/resources\/\d+/.test(url.pathname)) return [200, {resource: {title: 'Room two'}}];
+      if (method === 'POST') {
+        if (cases[body.booking.service_id] === 'taken') return [400, {base: ['Not available at selected time.']}];
+        return [200, {booking: Object.assign({id: body.booking.service_id, state: 'awaiting_verification', token: 't', verification_method: 'email', expires_at: new Date(Date.now() + 600000).toISOString()}, body.booking)}];
+      }
+      if (method === 'PUT') {
+        var id = +/\/bookings\/(\d+)/.exec(url.pathname)[1];
+        if (body.verification_code !== '123456') return [400, {error: {description: 'Incorrect code'}}];
+        return [200, {booking: cases[id] === 'payment' ? {id: id, state: 'awaiting_payment', payment_url: 'https://pay.example/1'} : {id: id, state: 'confirmed'}}];
+      }
+      return [404, {}];
+    }
+
+    document.addEventListener('makeplans-booking:client', function(event) {
+      event.detail.client = new Makeplans(event.detail.cfg.api, {fetch: function(address, init) {
+        var body = init.body && JSON.parse(init.body);
+        sent.push({method: init.method, url: address, body: body});
+        var result = answer(init.method, new URL(address), body);
+        return Promise.resolve({ok: result[0] < 400, status: result[0], json: function() { return Promise.resolve(result[1]); }});
+      }});
+    });
+  </script>
+  <script src="../dist/makeplans-widget.js"></script>
+  <script>
+    var stage = document.getElementById('stage');
+    var wait = function(ms) { return new Promise(function(done) { setTimeout(done, ms || 30); }); };
+
+    function assert(ok, what) { if (!ok) throw new Error(what); }
+
+    // Adds markup to the page and resolves with its booking element, loaded
+    async function mount(html) {
+      stage.innerHTML = html;
+      var widget = stage.querySelector('makeplans-booking');
+      await widget.load();
+      return widget;
+    }
+    function type(root, name, value) {
+      var field = root.querySelector('[name="' + name + '"]');
+      field.value = value;
+      field.dispatchEvent(new Event('input', {bubbles: true, composed: true}));
+    }
+    // Picks the first time and fills in the details, up to pressing the book button
+    async function book(root) {
+      root.querySelector('[data-slot]').click();
+      root.querySelector('[data-continue]').click();
+      type(root, 'name', 'Kari Nordmann');
+      type(root, 'email', 'kari@example.org');
+      root.querySelector('[data-submit]').click();
+      await wait();
+    }
+    async function code(root, value) {
+      root.querySelector('[data-code]').value = value;
+      root.querySelector('[data-verify]').click();
+      await wait();
+    }
+    function step(root) {
+      return Array.from(root.querySelectorAll('[data-step]')).filter(function(el) { return !el.hidden; })[0].getAttribute('data-step');
+    }
+    function showing(root, selector) {
+      var el = root.querySelector(selector);
+      return !!el && !el.closest('[hidden]');
+    }
+    // A booking element with the page's own markup, and `fields` in its form
+    function own(service, fields) {
+      return '<makeplans-booking account="example" service-id="' + service + '">' +
+        '<div data-step="time"><div data-days></div><div data-slots></div><button type="button" data-continue data-label="Go" data-idle="Pick" disabled>Pick</button></div>' +
+        '<form data-step="details" hidden novalidate><label><input name="name" required><small data-error hidden data-required="Required"></small></label>' +
+        '<label><input name="email" type="email" required><small data-error hidden data-required="Required"></small></label>' +
+        fields + '<button data-submit data-label="Book">Book</button></form>' +
+        '<div data-step="done" hidden><p data-pending><input data-code><button type="button" data-verify data-label="OK">OK</button></p><p data-confirmed hidden>Booked</p></div>' +
+        '<template data-part="day"><button type="button" role="radio" data-day><span data-weekday></span><b data-date></b></button></template>' +
+        '<template data-part="group"><div><i data-label></i><div data-times></div></div></template>' +
+        '<template data-part="slot"><button type="button" role="radio" data-slot></button></template>' +
+        '</makeplans-booking>';
+    }
+    function lastBooking() {
+      return sent.filter(function(call) { return call.method === 'POST'; }).pop().body.booking;
+    }
+
+    var tests = {
+      'ready-made: draws itself in the page language and books with a code': async function() {
+        var confirmed = null;
+        document.addEventListener('makeplans-booking:confirmed', function(event) { confirmed = event.detail; }, {once: true});
+        var widget = await mount('<makeplans-booking account="example" service-id="1"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        assert(root && root.querySelector('h3').textContent === 'Pick a time', 'draws the English template');
+        assert(root.querySelectorAll('[data-slot]').length === 3, 'shows the three times');
+        await book(root);
+        var posted = sent.filter(function(call) { return call.method === 'POST'; }).pop().body.booking;
+        assert(posted.service_id === 1 && posted.person_attributes.email === 'kari@example.org' && posted.person_attributes.locale === 'en', 'sends the booking');
+        assert(step(root) === 'done' && showing(root, '[data-code]'), 'asks for the code');
+        assert(widget.active() === root.querySelector('[data-code]'), 'puts the cursor in the code field');
+        await code(root, '000000');
+        assert(showing(root, '[data-code-error]'), 'says a wrong code is wrong');
+        assert(!confirmed, 'is not confirmed by a wrong code');
+        await code(root, '123456');
+        assert(showing(root, '[data-calendar]') && !showing(root, '[data-code]'), 'shows the booking as confirmed');
+        assert(confirmed && confirmed.serviceId === 1, 'fires the confirmed event');
+        assert(root.querySelector('[data-calendar]').href === 'https://example.makeplans.com/bookings/1/calendar.ics?token=t', 'links to the calendar file');
+        root.querySelector('[data-again]').click();
+        assert(step(root) === 'time' && root.querySelectorAll('[data-slot]').length === 2, 'offers another booking without the time just booked');
+      },
+
+      'the form holds back an empty name and a bad email': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="10"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var before = sent.length;
+        root.querySelector('[data-slot]').click();
+        root.querySelector('[data-continue]').click();
+        type(root, 'name', ''); // remembered from the test before
+        type(root, 'email', 'kari@example');
+        root.querySelector('[data-submit]').click();
+        await wait();
+        assert(sent.length === before, 'sends nothing');
+        assert(root.querySelector('[name="name"]').getAttribute('aria-invalid') === 'true', 'marks the name');
+        assert(root.querySelector('[name="email"]').getAttribute('aria-describedby'), 'ties the error to the email field');
+      },
+
+      'fields chooses and requires the fields': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="11" fields="name email phonenumber*"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        assert(root.querySelector('[name="phonenumber"]').required, 'phone is required');
+        assert(!root.querySelector('[name="notes"]'), 'notes is left out');
+      },
+
+      'a time that was just taken sends the visitor back to pick another': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="2"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        await book(root);
+        assert(step(root) === 'time', 'is back on the times');
+        assert(showing(root, '[data-status]') && root.querySelectorAll('[data-slot]').length === 2, 'says so and drops the time');
+      },
+
+      'a booking that needs payment links to the payment page': async function() {
+        var confirmed = false;
+        var listen = function() { confirmed = true; };
+        document.addEventListener('makeplans-booking:confirmed', listen);
+        var widget = await mount('<makeplans-booking account="example" service-id="3"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        await book(root);
+        await code(root, '123456');
+        document.removeEventListener('makeplans-booking:confirmed', listen);
+        assert(showing(root, '[data-pay]') && root.querySelector('[data-pay]').href === 'https://pay.example/1', 'shows the pay link');
+        assert(!showing(root, '[data-calendar]') && !confirmed, 'is not shown or announced as confirmed');
+      },
+
+      'resource-id shows and books one resource': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="4" resource-id="2"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        assert(root.querySelectorAll('[data-slot]').length === 2, 'shows only that resource\'s times');
+        await wait();
+        assert(root.querySelector('[data-resource]').textContent === 'Room two', 'names the resource');
+        await book(root);
+        assert(sent.filter(function(call) { return call.method === 'POST'; }).pop().body.booking.resource_id === 2, 'books that resource');
+      },
+
+      'times open the popup at the time clicked, for their resource': async function() {
+        var widget = await mount('<makeplans-times account="example" service-id="5" resource-id="2" count="2"></makeplans-times>' +
+          '<makeplans-booking mode="popup" account="example" service-id="5"></makeplans-booking>');
+        await wait();
+        var pills = stage.querySelector('makeplans-times').shadowRoot.querySelectorAll('button');
+        assert(pills.length === 3 && pills[2].textContent === 'More times', 'two times and "More times"');
+        pills[1].click();
+        await wait();
+        var root = widget.shadowRoot;
+        assert(root.querySelector('dialog').open && step(root) === 'details', 'opens on the details');
+        assert(widget.cfg.resource === 2 && widget.store.slot.raw.timestamp === pills[1].getAttribute('data-booking-time'), 'with that resource and time');
+        root.querySelector('[data-close]').click();
+        pills[2].click();
+        await wait();
+        assert(step(root) === 'time', '"More times" opens on the times');
+        root.querySelector('[data-close]').click();
+      },
+
+      'own markup: works in the page, and skips the parts left out': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="6">' +
+          '<div data-step="time"><div data-days></div><div data-slots></div><button type="button" data-continue data-label="Go" data-idle="Pick" disabled>Pick</button></div>' +
+          '<form data-step="details" hidden novalidate><label><input name="name" required><small data-error hidden data-required="Required"></small></label>' +
+          '<label><input name="email" type="email" required><small data-error hidden data-required="Required"></small></label>' +
+          '<label><input name="shoe_size"><small data-error hidden></small></label><button data-submit data-label="Book">Book</button></form>' +
+          '<div data-step="done" hidden><p data-pending><input data-code><button type="button" data-verify data-label="OK">OK</button></p><p data-confirmed hidden>Booked</p></div>' +
+          '<template data-part="day"><button type="button" role="radio" data-day><span data-weekday></span><b data-date></b></button></template>' +
+          '<template data-part="group"><div><i data-label></i><div data-times></div></div></template>' +
+          '<template data-part="slot"><button type="button" role="radio" data-slot></button></template>' +
+          '</makeplans-booking>');
+        assert(!widget.shadowRoot, 'uses the page\'s markup');
+        type(widget, 'shoe_size', '42');
+        await book(widget);
+        assert(sent.filter(function(call) { return call.method === 'POST'; }).pop().body.booking.custom_data.shoe_size === '42', 'sends other fields as custom data');
+        await code(widget, '123456');
+        assert(showing(widget, '[data-confirmed]'), 'confirms');
+      },
+
+      'a widget sends only the fields of its own form': async function() {
+        var other = await mount(own(20, '<label><input name="pet"><small data-error hidden></small></label><label><input name="phonenumber"><small data-error hidden></small></label>'));
+        type(other, 'pet', 'Cat');
+        type(other, 'phonenumber', '99999999');
+        var widget = await mount('<makeplans-booking account="example" service-id="21" fields="name email"></makeplans-booking>');
+        await book(widget.shadowRoot);
+        var posted = lastBooking();
+        assert(posted.service_id === 21, 'books');
+        assert(!posted.custom_data && !posted.person_attributes.phonenumber, 'leaves out what was typed in another widget');
+      },
+
+      'own markup: fields keep the values they start with': async function() {
+        var widget = await mount(own(22,
+          '<label><input type="hidden" name="campaign" value="spring"><small data-error hidden></small></label>' +
+          '<label><select name="length"><option value="short">Short</option><option value="long" selected>Long</option></select><small data-error hidden></small></label>' +
+          '<label><input type="radio" name="colour" value="red"><input type="radio" name="colour" value="blue" checked><small data-error hidden></small></label>' +
+          '<label><input type="checkbox" name="news" value="yes" checked><small data-error hidden></small></label>' +
+          '<label><input type="checkbox" name="terms" value="yes"><small data-error hidden></small></label>' +
+          '<label><input name="city" value="Oslo"><small data-error hidden></small></label>'));
+        var field = function(selector) { return widget.querySelector(selector); };
+        assert(field('[name=campaign]').value === 'spring' && field('[name=length]').value === 'long' && field('[name=city]').value === 'Oslo', 'hidden, select and text');
+        assert(field('[name=colour][value=blue]').checked && !field('[name=colour][value=red]').checked && field('[name=news]').checked && !field('[name=terms]').checked, 'radio and checkboxes');
+        var set = function(selector, checked) {
+          field(selector).checked = checked;
+          field(selector).dispatchEvent(new Event('input', {bubbles: true}));
+        };
+        set('[name=colour][value=red]', true);
+        set('[name=news]', false);
+        set('[name=terms]', true);
+        await book(widget);
+        assert(field('[name=colour][value=red]').checked && !field('[name=news]').checked && field('[name=terms]').checked, 'stay as the visitor left them');
+        assert(JSON.stringify(lastBooking().custom_data) === JSON.stringify({campaign: 'spring', length: 'long', colour: 'red', terms: 'yes', city: 'Oslo'}), 'and are sent: ' + JSON.stringify(lastBooking().custom_data));
+      },
+
+      'taken out of the page it leaves the store, and joins it again when put back': async function() {
+        var widget = await mount('<makeplans-times account="example" service-id="23" count="2"></makeplans-times><makeplans-booking account="example" service-id="23"></makeplans-booking>');
+        var times = stage.querySelector('makeplans-times');
+        var store = widget.store;
+        assert(store.views.length === 2, 'both show the store');
+        widget.remove();
+        times.remove();
+        assert(store.views.length === 0, 'neither does when removed');
+        stage.appendChild(times);
+        stage.appendChild(widget);
+        assert(store.views.length === 2 && widget.store === store, 'both do again');
+        assert(widget.shadowRoot.querySelectorAll('[data-slot]').length === 3, 'with its times');
+      },
+
+      'a changed service-id shows that service': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="24"></makeplans-booking>');
+        var before = sent.length;
+        widget.setAttribute('service-id', '25');
+        await wait();
+        assert(widget.cfg.service === 25, 'reads the attribute');
+        assert(sent.slice(before).some(function(call) { return /\/services\/25\/slots/.test(call.url); }), 'fetches its times');
+        assert(widget.state === 'ready' && widget.shadowRoot.querySelectorAll('[data-slot]').length === 3, 'and shows them');
+        widget.setAttribute('resource-id', '2');
+        await wait();
+        assert(widget.cfg.resource === 2 && widget.shadowRoot.querySelectorAll('[data-slot]').length === 2, 'a changed resource-id shows that resource');
+      },
+
+      'showing another resource leaves the first store as it was': async function() {
+        var widget = await mount('<makeplans-booking mode="popup" account="example" service-id="26"></makeplans-booking>');
+        var any = widget.store;
+        widget.use(2);
+        assert(widget.cfg.resource === 2 && widget.store !== any, 'moves to the store of the resource');
+        assert(any.cfg.resource === null, 'the store for any resource is still that');
+      },
+
+      'ready-made: the styles are one stylesheet for all the widgets, not a <style>': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="27"></makeplans-booking><makeplans-booking account="example" service-id="27" theme="dark"></makeplans-booking>');
+        var roots = Array.from(stage.querySelectorAll('makeplans-booking')).map(function(el) { return el.shadowRoot; });
+        if (!('adoptedStyleSheets' in roots[0])) return;
+        assert(!roots[0].querySelector('style'), 'no <style>, which a Content Security Policy can refuse');
+        assert(roots[0].adoptedStyleSheets[0] === roots[1].adoptedStyleSheets[0], 'shared');
+        assert(getComputedStyle(roots[0].querySelector('.mb-card')).borderRadius === '18px', 'and applied');
+      }
+    };
+
+    // The elements start once the page is parsed
+    document.addEventListener('DOMContentLoaded', async function() {
+      var list = document.getElementById('results');
+      var failed = 0;
+      for (var name in tests) {
+        var item = document.createElement('li');
+        try {
+          await tests[name]();
+          item.textContent = '✔ ' + name;
+        } catch (error) {
+          failed++;
+          item.className = 'fail';
+          item.textContent = '✘ ' + name + ': ' + error.message;
+        }
+        list.appendChild(item);
+      }
+      stage.innerHTML = '';
+      document.title = 'Widget tests: ' + (failed ? failed + ' failed' : 'all ' + Object.keys(tests).length + ' passed');
+      window.testResults = {failed: failed, lines: Array.from(list.children).map(function(li) { return li.textContent; })};
+    });
+  </script>
+</body>
+</html>

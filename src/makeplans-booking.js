@@ -1,0 +1,806 @@
+// <makeplans-booking mode="inline | panel | popup">: book a time in three
+// steps (time, details, done) with the Makeplans public API, through the
+// client, the package @makeplans/client.
+//
+// The element works in two ways:
+//
+// 1. With the page's own markup inside it (full customisation). Every step
+//    is then in the page; this only shows the right one and fills in the days
+//    and times by cloning the <template data-part> elements. The page styles
+//    it. A part the page leaves out is skipped.
+// 2. Empty. The widget then draws itself in a shadow root, in the page's
+//    language (texts.json), and two attributes choose how:
+//    template: the markup and layout, one of src/templates/. So far only
+//      "steps" (default).
+//    theme: the colours and styling, one of the blocks in themes.css: light
+//      (default), dark, auto, warm or mono. Any theme goes with any template.
+//    Also accent="#0a7" (the main colour) and fields="name email
+//    phonenumber* notes" (which fields to ask for; * = required, and name
+//    and email always are).
+//
+// Attributes: account (the account's name, as in name.makeplans.com, or the
+// full address of its booking site), service-id (the service to book),
+// resource-id (only this resource of the service: one sauna of five, one
+// hairdresser; without it any free resource),
+// days-ahead (how far ahead times are offered, default 14), hours ("7-21":
+// only offer times within these hours of the visitor's own day) and locale
+// (the customer's language for emails from Makeplans, default the page's
+// when the API has it).
+//
+// Form fields: name, email and phonenumber are the customer, notes go on the
+// booking, and a field with any other name is sent in custom_data.
+//
+// mode: inline sits in the page, panel opens in place (under a bar, say; own
+// markup only), popup is a <dialog>. Any link with data-booking-open opens a
+// widget instead of following its href: the mode it names, else the inline
+// one, else the popup. data-booking-time (a slot timestamp) opens it with
+// that time chosen. On a page with several services or resources the link
+// says which with data-booking-service-id and data-booking-resource-id; a
+// widget without a resource-id of its own then shows that resource.
+//
+// After the customer has confirmed, a booking can still need payment
+// (the done step then links to Makeplans' payment page) or the account's
+// approval, depending on the account and service.
+//
+// A booking is made unverified, and the customer confirms it with a code
+// that Makeplans sends by email or SMS and the customer types into the done
+// step. An account can instead send a link by email; the API doesn't say
+// when it does, so such an account's widget is told with
+// verification="link", and the done step then follows the booking until the
+// link has been clicked. An element marked data-via="email" or "sms" shows
+// for that way of sending.
+//
+// Fires makeplans-booking:open, :time and :booked (bubbling), and
+// makeplans-booking:confirmed on the document once the booking is confirmed
+// (not while it awaits payment or approval), with detail.serviceId and
+// detail.resourceId. Before its first request it fires
+// makeplans-booking:client on the document; a listener can set
+// event.detail.client to use its own client (a proxy, test data) for
+// event.detail.cfg.
+
+function bookingConfig(el) {
+  return {
+    api: el.getAttribute('account'),
+    service: parseInt(el.getAttribute('service-id'), 10),
+    resource: parseInt(el.getAttribute('resource-id'), 10) || null,
+    daysAhead: parseInt(el.getAttribute('days-ahead'), 10) || 14,
+    hours: (el.getAttribute('hours') || '').split('-').map(Number),
+    locale: el.getAttribute('locale') || Makeplans.locale(bookingLocale),
+    verification: el.getAttribute('verification') || 'code'
+  };
+}
+
+// Dates and times are written in the page's language. Intl and the API know Norwegian as nb.
+var bookingLocale = (document.documentElement.lang === 'no' ? 'nb' : document.documentElement.lang) || undefined;
+
+function bookingFormat(date, options) {
+  return new Intl.DateTimeFormat(bookingLocale, options).format(date);
+}
+function bookingTime(date) {
+  return bookingFormat(date, {hour: 'numeric', minute: '2-digit'});
+}
+
+// What the widgets on a page share. The free times of a service are fetched
+// once (bookingTimes), there is one client per account (bookingClients), and
+// one store per account, service and resource: <makeplans-booking> and
+// <makeplans-times> elements for the same thing show the same times, and a
+// time chosen or a field filled in one shows in the others.
+var bookingTimes = {};
+var bookingClients = {};
+var bookingStores = {};
+// What the visitor has typed, by field name: kept for every widget on the
+// page, so a second booking doesn't ask again
+var bookingFields = {};
+// For ids that stay unique with several widgets in one page
+var bookingIds = 0;
+
+// A checkbox or radio button: its value is fixed, and checked says whether it counts
+function bookingChoice(field) {
+  return field.type === 'checkbox' || field.type === 'radio';
+}
+
+function bookingClient(cfg) {
+  if (!bookingClients[cfg.api]) {
+    var ask = new CustomEvent('makeplans-booking:client', {detail: {cfg: cfg, client: null}});
+    document.dispatchEvent(ask);
+    bookingClients[cfg.api] = ask.detail.client || new Makeplans(cfg.api);
+  }
+  return bookingClients[cfg.api];
+}
+
+function bookingStoreFor(cfg) {
+  var key = [cfg.api, cfg.service, cfg.resource || ''].join(' ');
+  if (!bookingStores[key]) bookingStores[key] = {
+    cfg: cfg,
+    slots: null,
+    slot: null,
+    fields: bookingFields,
+    booked: false,
+    booking: null, // as the API returned it, once made
+    title: '', // of the resource, when the store is for one
+    views: [],
+    request: null,
+
+    // Resolves with the free times in the booking window, soonest first, in the
+    // visitor's time zone: {start, end, day: local 'YYYY-MM-DD', raw: API slot}
+    load: function(cfg) {
+      var store = this;
+      var times = cfg.api + ' ' + cfg.service;
+      if (!this.request) {
+        if (!bookingTimes[times]) {
+          var from = new Date();
+          var to = new Date();
+          to.setDate(to.getDate() + cfg.daysAhead);
+          bookingTimes[times] = bookingClient(cfg).slots(cfg.service, {from: from, to: to});
+        }
+        this.request = bookingTimes[times].then(function(items) {
+          store.slots = items.map(function(raw) {
+            return {start: raw.start, end: raw.end, day: Makeplans.day(raw.start), raw: raw};
+          }).filter(function(slot) {
+            // cfg.hours: the account's office hours can be the middle of the night where the visitor is
+            var hour = slot.start.getHours();
+            return slot.raw.free > 0 && (!cfg.resource || (slot.raw.available_resources || []).indexOf(cfg.resource) >= 0) &&
+              (cfg.hours.length < 2 || (hour >= cfg.hours[0] && hour < cfg.hours[1]));
+          }).sort(function(a, b) { return a.start - b.start; });
+          return store.slots;
+        });
+        this.request.catch(function() {
+          store.request = null;
+          delete bookingTimes[times];
+        });
+        // The resource's name, for [data-resource]
+        if (cfg.resource) bookingClient(cfg).resource(cfg.resource).then(function(resource) {
+          store.set({title: resource.title || ''});
+        }, function() {});
+      }
+      return this.request;
+    },
+
+    // Reads the booking every few seconds until the visitor has clicked the
+    // link in the email, or the booking has expired. Not with a code: the
+    // widget itself sends that, and gets the new state back.
+    watch: function(cfg) {
+      var store = this;
+      var booking = this.booking;
+      clearTimeout(this.timer);
+      if (cfg.verification !== 'link') return;
+      if (!booking || booking.state !== 'awaiting_verification' || new Date(booking.expires_at) < new Date()) return;
+      this.timer = setTimeout(function() {
+        if (document.hidden) return store.watch(cfg);
+        bookingClient(cfg).booking(booking.id, booking.token).then(function(fresh) {
+          store.set({booking: Object.assign({}, booking, fresh)});
+        }, function() {}).then(function() { store.watch(cfg); });
+      }, 4000);
+    },
+
+    // Back to choosing a time, once a booking is through: for the next one.
+    // Not while it waits for the code or for payment, which would be lost.
+    restart: function() {
+      if (!this.booking || ['confirmed', 'awaiting_confirmation'].indexOf(this.booking.state) < 0) return;
+      this.confirmed = false;
+      this.set({booked: false, booking: null, slot: null});
+    },
+
+    set: function(patch) {
+      Object.assign(this, patch);
+      if (this.booking && this.booking.state === 'confirmed' && !this.confirmed) {
+        this.confirmed = true;
+        document.dispatchEvent(new CustomEvent('makeplans-booking:confirmed', {detail: {serviceId: cfg.service, resourceId: cfg.resource}}));
+      }
+      this.views.forEach(function(view) { view.render(); });
+    }
+  };
+  return bookingStores[key];
+}
+
+// A time that has just been booked is no longer offered: not by the store it
+// was booked in, and not by the others of the service that showed it for the
+// same resource
+function bookingTaken(store, slot, resource) {
+  var raw = slot.raw;
+  if (resource) raw.available_resources = (raw.available_resources || []).filter(function(id) { return id !== resource; });
+  Object.keys(bookingStores).forEach(function(key) {
+    var other = bookingStores[key];
+    if (!other.slots || other.cfg.api !== store.cfg.api || other.cfg.service !== store.cfg.service) return;
+    var gone = function(s) {
+      if (s.raw !== raw) return false;
+      if (other === store) return true;
+      return other.cfg.resource ? other.cfg.resource === resource : !raw.available_resources.length;
+    };
+    if (!other.slots.some(gone)) return;
+    other.set({slots: other.slots.filter(function(s) { return !gone(s); }), slot: other.slot && gone(other.slot) ? null : other.slot});
+  });
+}
+
+// The widget's own markup and styles in a shadow root, for an element the
+// page left empty. bookingTheme ({themes, templates: {name: {html, css}},
+// times, texts}) is added by the build. A template's outermost element is .mb-card,
+// and its optional form fields are marked data-field. Its pieces carry the
+// part names a page can style with ::part(): card, steps, heading, day,
+// slot, button, field, status and resource; the chosen day and time are
+// also part "selected".
+// The ready-made widget's texts in the page's language, English where one is missing
+function bookingTexts() {
+  var lang = (bookingLocale || navigator.language || 'en').toLowerCase().split('-')[0];
+  return Object.assign({}, bookingTheme.texts.en, bookingTheme.texts[lang === 'no' || lang === 'nn' ? 'nb' : lang]);
+}
+
+// accent="#rrggbb" as the theme's main colour. Text on it is white or near
+// black, whichever is easier to read.
+function bookingAccent(el) {
+  var accent = /^#([0-9a-f]{6})$/i.exec(el.getAttribute('accent') || '');
+  if (!accent) return;
+  var n = parseInt(accent[1], 16);
+  var light = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) > 150;
+  el.style.setProperty('--mb-accent', accent[0]);
+  el.style.setProperty('--mb-on-accent', light ? '#16181d' : '#fff');
+}
+
+// The styles of a shadow root as a stylesheet made in code: read once for all
+// the widgets on a page, and let through by a Content Security Policy that
+// stops <style> elements. Browsers without it get the <style>.
+var bookingSheets = {};
+function bookingStyles(root, css) {
+  if (!('adoptedStyleSheets' in root)) return root.insertAdjacentHTML('afterbegin', '<style>' + css + '</style>');
+  if (!bookingSheets[css]) (bookingSheets[css] = new CSSStyleSheet()).replaceSync(css);
+  root.adoptedStyleSheets = [bookingSheets[css]];
+}
+
+function bookingThemed(el) {
+  var texts = bookingTexts();
+  var escape = function(text) {
+    return text.replace(/[&<>"]/g, function(c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; });
+  };
+  var template = bookingTheme.templates[el.getAttribute('template')] || bookingTheme.templates.steps;
+  var html = template.html.replace(/\{(\w+)\}/g, function(all, key) { return key in texts ? escape(texts[key]) : all; });
+  var root = el.attachShadow({mode: 'open'});
+  root.innerHTML = html;
+  bookingStyles(root, bookingTheme.themes + template.css);
+
+  var asked = {name: true, email: true};
+  (el.getAttribute('fields') || 'name email phonenumber notes').split(/[\s,]+/).forEach(function(name) {
+    asked[name.replace('*', '')] = asked[name.replace('*', '')] || name.slice(-1) === '*';
+  });
+  root.querySelectorAll('[data-field]').forEach(function(label) {
+    var required = asked[label.getAttribute('data-field')];
+    if (required === undefined) return label.remove();
+    label.querySelector('[name]').required = required;
+    if (!required) label.querySelector('span').insertAdjacentHTML('beforeend', ' <em>(' + escape(texts.optional) + ')</em>');
+  });
+
+  if (el.getAttribute('mode') === 'popup') {
+    var dialog = document.createElement('dialog');
+    dialog.className = 'mb-host';
+    dialog.setAttribute('aria-label', texts.title);
+    dialog.appendChild(root.querySelector('.mb-card'));
+    dialog.firstChild.insertAdjacentHTML('beforeend', '<button type="button" class="mb-close" data-close aria-label="' + escape(texts.close) +
+      '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>');
+    root.appendChild(dialog);
+    // The page behind the popup stays put
+    dialog.addEventListener('close', function() { document.documentElement.style.overflow = ''; });
+  }
+
+  bookingAccent(el);
+  return root;
+}
+
+class MakeplansBooking extends HTMLElement {
+  // A change to one of these, once the widget has started, shows the times of
+  // what it now names
+  static observedAttributes = ['account', 'service-id', 'resource-id'];
+
+  connectedCallback() {
+    if (!this.isConnected) return;
+    // Put back in the page after being taken out of it
+    if (this.cfg) {
+      this.join(this.cfg);
+      return this.render();
+    }
+    // Met by the parser before what is inside it (a script in <head> without
+    // defer): wait for the rest of the page
+    if (document.readyState === 'loading') return document.addEventListener('DOMContentLoaded', this.connectedCallback.bind(this), {once: true});
+    var self = this;
+    this.root = this;
+    if (!this.querySelector('[data-step]')) {
+      if (typeof bookingTheme === 'undefined') return console.error('<makeplans-booking> has no markup, and this build of the widget has no theme.');
+      this.root = bookingThemed(this);
+    }
+    this.mode = this.getAttribute('mode') || 'inline';
+    this.host = this.root.querySelector('.mb-host');
+    this.message = '';
+    this.join(bookingConfig(this));
+
+    this.root.addEventListener('click', function(event) {
+      var button = event.target.closest('button');
+      if (event.target === self.host && self.mode === 'popup') return self.close();
+      if (!button || !self.root.contains(button)) return;
+      self.message = '';
+      if (button.hasAttribute('data-day')) { self.day = button.getAttribute('data-key'); self.store.set({slot: null}); }
+      else if (button.hasAttribute('data-slot')) self.choose(button.getAttribute('data-key'));
+      else if (button.hasAttribute('data-page')) self.turn(+button.getAttribute('data-page'));
+      else if (button.hasAttribute('data-continue')) self.go('details');
+      else if (button.hasAttribute('data-back')) self.go('time');
+      else if (button.hasAttribute('data-retry')) self.load();
+      else if (button.hasAttribute('data-close')) self.close();
+      else if (button.hasAttribute('data-verify')) self.verify();
+      else if (button.hasAttribute('data-again')) { self.store.restart(); self.go('time'); }
+    });
+
+    // Arrow keys move through the days and the times, as in a radio group
+    this.root.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && self.mode === 'panel') return self.close();
+      if (event.key === 'Enter' && event.target.hasAttribute('data-code')) return self.verify();
+      var step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[event.key];
+      if (!step || event.target.getAttribute('role') !== 'radio') return;
+      var radios = Array.from(event.target.closest('[data-days], [data-slots]').querySelectorAll('[role=radio]'));
+      var next = radios[radios.indexOf(event.target) + (document.dir === 'rtl' ? -step : step)];
+      if (next) { event.preventDefault(); next.focus(); next.click(); }
+    });
+
+    this.root.addEventListener('input', function(event) {
+      if (event.target.hasAttribute('data-code')) {
+        self.part('code-error').hidden = true;
+        event.target.removeAttribute('aria-invalid');
+      }
+      if (!event.target.name) return;
+      self.store.fields[event.target.name] = bookingChoice(event.target) && !event.target.checked ? '' : event.target.value;
+      self.invalid(event.target, false);
+      self.store.views.forEach(function(view) { if (view !== self) view.render(); });
+    });
+
+    this.root.querySelector('form').addEventListener('submit', function(event) {
+      event.preventDefault();
+      self.submit();
+    });
+
+    if (this.mode === 'inline') {
+      new IntersectionObserver(function(entries, observer) {
+        if (!entries[0].isIntersecting) return;
+        observer.disconnect();
+        self.load();
+      }, {rootMargin: '400px'}).observe(this);
+    }
+    // What the page's markup starts with: a hidden field, a chosen option, a
+    // value filled in. Something the visitor has already typed goes before it.
+    this.root.querySelectorAll('form [name]').forEach(function(field) {
+      if (field.name in self.store.fields || (bookingChoice(field) && !field.checked)) return;
+      if (field.value) self.store.fields[field.name] = field.value;
+    });
+    this.render();
+  }
+
+  // Taken out of the page: no longer drawn when the store changes
+  disconnectedCallback() {
+    if (!this.store) return;
+    this.leave();
+    if (!this.store.views.length) clearTimeout(this.store.timer);
+    // An open popup had stopped the page from scrolling
+    if (this.mode === 'popup' && this.root !== this) document.documentElement.style.overflow = '';
+  }
+
+  attributeChangedCallback(name, old, value) {
+    if (!this.cfg || old === value) return;
+    if (!this.isConnected) { this.cfg = bookingConfig(this); return; }
+    var loaded = this.state !== 'idle';
+    this.join(bookingConfig(this));
+    this.render();
+    if (loaded) this.load();
+  }
+
+  // Shows the store for `cfg`, from the first step when it is another store
+  // than before
+  join(cfg) {
+    var store = bookingStoreFor(cfg);
+    this.leave();
+    if (store !== this.store) {
+      this.step = 'time';
+      this.first = 0; // index of the first day shown in the strip
+      this.state = 'idle'; // idle, loading, ready, error
+      this.day = null;
+      this.tallest = 0;
+    }
+    this.cfg = cfg;
+    this.store = store;
+    store.views.push(this);
+    store.watch(cfg);
+  }
+
+  leave() {
+    var at = this.store ? this.store.views.indexOf(this) : -1;
+    if (at >= 0) this.store.views.splice(at, 1);
+  }
+
+  // A part the page's markup leaves out is a stand-in that is never shown
+  part(name) {
+    return this.root.querySelector('[data-' + name + ']') || document.createElement('span');
+  }
+
+  // The element with keyboard focus, also inside the shadow root
+  active() {
+    return this.root.getRootNode().activeElement;
+  }
+
+  load() {
+    var self = this;
+    if (this.state === 'loading' || this.state === 'ready') return this.store.request;
+    this.state = 'loading';
+    this.render();
+    var store = this.store;
+    return store.load(this.cfg).then(function() {
+      if (self.store !== store) return;
+      self.state = 'ready';
+      self.render();
+    }, function() {
+      if (self.store !== store) return;
+      self.state = 'error';
+      self.render();
+    });
+  }
+
+  // Shows another resource of the service (null: any), as a link with
+  // data-booking-resource-id asks for
+  use(resource) {
+    resource = parseInt(resource, 10) || null;
+    if (resource === this.cfg.resource) return;
+    // A copy: the store it leaves keeps its own
+    this.join(Object.assign({}, this.cfg, {resource: resource}));
+  }
+
+  // Opens the widget where it is: shows the dialog, unfolds the panel, or
+  // scrolls to the inline one. `time` is a slot timestamp to start from,
+  // `resource` the id of the resource to book.
+  open(time, resource) {
+    var self = this;
+    this.use(resource || this.getAttribute('resource-id'));
+    this.store.restart();
+    if (this.mode === 'popup' && !this.host.open) {
+      this.host.showModal();
+      if (this.root !== this) document.documentElement.style.overflow = 'hidden';
+    }
+    if (this.mode === 'panel') {
+      this.host.inert = false;
+      this.classList.add('is-open');
+    }
+    if (this.mode === 'inline') this.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center'});
+    this.dispatchEvent(new CustomEvent('makeplans-booking:open', {bubbles: true}));
+    this.render(); // now that it is on screen and can be measured
+    var loading = this.load();
+    // Without a time it opens on the times, with the one chosen earlier still marked
+    if (!time) this.step = 'time';
+    if (!time || this.store.booked) {
+      this.render();
+      return this.focusStep();
+    }
+    loading.then(function() {
+      var slot = (self.store.slots || []).find(function(s) { return s.raw.timestamp === time; });
+      if (slot) {
+        self.step = 'details';
+        self.store.set({slot: slot});
+      }
+      self.focusStep();
+    });
+  }
+
+  close() {
+    if (this.mode === 'popup') this.host.close();
+    if (this.mode === 'panel') {
+      this.host.inert = true;
+      this.classList.remove('is-open');
+      if (this.opener) this.opener.focus();
+    }
+  }
+
+  choose(timestamp) {
+    var slot = this.store.slots.find(function(s) { return s.raw.timestamp === timestamp; });
+    this.store.set({slot: slot});
+    this.dispatchEvent(new CustomEvent('makeplans-booking:time', {bubbles: true}));
+  }
+
+  go(step) {
+    this.step = step;
+    this.render();
+    this.focusStep();
+  }
+
+  // Shows the five days before or after the ones shown (the last five when
+  // fewer are left) and selects the first of the days that came into view
+  turn(by) {
+    var days = this.days();
+    var from = this.first;
+    this.first = Math.max(0, Math.min(from + by * 5, days.length - 5));
+    this.day = days[by > 0 ? Math.max(this.first, from + 5) : this.first];
+    this.store.set({slot: null});
+    // An arrow that just became disabled can't keep the focus
+    if (this.root.querySelector('[data-page="' + by + '"]').disabled) this.part('days').querySelector('[aria-checked="true"]').focus();
+  }
+
+  days() {
+    return (this.store.slots || []).map(function(slot) { return slot.day; }).filter(function(day, i, all) { return all.indexOf(day) === i; });
+  }
+
+  current() {
+    return this.store.booked ? 'done' : (this.step === 'details' && this.store.slot ? 'details' : 'time');
+  }
+
+  focusStep() {
+    var heading = this.root.querySelector('[data-step="' + this.current() + '"] [tabindex="-1"]');
+    // Waiting for the code, the field to type it in is the place to be
+    var code = this.current() === 'done' && this.root.querySelector('[data-code]');
+    if (code && code.offsetParent) heading = code;
+    if (heading) heading.focus({preventScroll: this.mode !== 'panel'});
+    if (this.mode === 'popup') this.host.scrollTop = 0;
+  }
+
+  // Replaces the children of `parent` with one clone of the template per
+  // item, keeping keyboard focus on the item it was on
+  fill(parent, part, items, setup) {
+    var template = this.root.querySelector('template[data-part="' + part + '"]');
+    var focused = parent.contains(this.active()) && this.active().getAttribute('data-key');
+    parent.replaceChildren.apply(parent, items.map(function(item, i) {
+      var node = template.content.firstElementChild.cloneNode(true);
+      setup(node, item, i);
+      return node;
+    }));
+    var again = focused && parent.querySelector('[data-key="' + focused + '"]');
+    if (again) again.focus();
+  }
+
+  render() {
+    var self = this;
+    var slot = this.store.slot;
+    var step = this.current();
+    var steps = ['time', 'details', 'done'];
+
+    this.root.querySelectorAll('[data-step]').forEach(function(el) { el.hidden = el.getAttribute('data-step') !== step; });
+    this.root.querySelectorAll('[data-steps] li').forEach(function(li, i) {
+      li.classList.toggle('is-done', i < steps.indexOf(step));
+      li.classList.toggle('is-current', i === steps.indexOf(step));
+      if (i === steps.indexOf(step)) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
+    this.part('status').textContent = this.message;
+    this.part('status').hidden = !this.message;
+
+    var days = this.days();
+    var full = this.state === 'ready' && !days.length;
+    this.part('loading').hidden = this.state !== 'loading' && this.state !== 'idle';
+    this.part('picker').hidden = this.state !== 'ready' || full;
+    this.part('empty').hidden = this.state !== 'error' && !full;
+    this.part('empty-text').textContent = this.part('empty-text').getAttribute(full ? 'data-text-full' : 'data-text-error');
+    this.part('retry').hidden = full;
+    this.part('zone').textContent = this.zone();
+    var any = this.store.slots && this.store.slots[0];
+    if (any) this.part('duration').textContent = new Intl.NumberFormat(bookingLocale, {style: 'unit', unit: 'minute'}).format(Math.round((any.end - any.start) / 60000));
+
+    if (this.state === 'ready' && !full) {
+      // A time chosen in another widget decides the day shown here
+      if (slot && slot !== this.seen) this.day = slot.day;
+      if (days.indexOf(this.day) < 0) this.day = days[0];
+      this.seen = slot;
+      this.renderPicker(days, slot);
+    }
+
+    // The done step shows the parts marked for the booking's state; a part
+    // can be marked for several
+    var booking = this.store.booking;
+    var now = {awaiting_verification: 'pending', awaiting_payment: 'payment', awaiting_confirmation: 'approval'}[booking ? booking.state : 'awaiting_verification'] || 'confirmed';
+    this.root.querySelectorAll('[data-pending], [data-payment], [data-approval], [data-confirmed]').forEach(function(el) {
+      el.hidden = !el.hasAttribute('data-' + now);
+    });
+    if (now === 'payment') this.part('pay').href = booking.payment_url;
+    var via = booking && booking.verification_method === 'sms' ? 'sms' : 'email';
+    this.root.querySelectorAll('[data-by]').forEach(function(el) { el.hidden = el.hidden || el.getAttribute('data-by') !== self.cfg.verification; });
+    this.root.querySelectorAll('[data-via]').forEach(function(el) { el.hidden = el.hidden || el.getAttribute('data-via') !== via; });
+    var verify = this.part('verify');
+    verify.disabled = !!this.verifying;
+    verify.textContent = verify.getAttribute(this.verifying ? 'data-sending' : 'data-label');
+    this.root.querySelectorAll('[data-resource]').forEach(function(el) { el.textContent = self.cfg.resource ? self.store.title : ''; });
+    this.root.querySelectorAll('[data-email]').forEach(function(el) { el.textContent = self.store.fields[via === 'sms' ? 'phonenumber' : 'email'] || ''; });
+    // "Add to calendar" is the booking as a calendar file from Makeplans
+    if (this.store.booking) this.part('calendar').href = bookingClient(this.cfg).calendarUrl(this.store.booking.id, this.store.booking.token);
+
+    if (slot) {
+      var when = this.when(slot);
+      this.root.querySelectorAll('[data-when]').forEach(function(el) { el.textContent = when; });
+    }
+    this.root.querySelectorAll('form [name]').forEach(function(field) {
+      var value = self.store.fields[field.name] || '';
+      if (bookingChoice(field)) field.checked = field.value === value;
+      else if (field !== self.active()) field.value = value;
+    });
+    var submit = this.part('submit');
+    submit.disabled = !!this.sending;
+    submit.textContent = submit.getAttribute(this.sending ? 'data-sending' : 'data-label');
+  }
+
+  renderPicker(days, slot) {
+    var self = this;
+    var at = days.indexOf(this.day);
+    if (!(at >= this.first && at < this.first + 5)) this.first = Math.max(0, Math.min(Math.floor(at / 5) * 5, days.length - 5));
+    var shown = days.slice(this.first, this.first + 5);
+    var buttons = this.root.querySelectorAll('[data-page]');
+    if (buttons.length === 2) {
+      buttons[0].disabled = this.first === 0;
+      buttons[1].disabled = this.first + 5 >= days.length;
+    }
+    var months = [shown[0], shown[shown.length - 1]].map(function(day) { return bookingFormat(new Date(day + 'T12:00:00'), {month: 'long'}); });
+    this.part('month').textContent = months[0] === months[1] ? months[0] : months.join(' – ');
+
+    this.fill(this.part('days'), 'day', shown, function(button, day) {
+      var date = new Date(day + 'T12:00:00');
+      button.setAttribute('data-key', day);
+      button.setAttribute('aria-checked', day === self.day);
+      if (button.hasAttribute('part')) button.part.toggle('selected', day === self.day);
+      button.setAttribute('aria-label', bookingFormat(date, {weekday: 'long', day: 'numeric', month: 'long'}));
+      button.tabIndex = day === self.day ? 0 : -1;
+      button.querySelector('[data-weekday]').textContent = bookingFormat(date, {weekday: 'short'});
+      button.querySelector('[data-date]').textContent = date.getDate();
+    });
+
+    // Every day is laid out once to find the tallest, so the card keeps its
+    // height from day to day (retried while the widget is not on screen)
+    var list = this.part('slots');
+    if (!this.tallest) {
+      this.tallest = Math.max.apply(null, days.map(function(day) {
+        self.renderTimes(day, null);
+        return list.offsetHeight;
+      }));
+      list.style.minHeight = this.tallest + 'px';
+    }
+    this.renderTimes(this.day, slot);
+
+    var go = this.part('continue');
+    go.disabled = !slot;
+    go.textContent = slot ? go.getAttribute('data-label') + ' · ' + bookingFormat(slot.start, {weekday: 'short', day: 'numeric', month: 'short'}) + ', ' + bookingTime(slot.start) : go.getAttribute('data-idle');
+  }
+
+  // The times of a day: morning and afternoon, each a heading and a grid
+  renderTimes(day, slot) {
+    var self = this;
+    var slots = this.store.slots.filter(function(s) { return s.day === day; });
+    var groups = [
+      {label: 'data-morning', slots: slots.filter(function(s) { return s.start.getHours() < 12; })},
+      {label: 'data-afternoon', slots: slots.filter(function(s) { return s.start.getHours() >= 12; })}
+    ].filter(function(group) { return group.slots.length; });
+    var list = this.part('slots');
+    var first = slot || slots[0];
+    this.fill(list, 'group', groups, function(node, group) {
+      node.querySelector('[data-label]').textContent = list.getAttribute(group.label);
+      self.fill(node.querySelector('[data-times]'), 'slot', group.slots, function(button, s) {
+        button.setAttribute('data-key', s.raw.timestamp);
+        button.setAttribute('aria-checked', s === slot);
+        if (button.hasAttribute('part')) button.part.toggle('selected', s === slot);
+        button.tabIndex = s === first ? 0 : -1;
+        button.textContent = bookingTime(s.start);
+      });
+    });
+  }
+
+  when(slot) {
+    var format = new Intl.DateTimeFormat(bookingLocale, {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'});
+    return format.formatRange ? format.formatRange(slot.start, slot.end) : format.format(slot.start);
+  }
+
+  // The visitor's time zone by name ("Central European Time"), as times are shown in it
+  zone() {
+    try {
+      var parts = new Intl.DateTimeFormat(bookingLocale, {timeZoneName: 'longGeneric'}).formatToParts(new Date());
+      return parts.filter(function(p) { return p.type === 'timeZoneName'; })[0].value;
+    } catch (e) {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone;
+    }
+  }
+
+  invalid(field, message) {
+    var error = field.closest('label').querySelector('[data-error]');
+    // Read out with the field, not only shown under it
+    if (!error.id) error.id = 'mb-error-' + (++bookingIds);
+    field.setAttribute('aria-describedby', error.id);
+    field.setAttribute('aria-invalid', !!message);
+    error.textContent = message || '';
+    error.hidden = !message;
+  }
+
+  submit() {
+    var self = this;
+    var slot = this.store.slot;
+    var fields = this.store.fields;
+    var wrong = Array.from(this.root.querySelectorAll('form [name]')).filter(function(field) {
+      var error = field.closest('label').querySelector('[data-error]');
+      var message = field.validity.valueMissing ? error.getAttribute('data-required') : (field.validity.valid ? '' : error.getAttribute('data-invalid'));
+      self.invalid(field, message);
+      return message;
+    });
+    if (wrong.length) return wrong[0].focus();
+
+    this.sending = true;
+    this.message = '';
+    this.render();
+    var body = {
+      service_id: this.cfg.service,
+      booked_from: slot.raw.timestamp,
+      booked_to: slot.raw.timestamp_end,
+      person_attributes: {locale: this.cfg.locale}
+    };
+    if (this.cfg.resource) body.resource_id = this.cfg.resource;
+    // Only what this form asks for: the fields are shared by every widget on the page
+    this.root.querySelectorAll('form [name]').forEach(function(field) {
+      var name = field.name;
+      if (!fields[name]) return;
+      if (name === 'notes') body.notes = fields[name];
+      else if (['name', 'email', 'phonenumber'].indexOf(name) >= 0) body.person_attributes[name] = fields[name];
+      else (body.custom_data = body.custom_data || {})[name] = fields[name];
+    });
+    bookingClient(this.cfg).book(body).then(function(booking) {
+      self.sending = false;
+      // By SMS it is always a code
+      if (booking.verification_method === 'sms') self.cfg.verification = 'code';
+      self.part('code').value = '';
+      self.store.set({booked: true, booking: booking});
+      bookingTaken(self.store, slot, booking.resource_id || self.cfg.resource);
+      self.store.watch(self.cfg);
+      self.focusStep();
+      self.dispatchEvent(new CustomEvent('makeplans-booking:booked', {bubbles: true}));
+    }, function(error) {
+      self.sending = false;
+      self.message = self.part('status').getAttribute(error.taken ? 'data-taken' : 'data-failed');
+      if (error.taken) {
+        self.step = 'time';
+        self.store.set({slot: null, slots: self.store.slots.filter(function(s) { return s !== slot; })});
+        self.focusStep();
+      } else {
+        self.render();
+      }
+    });
+  }
+
+  // Confirms the booking with the code the customer typed
+  verify() {
+    var self = this;
+    var booking = this.store.booking;
+    var input = this.part('code');
+    var error = this.part('code-error');
+    if (!input.value.trim()) return input.focus();
+    this.verifying = true;
+    error.hidden = true;
+    this.render();
+    bookingClient(this.cfg).verify(booking.id, input.value.trim()).then(function(fresh) {
+      self.verifying = false;
+      self.store.set({booking: Object.assign({}, booking, fresh)});
+      self.focusStep();
+    }, function(failure) {
+      self.verifying = false;
+      // 400 with a description is a wrong code; with errors, the booking can no longer be confirmed
+      var wrong = failure.status === 400 && !Object.keys(failure.errors).length;
+      error.textContent = error.getAttribute(wrong ? 'data-wrong' : 'data-failed');
+      error.hidden = false;
+      if (!error.id) error.id = 'mb-error-' + (++bookingIds);
+      input.setAttribute('aria-describedby', error.id);
+      input.setAttribute('aria-invalid', 'true');
+      self.render();
+      // Selected, so the next attempt replaces it
+      input.select();
+    });
+  }
+}
+customElements.define('makeplans-booking', MakeplansBooking);
+
+document.addEventListener('click', function(event) {
+  // By the path, as the times of a ready-made <makeplans-times> are in its shadow root
+  var trigger = event.composedPath().filter(function(el) { return el.hasAttribute && el.hasAttribute('data-booking-open'); })[0];
+  if (!trigger || event.metaKey || event.ctrlKey || event.shiftKey) return;
+  var mode = trigger.getAttribute('data-booking-open');
+  var service = trigger.getAttribute('data-booking-service-id');
+  var resource = trigger.getAttribute('data-booking-resource-id');
+  var widgets = Array.from(document.querySelectorAll('makeplans-booking')).filter(function(el) {
+    return el.cfg && (!service || String(el.cfg.service) === service);
+  });
+  // The widget for that resource if the page has one, else by mode
+  var pick = function(test) { return widgets.filter(test)[0]; };
+  var widget = (resource && pick(function(el) { return el.getAttribute('resource-id') === resource; })) ||
+    (mode && pick(function(el) { return el.mode === mode; })) ||
+    pick(function(el) { return el.mode === 'inline'; }) || pick(function(el) { return el.mode === 'popup'; });
+  if (!widget) return;
+  event.preventDefault();
+  widget.opener = trigger;
+  widget.open(trigger.getAttribute('data-booking-time'), resource);
+});

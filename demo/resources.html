@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Makeplans widget: one service, several resources</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; color: #2a221c; background: #f6f1ea; }
+    header { padding: 2rem 1rem 0; text-align: center; }
+    header p { max-width: 38rem; margin: .5rem auto; color: #6a5d52; }
+    code { padding: .1em .3em; font-size: .9em; background: #e9e0d4; border-radius: 4px; }
+    main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1.5rem; max-width: 1000px; margin: 0 auto; padding: 2rem 1rem; }
+    article { overflow: hidden; background: #fff; border-radius: 14px; }
+    .photo { height: 150px; }
+    article div { padding: 1rem; }
+    h2 { margin: 0 0 .6rem; font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="index.html">← All demos</a>
+    <h1>Three saunas, one service</h1>
+    <p>Each sauna is a resource of the same service. Under each photo, <code>&lt;makeplans-times resource-id="…"&gt;</code> shows that sauna's next free times, with nothing inside it. One <code>&lt;makeplans-booking mode="popup"&gt;</code> takes the booking for whichever is clicked.</p>
+  </header>
+  <main>
+    <article>
+      <div class="photo" style="background: linear-gradient(135deg, #c98d5b, #7a4a2b)"></div>
+      <div>
+        <h2>Birch sauna</h2>
+        <makeplans-times count="3" account="example" service-id="1" resource-id="1" theme="warm" accent="#8a3b1c"></makeplans-times>
+      </div>
+    </article>
+    <article>
+      <div class="photo" style="background: linear-gradient(135deg, #6fa3b5, #2f5666)"></div>
+      <div>
+        <h2>Lakeside sauna</h2>
+        <makeplans-times count="3" account="example" service-id="1" resource-id="2" theme="warm" accent="#8a3b1c"></makeplans-times>
+      </div>
+    </article>
+    <article>
+      <div class="photo" style="background: linear-gradient(135deg, #7d7468, #2e2a25)"></div>
+      <div>
+        <h2>Smoke sauna</h2>
+        <makeplans-times count="3" account="example" service-id="1" resource-id="3" theme="warm" accent="#8a3b1c"></makeplans-times>
+      </div>
+    </article>
+  </main>
+  <makeplans-booking mode="popup" account="example" service-id="1" theme="warm" accent="#8a3b1c"></makeplans-booking>
+
+  <div style="max-width: 1000px; margin: 0 auto; padding: 0 1rem 3rem">
+    <p>Under each photo:</p>
+    <pre style="padding: 1rem; overflow-x: auto; font-size: .85rem; color: #e8eaf0; background: #1c1f26; border-radius: 10px"><code style="background: none">&lt;makeplans-times account="example" service-id="1" resource-id="2" theme="warm" accent="#8a3b1c"&gt;&lt;/makeplans-times&gt;</code></pre>
+    <p>Once on the page:</p>
+    <pre style="padding: 1rem; overflow-x: auto; font-size: .85rem; color: #e8eaf0; background: #1c1f26; border-radius: 10px"><code style="background: none">&lt;makeplans-booking mode="popup" account="example" service-id="1" theme="warm" accent="#8a3b1c"&gt;&lt;/makeplans-booking&gt;</code></pre>
+  </div>
+
+  <script src="dummy.js"></script>
+  <script src="../dist/makeplans-widget.js"></script>
+</body>
+</html>

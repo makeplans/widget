@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Makeplans widget: themes</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; color: #222; background: #f4f5f7; }
+    header { padding: 2rem 1rem 0; text-align: center; }
+    header p { max-width: 40rem; margin: .5rem auto; color: #555; }
+    code { padding: .1em .3em; font-size: .9em; background: #e6e8ec; border-radius: 4px; }
+    main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1.5rem; max-width: 1400px; margin: 0 auto; padding: 2rem 1rem; }
+    section { padding: 1.25rem; border-radius: 12px; }
+    section.dark { color: #eee; background: #0f1115; }
+    section.dark code { background: #2a2e37; }
+    h2 { margin: 0 0 1rem; font-size: 1rem; font-weight: 600; text-align: center; }
+    .open { display: inline-block; margin-top: .5rem; padding: .7rem 1.2rem; font-weight: 600; color: #fff; text-decoration: none; background: #222; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="index.html">← All demos</a>
+    <h1>Themes</h1>
+    <p>Each card is <code>&lt;makeplans-booking account="…" service-id="…" template="steps" theme="…"&gt;</code> with nothing inside: the same template in each theme. Dummy data; the confirmation code is 123456.</p>
+    <p>Try <code>?lang=nb</code>, <code>?lang=ar</code>, <code>?accent=%230a7d5a</code>, <code>?verification=link</code>, <code>?via=sms</code>, <code>?state=full</code>.</p>
+    <a class="open" href="#" data-booking-open="popup">Open as a popup</a>
+  </header>
+  <main>
+    <section><h2><code>theme="light"</code> (default)</h2>
+      <makeplans-booking account="example" service-id="1" theme="light"></makeplans-booking>
+    </section>
+    <section class="dark"><h2><code>theme="dark"</code></h2>
+      <makeplans-booking account="example" service-id="1" theme="dark"></makeplans-booking>
+    </section>
+    <section><h2><code>theme="warm"</code></h2>
+      <makeplans-booking account="example" service-id="1" theme="warm"></makeplans-booking>
+    </section>
+    <section><h2><code>theme="mono"</code></h2>
+      <makeplans-booking account="example" service-id="1" theme="mono"></makeplans-booking>
+    </section>
+  </main>
+  <makeplans-booking mode="popup" account="example" service-id="1" theme="auto"></makeplans-booking>
+
+  <script src="dummy.js"></script>
+  <script src="../dist/makeplans-widget.js"></script>
+</body>
+</html>

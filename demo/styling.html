@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Makeplans widget: match your brand</title>
+  <link rel="stylesheet" href="demo.css">
+  <style>
+    /* The two examples further down the page */
+    #adjusted {
+      --mb-radius: 4px;
+      --mb-radius-s: 4px;
+      --mb-action: #ffd24a;
+      --mb-on-action: #222;
+      --mb-shadow: none;
+    }
+    #pieces::part(slot) { border-radius: 999px; }
+    #pieces::part(slot selected) { background: #222; border-color: #222; }
+    #pieces::part(button) { letter-spacing: .08em; text-transform: uppercase; }
+    #pieces::part(heading) { font-family: Georgia, serif; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <a class="back" href="index.html">← All demos</a>
+    <h1>Match your brand</h1>
+    <p class="lead">Three levels, from least to most work. The widget always uses your page's font.</p>
+
+    <h2>1. Your colour</h2>
+    <p><code>accent</code> sets the main colour on any theme. The text on it turns dark or light by itself.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="1" accent="#0a7d5a"></makeplans-booking>
+    </div>
+
+    <h2>2. Adjust a theme</h2>
+    <p>A theme is a set of variables, and your stylesheet can set any of them: corners, the button colour, the shadow. The full list is at the top of <code>src/themes.css</code>.</p>
+    <div class="example">
+      <makeplans-booking id="adjusted" account="example" service-id="2"></makeplans-booking>
+    </div>
+<pre><code>makeplans-booking {
+  --mb-radius: 4px;
+  --mb-radius-s: 4px;
+  --mb-action: #ffd24a;
+  --mb-on-action: #222;
+  --mb-shadow: none;
+}</code></pre>
+
+    <h2>3. Restyle single pieces</h2>
+    <p>Your page's CSS does not reach inside the widget, except for the pieces it names: <code>card</code>, <code>steps</code>, <code>heading</code>, <code>day</code>, <code>slot</code>, <code>button</code>, <code>field</code>, <code>status</code> and <code>resource</code>. The chosen day and time are also <code>selected</code>.</p>
+    <div class="example">
+      <makeplans-booking id="pieces" account="example" service-id="3"></makeplans-booking>
+    </div>
+<pre><code>makeplans-booking::part(slot) { border-radius: 999px; }
+makeplans-booking::part(slot selected) { background: #222; border-color: #222; }
+makeplans-booking::part(button) { letter-spacing: .08em; text-transform: uppercase; }
+makeplans-booking::part(heading) { font-family: Georgia, serif; }</code></pre>
+
+    <p class="note">Need a different layout altogether? See <a href="custom.html">your own markup</a>.</p>
+  </div>
+  <script src="show-code.js"></script>
+  <script src="dummy.js"></script>
+  <script src="../dist/makeplans-widget.js"></script>
+</body>
+</html>
