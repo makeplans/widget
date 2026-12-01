@@ -161,6 +161,37 @@ a {
 [data-zone]::first-letter {
   text-transform: uppercase;
 }
+/* The zone's name is what shows; the select that changes it lies over it,
+   unseen, and opens the browser's own list */
+.mb-zone {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .15rem;
+  border-radius: 4px;
+}
+.mb-zone select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font: inherit;
+  opacity: 0;
+  cursor: pointer;
+}
+.mb-zone .mb-chevron {
+  color: inherit;
+}
+.mb-zone:has(select[hidden]) .mb-chevron {
+  display: none;
+}
+.mb-zone:hover {
+  color: var(--mb-text);
+}
+.mb-zone:has(select:focus-visible) {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 2px;
+}
 .mb-status {
   margin: 0 0 1rem;
   padding: .6rem .8rem;

@@ -23,9 +23,14 @@
 // resource-id (only this resource of the service: one sauna of five, one
 // hairdresser; without it any free resource),
 // days-ahead (how far ahead times are offered, default 14), hours ("7-21":
-// only offer times within these hours of the visitor's own day) and locale
-// (the customer's language for emails from Makeplans, default the page's
-// when the API has it).
+// only offer times within these hours of the day, in the time zone shown),
+// timezone (the zone the page starts in, such as "Europe/Oslo"; default the
+// visitor's own) and locale (the customer's language for emails from
+// Makeplans, default the page's when the API has it).
+//
+// Times are shown in one time zone for the whole page: the visitor's own
+// until they choose another in a <select data-zone-select>, which the widget
+// fills with the zones the browser knows.
 //
 // Form fields: name, email and phonenumber are the customer, notes go on the
 // booking, and a field with any other name is sent in custom_data.
@@ -53,7 +58,8 @@
 // Fires makeplans-booking:open, :time and :booked (bubbling), and
 // makeplans-booking:confirmed on the document once the booking is confirmed
 // (not while it awaits payment or approval), with detail.serviceId and
-// detail.resourceId. Before its first request it fires
+// detail.resourceId, and makeplans-booking:zone on the document when the
+// time zone shown changes, with detail.timeZone. Before its first request it fires
 // makeplans-booking:client on the document; a listener can set
 // event.detail.client to use its own client (a proxy, test data) for
 // event.detail.cfg.
@@ -73,11 +79,92 @@ function bookingConfig(el) {
 // Dates and times are written in the page's language. Intl and the API know Norwegian as nb.
 var bookingLocale = (document.documentElement.lang === 'no' ? 'nb' : document.documentElement.lang) || undefined;
 
+// The time zone every widget on the page shows its times in, by IANA name:
+// the visitor's own until the page (timezone="…") or the visitor says otherwise
+var bookingHome = Intl.DateTimeFormat().resolvedOptions().timeZone;
+var bookingZone = bookingHome;
+// The zone a timezone attribute asked for, listed first among the choices
+var bookingStartZone = null;
+
+// A formatter for `options` in `zone`, made once: there can be thousands of times
+var bookingFormats = {};
+function bookingIntl(locale, options, zone) {
+  var key = [locale, zone, JSON.stringify(options)].join(' ');
+  return bookingFormats[key] || (bookingFormats[key] = new Intl.DateTimeFormat(locale, Object.assign({timeZone: zone}, options)));
+}
 function bookingFormat(date, options) {
-  return new Intl.DateTimeFormat(bookingLocale, options).format(date);
+  return bookingIntl(bookingLocale, options, bookingZone).format(date);
 }
 function bookingTime(date) {
   return bookingFormat(date, {hour: 'numeric', minute: '2-digit'});
+}
+// A day by its key ('YYYY-MM-DD'), which is the same day in every zone
+function bookingDay(day, options) {
+  return bookingIntl(bookingLocale, options, 'UTC').format(new Date(day + 'T12:00:00Z'));
+}
+// The day ('YYYY-MM-DD') and hour (0-23) of a date in the zone shown
+function bookingParts(date) {
+  var parts = {};
+  bookingIntl('en-u-nu-latn', {year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23'}, bookingZone)
+    .formatToParts(date).forEach(function(part) { parts[part.type] = part.value; });
+  return {day: parts.year + '-' + parts.month + '-' + parts.day, hour: parts.hour % 24};
+}
+
+// A time zone's name as the browser knows it, or null when it doesn't
+function bookingZoneName(name) {
+  if (!name) return null;
+  try {
+    return new Intl.DateTimeFormat('en', {timeZone: name}).resolvedOptions().timeZone;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Shows every widget's times in another zone. The times are the same ones,
+// so a time already chosen stays chosen.
+function bookingSetZone(name) {
+  name = bookingZoneName(name);
+  if (!name || name === bookingZone) return;
+  bookingZone = name;
+  Object.keys(bookingStores).forEach(function(key) {
+    bookingStores[key].zoned();
+    bookingStores[key].set({});
+  });
+  document.dispatchEvent(new CustomEvent('makeplans-booking:zone', {detail: {timeZone: name}}));
+}
+
+// timezone="Europe/Oslo": the zone the page starts in, from the first
+// element that names one
+function bookingStart(el) {
+  var name = bookingZoneName(el.getAttribute('timezone'));
+  if (!name || bookingStartZone) return;
+  bookingStartZone = name;
+  bookingSetZone(name);
+}
+
+// The zones to choose from as [{name, label}], "(GMT+1) Europe/Oslo", from
+// west to east; null in a browser that can't list them. Worked out once.
+var bookingZoneList;
+function bookingZones() {
+  if (bookingZoneList !== undefined) return bookingZoneList;
+  if (!Intl.supportedValuesOf) return (bookingZoneList = null);
+  bookingZoneList = Intl.supportedValuesOf('timeZone').map(bookingZoneOption).sort(function(a, b) {
+    return a.offset - b.offset || (a.name < b.name ? -1 : 1);
+  });
+  return bookingZoneList;
+}
+function bookingZoneOption(name) {
+  var offset = 'GMT';
+  try {
+    offset = new Intl.DateTimeFormat('en', {timeZone: name, timeZoneName: 'shortOffset'}).formatToParts(new Date())
+      .filter(function(p) { return p.type === 'timeZoneName'; })[0].value;
+  } catch (e) {}
+  var at = /([+-])(\d+)(?::(\d+))?/.exec(offset);
+  return {
+    name: name,
+    label: '(' + offset + ') ' + name.replace(/_/g, ' '),
+    offset: at ? (at[1] === '-' ? -1 : 1) * (at[2] * 60 + +(at[3] || 0)) : 0
+  };
 }
 
 // What the widgets on a page share. The free times of a service are fetched
@@ -112,6 +199,7 @@ function bookingStoreFor(cfg) {
   var key = [cfg.api, cfg.service, cfg.resource || ''].join(' ');
   if (!bookingStores[key]) bookingStores[key] = {
     cfg: cfg,
+    all: null, // every time that can be booked, whatever the hour
     slots: null,
     slot: null,
     fields: bookingFields,
@@ -122,7 +210,7 @@ function bookingStoreFor(cfg) {
     request: null,
 
     // Resolves with the free times in the booking window, soonest first, in the
-    // visitor's time zone: {start, end, day: local 'YYYY-MM-DD', raw: API slot}
+    // zone shown: {start, end, day: 'YYYY-MM-DD', hour, raw: API slot}
     load: function(cfg) {
       var store = this;
       var times = cfg.api + ' ' + cfg.service;
@@ -134,14 +222,13 @@ function bookingStoreFor(cfg) {
           bookingTimes[times] = bookingClient(cfg).slots(cfg.service, {from: from, to: to});
         }
         this.request = bookingTimes[times].then(function(items) {
-          store.slots = items.map(function(raw) {
-            return {start: raw.start, end: raw.end, day: Makeplans.day(raw.start), raw: raw};
+          store.hours = cfg.hours;
+          store.all = items.map(function(raw) {
+            return {start: raw.start, end: raw.end, raw: raw};
           }).filter(function(slot) {
-            // cfg.hours: the account's office hours can be the middle of the night where the visitor is
-            var hour = slot.start.getHours();
-            return slot.raw.free > 0 && (!cfg.resource || (slot.raw.available_resources || []).indexOf(cfg.resource) >= 0) &&
-              (cfg.hours.length < 2 || (hour >= cfg.hours[0] && hour < cfg.hours[1]));
+            return slot.raw.free > 0 && (!cfg.resource || (slot.raw.available_resources || []).indexOf(cfg.resource) >= 0);
           }).sort(function(a, b) { return a.start - b.start; });
+          store.zoned();
           return store.slots;
         });
         this.request.catch(function() {
@@ -154,6 +241,20 @@ function bookingStoreFor(cfg) {
         }, function() {});
       }
       return this.request;
+    },
+
+    // Works out `slots` from `all` for the zone shown: the day and hour of
+    // each time, and which of them the hours attribute lets through (the
+    // account's office hours can be the middle of the night where the
+    // visitor is). Again whenever the zone changes.
+    zoned: function() {
+      var hours = this.hours || [];
+      if (!this.all) return;
+      this.slots = this.all.filter(function(slot) {
+        Object.assign(slot, bookingParts(slot.start));
+        return hours.length < 2 || (slot.hour >= hours[0] && slot.hour < hours[1]);
+      });
+      if (this.slot && this.slots.indexOf(this.slot) < 0) this.slot = null;
     },
 
     // Reads the booking every few seconds until the visitor has clicked the
@@ -208,7 +309,7 @@ function bookingTaken(store, slot, resource) {
       return other.cfg.resource ? other.cfg.resource === resource : !raw.available_resources.length;
     };
     if (!other.slots.some(gone)) return;
-    other.set({slots: other.slots.filter(function(s) { return !gone(s); }), slot: other.slot && gone(other.slot) ? null : other.slot});
+    other.set({all: other.all.filter(function(s) { return !gone(s); }), slots: other.slots.filter(function(s) { return !gone(s); }), slot: other.slot && gone(other.slot) ? null : other.slot});
   });
 }
 
@@ -287,7 +388,7 @@ function bookingThemed(el) {
 class MakeplansBooking extends HTMLElement {
   // A change to one of these, once the widget has started, shows the times of
   // what it now names
-  static observedAttributes = ['account', 'service-id', 'resource-id'];
+  static observedAttributes = ['account', 'service-id', 'resource-id', 'timezone'];
 
   connectedCallback() {
     if (!this.isConnected) return;
@@ -308,6 +409,7 @@ class MakeplansBooking extends HTMLElement {
     this.mode = this.getAttribute('mode') || 'inline';
     this.host = this.root.querySelector('.mb-host');
     this.message = '';
+    bookingStart(this);
     this.join(bookingConfig(this));
 
     this.root.addEventListener('click', function(event) {
@@ -335,6 +437,10 @@ class MakeplansBooking extends HTMLElement {
       var radios = Array.from(event.target.closest('[data-days], [data-slots]').querySelectorAll('[role=radio]'));
       var next = radios[radios.indexOf(event.target) + (document.dir === 'rtl' ? -step : step)];
       if (next) { event.preventDefault(); next.focus(); next.click(); }
+    });
+
+    this.root.addEventListener('change', function(event) {
+      if (event.target.hasAttribute('data-zone-select')) bookingSetZone(event.target.value);
     });
 
     this.root.addEventListener('input', function(event) {
@@ -380,6 +486,10 @@ class MakeplansBooking extends HTMLElement {
 
   attributeChangedCallback(name, old, value) {
     if (!this.cfg || old === value) return;
+    if (name === 'timezone') {
+      if (bookingZoneName(value)) bookingStartZone = bookingZoneName(value);
+      return bookingSetZone(value);
+    }
     if (!this.isConnected) { this.cfg = bookingConfig(this); return; }
     var loaded = this.state !== 'idle';
     this.join(bookingConfig(this));
@@ -567,7 +677,15 @@ class MakeplansBooking extends HTMLElement {
     this.part('empty').hidden = this.state !== 'error' && !full;
     this.part('empty-text').textContent = this.part('empty-text').getAttribute(full ? 'data-text-full' : 'data-text-error');
     this.part('retry').hidden = full;
+    // In another zone the days are other days, and the tallest another height
+    if (this.shownZone !== bookingZone) {
+      this.shownZone = bookingZone;
+      this.tallest = 0;
+      this.part('slots').style.minHeight = '';
+      this.seen = null;
+    }
     this.part('zone').textContent = this.zone();
+    this.zones();
     var any = this.store.slots && this.store.slots[0];
     if (any) this.part('duration').textContent = new Intl.NumberFormat(bookingLocale, {style: 'unit', unit: 'minute'}).format(Math.round((any.end - any.start) / 60000));
 
@@ -622,18 +740,17 @@ class MakeplansBooking extends HTMLElement {
       buttons[0].disabled = this.first === 0;
       buttons[1].disabled = this.first + 5 >= days.length;
     }
-    var months = [shown[0], shown[shown.length - 1]].map(function(day) { return bookingFormat(new Date(day + 'T12:00:00'), {month: 'long'}); });
+    var months = [shown[0], shown[shown.length - 1]].map(function(day) { return bookingDay(day, {month: 'long'}); });
     this.part('month').textContent = months[0] === months[1] ? months[0] : months.join(' – ');
 
     this.fill(this.part('days'), 'day', shown, function(button, day) {
-      var date = new Date(day + 'T12:00:00');
       button.setAttribute('data-key', day);
       button.setAttribute('aria-checked', day === self.day);
       if (button.hasAttribute('part')) button.part.toggle('selected', day === self.day);
-      button.setAttribute('aria-label', bookingFormat(date, {weekday: 'long', day: 'numeric', month: 'long'}));
+      button.setAttribute('aria-label', bookingDay(day, {weekday: 'long', day: 'numeric', month: 'long'}));
       button.tabIndex = day === self.day ? 0 : -1;
-      button.querySelector('[data-weekday]').textContent = bookingFormat(date, {weekday: 'short'});
-      button.querySelector('[data-date]').textContent = date.getDate();
+      button.querySelector('[data-weekday]').textContent = bookingDay(day, {weekday: 'short'});
+      button.querySelector('[data-date]').textContent = +day.slice(8);
     });
 
     // Every day is laid out once to find the tallest, so the card keeps its
@@ -644,7 +761,7 @@ class MakeplansBooking extends HTMLElement {
         self.renderTimes(day, null);
         return list.offsetHeight;
       }));
-      list.style.minHeight = this.tallest + 'px';
+      list.style.minHeight = this.tallest ? this.tallest + 'px' : '';
     }
     this.renderTimes(this.day, slot);
 
@@ -658,8 +775,8 @@ class MakeplansBooking extends HTMLElement {
     var self = this;
     var slots = this.store.slots.filter(function(s) { return s.day === day; });
     var groups = [
-      {label: 'data-morning', slots: slots.filter(function(s) { return s.start.getHours() < 12; })},
-      {label: 'data-afternoon', slots: slots.filter(function(s) { return s.start.getHours() >= 12; })}
+      {label: 'data-morning', slots: slots.filter(function(s) { return s.hour < 12; })},
+      {label: 'data-afternoon', slots: slots.filter(function(s) { return s.hour >= 12; })}
     ].filter(function(group) { return group.slots.length; });
     var list = this.part('slots');
     var first = slot || slots[0];
@@ -676,18 +793,38 @@ class MakeplansBooking extends HTMLElement {
   }
 
   when(slot) {
-    var format = new Intl.DateTimeFormat(bookingLocale, {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'});
+    var format = bookingIntl(bookingLocale, {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}, bookingZone);
     return format.formatRange ? format.formatRange(slot.start, slot.end) : format.format(slot.start);
   }
 
-  // The visitor's time zone by name ("Central European Time"), as times are shown in it
+  // The zone the times are shown in, by name ("Central European Time")
   zone() {
     try {
-      var parts = new Intl.DateTimeFormat(bookingLocale, {timeZoneName: 'longGeneric'}).formatToParts(new Date());
+      var parts = bookingIntl(bookingLocale, {timeZoneName: 'longGeneric'}, bookingZone).formatToParts(new Date());
       return parts.filter(function(p) { return p.type === 'timeZoneName'; })[0].value;
     } catch (e) {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone;
+      return bookingZone;
     }
+  }
+
+  // Fills <select data-zone-select> with the zones to choose from: the
+  // visitor's own and the one the page starts in first, then all of them.
+  // Hidden in a browser that can't list them.
+  zones() {
+    var select = this.root.querySelector('select[data-zone-select]');
+    if (!select) return;
+    var all = bookingZones();
+    select.hidden = !all;
+    if (!all) return;
+    var first = [bookingHome, bookingStartZone].filter(function(name, i, both) { return name && both.indexOf(name) === i; });
+    if (select.getAttribute('data-zones') !== first.join()) {
+      select.setAttribute('data-zones', first.join());
+      var option = function(zone) { return new Option(zone.label, zone.name); };
+      select.replaceChildren.apply(select, first.map(bookingZoneOption).map(option).concat(document.createElement('hr'), all.map(option)));
+    }
+    // A zone the list doesn't have (UTC, or an older name) is still shown as chosen
+    if (!Array.from(select.options).some(function(o) { return o.value === bookingZone; })) select.prepend(new Option(bookingZoneOption(bookingZone).label, bookingZone));
+    select.value = bookingZone;
   }
 
   invalid(field, message) {
@@ -745,7 +882,7 @@ class MakeplansBooking extends HTMLElement {
       self.message = self.part('status').getAttribute(error.taken ? 'data-taken' : 'data-failed');
       if (error.taken) {
         self.step = 'time';
-        self.store.set({slot: null, slots: self.store.slots.filter(function(s) { return s !== slot; })});
+        self.store.set({slot: null, all: self.store.all.filter(function(s) { return s !== slot; }), slots: self.store.slots.filter(function(s) { return s !== slot; })});
         self.focusStep();
       } else {
         self.render();

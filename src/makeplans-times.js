@@ -33,6 +33,7 @@ class MakeplansTimes extends HTMLElement {
     var template = this.querySelector('template');
     var count = parseInt(this.getAttribute('count'), 10) || 3;
     var bar = this.closest('[data-booking-bar]');
+    bookingStart(this);
     var cfg = bookingConfig(this);
     var list = null; // the ready-made row
     var texts;
@@ -76,7 +77,8 @@ class MakeplansTimes extends HTMLElement {
       }).slice(0, count).map(function(slot) {
         return link(slot, bookingFormat(slot.start, {weekday: 'short'}) + ' ' + bookingTime(slot.start));
       });
-      var stamps = picked.map(function(el) { return el.getAttribute('data-booking-time'); }).join();
+      // The same times read differently in another zone
+      var stamps = bookingZone + picked.map(function(el) { return el.getAttribute('data-booking-time'); }).join();
       if (stamps === self.shown) return;
       self.shown = stamps;
       if (bar) bar.hidden = !picked.length;

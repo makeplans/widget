@@ -45,7 +45,8 @@
     "submit": "احجز",
     "taken": "تم حجز هذا الوقت للتو. يرجى اختيار وقت آخر.",
     "title": "احجز موعداً",
-    "verify": "تأكيد"
+    "verify": "تأكيد",
+    "zone": "المنطقة الزمنية"
   },
   "cs": {
     "add_cal": "Přidat do kalendáře",
@@ -93,7 +94,8 @@
     "submit": "Rezervovat",
     "taken": "Tento čas byl právě obsazen. Vyberte prosím jiný.",
     "title": "Rezervovat termín",
-    "verify": "Potvrdit"
+    "verify": "Potvrdit",
+    "zone": "Časové pásmo"
   },
   "da": {
     "add_cal": "Føj til kalender",
@@ -141,7 +143,8 @@
     "submit": "Book",
     "taken": "Den tid blev lige taget. Vælg en anden.",
     "title": "Book tid",
-    "verify": "Bekræft"
+    "verify": "Bekræft",
+    "zone": "Tidszone"
   },
   "de": {
     "add_cal": "Zum Kalender hinzufügen",
@@ -189,7 +192,8 @@
     "submit": "Buchen",
     "taken": "Diese Zeit wurde gerade vergeben. Bitte wählen Sie eine andere.",
     "title": "Termin buchen",
-    "verify": "Bestätigen"
+    "verify": "Bestätigen",
+    "zone": "Zeitzone"
   },
   "en": {
     "add_cal": "Add to calendar",
@@ -237,7 +241,8 @@
     "submit": "Book",
     "taken": "That time was just taken. Please pick another.",
     "title": "Book a time",
-    "verify": "Confirm"
+    "verify": "Confirm",
+    "zone": "Time zone"
   },
   "es": {
     "add_cal": "Añadir al calendario",
@@ -285,7 +290,8 @@
     "submit": "Reservar",
     "taken": "Ese horario acaba de ocuparse. Elija otro.",
     "title": "Reservar una hora",
-    "verify": "Confirmar"
+    "verify": "Confirmar",
+    "zone": "Zona horaria"
   },
   "fr": {
     "add_cal": "Ajouter au calendrier",
@@ -333,7 +339,8 @@
     "submit": "Réserver",
     "taken": "Ce créneau vient d'être pris. Veuillez en choisir un autre.",
     "title": "Réserver un créneau",
-    "verify": "Confirmer"
+    "verify": "Confirmer",
+    "zone": "Fuseau horaire"
   },
   "he": {
     "add_cal": "הוספה ליומן",
@@ -381,7 +388,8 @@
     "submit": "קביעת תור",
     "taken": "הזמן הזה נתפס זה עתה. בחרו זמן אחר.",
     "title": "קביעת תור",
-    "verify": "אישור"
+    "verify": "אישור",
+    "zone": "אזור זמן"
   },
   "it": {
     "add_cal": "Aggiungi al calendario",
@@ -429,7 +437,8 @@
     "submit": "Prenota",
     "taken": "Quell'orario è appena stato preso. Scegline un altro.",
     "title": "Prenota un orario",
-    "verify": "Conferma"
+    "verify": "Conferma",
+    "zone": "Fuso orario"
   },
   "lt": {
     "add_cal": "Pridėti į kalendorių",
@@ -477,7 +486,8 @@
     "submit": "Užsakyti",
     "taken": "Šis laikas ką tik buvo užimtas. Pasirinkite kitą.",
     "title": "Užsakyti laiką",
-    "verify": "Patvirtinti"
+    "verify": "Patvirtinti",
+    "zone": "Laiko juosta"
   },
   "lv": {
     "add_cal": "Pievienot kalendāram",
@@ -525,7 +535,8 @@
     "submit": "Rezervēt",
     "taken": "Šis laiks tikko tika aizņemts. Izvēlieties citu.",
     "title": "Rezervēt laiku",
-    "verify": "Apstiprināt"
+    "verify": "Apstiprināt",
+    "zone": "Laika josla"
   },
   "ms": {
     "add_cal": "Tambah ke kalendar",
@@ -573,7 +584,8 @@
     "submit": "Tempah",
     "taken": "Masa itu baru sahaja diambil. Sila pilih yang lain.",
     "title": "Tempah masa",
-    "verify": "Sahkan"
+    "verify": "Sahkan",
+    "zone": "Zon waktu"
   },
   "nb": {
     "add_cal": "Legg til i kalender",
@@ -621,7 +633,8 @@
     "submit": "Book",
     "taken": "Den tiden ble nettopp tatt. Velg en annen.",
     "title": "Book tid",
-    "verify": "Bekreft"
+    "verify": "Bekreft",
+    "zone": "Tidssone"
   },
   "nl": {
     "add_cal": "Aan agenda toevoegen",
@@ -669,7 +682,8 @@
     "submit": "Boeken",
     "taken": "Die tijd is net bezet. Kies een andere.",
     "title": "Boek een tijd",
-    "verify": "Bevestigen"
+    "verify": "Bevestigen",
+    "zone": "Tijdzone"
   },
   "pl": {
     "add_cal": "Dodaj do kalendarza",
@@ -717,7 +731,8 @@
     "submit": "Zarezerwuj",
     "taken": "Ten termin został właśnie zajęty. Wybierz inny.",
     "title": "Zarezerwuj termin",
-    "verify": "Potwierdź"
+    "verify": "Potwierdź",
+    "zone": "Strefa czasowa"
   },
   "pt": {
     "add_cal": "Adicionar ao calendário",
@@ -765,7 +780,8 @@
     "submit": "Reservar",
     "taken": "Esse horário acabou de ser ocupado. Escolha outro.",
     "title": "Reservar um horário",
-    "verify": "Confirmar"
+    "verify": "Confirmar",
+    "zone": "Fuso horário"
   },
   "ru": {
     "add_cal": "Добавить в календарь",
@@ -813,7 +829,8 @@
     "submit": "Забронировать",
     "taken": "Это время только что заняли. Выберите другое.",
     "title": "Записаться",
-    "verify": "Подтвердить"
+    "verify": "Подтвердить",
+    "zone": "Часовой пояс"
   },
   "sl": {
     "add_cal": "Dodaj v koledar",
@@ -861,7 +878,8 @@
     "submit": "Rezerviraj",
     "taken": "Ta termin je bil pravkar zaseden. Izberite drugega.",
     "title": "Rezervirajte termin",
-    "verify": "Potrdi"
+    "verify": "Potrdi",
+    "zone": "Časovni pas"
   },
   "sq": {
     "add_cal": "Shto në kalendar",
@@ -909,7 +927,8 @@
     "submit": "Rezervo",
     "taken": "Ai orar sapo u zu. Zgjidhni një tjetër.",
     "title": "Rezervo një orar",
-    "verify": "Konfirmo"
+    "verify": "Konfirmo",
+    "zone": "Zona kohore"
   },
   "sv": {
     "add_cal": "Lägg till i kalendern",
@@ -957,6 +976,7 @@
     "submit": "Boka",
     "taken": "Den tiden blev precis upptagen. Välj en annan.",
     "title": "Boka tid",
-    "verify": "Bekräfta"
+    "verify": "Bekräfta",
+    "zone": "Tidszon"
   }
 }

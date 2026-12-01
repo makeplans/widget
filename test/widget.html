@@ -107,6 +107,27 @@
         '<template data-part="slot"><button type="button" role="radio" data-slot></button></template>' +
         '</makeplans-booking>';
     }
+    // The day ('YYYY-MM-DD') and hour of a date in a zone, worked out apart from the widget
+    function inZone(date, zone) {
+      var parts = {};
+      new Intl.DateTimeFormat('en-GB', {timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23'})
+        .formatToParts(date).forEach(function(part) { parts[part.type] = part.value; });
+      return {day: parts.year + '-' + parts.month + '-' + parts.day, hour: +parts.hour};
+    }
+    var home = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    // Chooses a zone as the visitor would, in the widget's select
+    function zone(root, name) {
+      var select = root.querySelector('[data-zone-select]');
+      select.value = name;
+      assert(select.value === name, 'the list has ' + name);
+      select.dispatchEvent(new Event('change', {bubbles: true, composed: true}));
+    }
+    // A zone where the three times of the stand-in API fall on two days
+    function splitZone(slots) {
+      return Intl.supportedValuesOf('timeZone').filter(function(name) {
+        return inZone(slots[1].start, name).day !== inZone(slots[2].start, name).day;
+      })[0];
+    }
     function lastBooking() {
       return sent.filter(function(call) { return call.method === 'POST'; }).pop().body.booking;
     }
@@ -292,6 +313,64 @@
         widget.use(2);
         assert(widget.cfg.resource === 2 && widget.store !== any, 'moves to the store of the resource');
         assert(any.cfg.resource === null, 'the store for any resource is still that');
+      },
+
+      'the visitor can show the times in another time zone': async function() {
+        var widget = await mount('<makeplans-times account="example" service-id="30" count="1"></makeplans-times><makeplans-booking account="example" service-id="30"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var pill = function() { return stage.querySelector('makeplans-times').shadowRoot.querySelector('button').textContent; };
+        var select = root.querySelector('[data-zone-select]');
+        assert(select.value === home && select.options.length > 100, 'starts in the visitor\'s own zone, with the others to choose from');
+        var slots = widget.store.slots;
+        var far = splitZone(slots);
+        var fired = null;
+        document.addEventListener('makeplans-booking:zone', function(event) { fired = event.detail.timeZone; }, {once: true});
+        root.querySelectorAll('[data-slot]')[1].click();
+        var chosen = widget.store.slot;
+        var before = [root.querySelector('[data-zone]').textContent, pill()];
+        try {
+          zone(root, far);
+          await wait();
+          assert(fired === far, 'fires the zone event');
+          assert(widget.store.slot === chosen && root.querySelector('[data-slot][aria-checked="true"]').getAttribute('data-key') === chosen.raw.timestamp, 'keeps the chosen time');
+          assert(slots.every(function(s) { return s.day === inZone(s.start, far).day && s.hour === inZone(s.start, far).hour; }), 'puts each time on its day and hour there');
+          assert(root.querySelectorAll('[data-day]').length === 2, 'which is two days, not one');
+          assert(root.querySelector('[data-day][aria-checked="true"]').getAttribute('data-key') === chosen.day, 'and shows the day of the chosen time');
+          var label = new Intl.DateTimeFormat('en', {timeZone: far, hour: 'numeric', minute: '2-digit'}).format(chosen.start);
+          assert(root.querySelector('[data-slot][aria-checked="true"]').textContent === label, 'writes the time as it is there: ' + label);
+          assert(root.querySelector('[data-zone]').textContent !== before[0] && pill() !== before[1], 'names the zone, and <makeplans-times> follows');
+          root.querySelector('[data-continue]').click();
+          type(root, 'name', 'Kari Nordmann');
+          type(root, 'email', 'kari@example.org');
+          root.querySelector('[data-submit]').click();
+          await wait();
+          assert(lastBooking().booked_from === chosen.raw.timestamp, 'books the time as the API gave it');
+        } finally {
+          zone(root, home);
+        }
+        assert(root.querySelector('[data-zone]').textContent === before[0], 'and back again');
+      },
+
+      'hours and timezone go by the zone shown': async function() {
+        var first = await mount('<makeplans-booking account="example" service-id="31"></makeplans-booking>');
+        var far = splitZone(first.store.slots);
+        var hour = inZone(first.store.slots[0].start, far).hour;
+        var widget = await mount('<makeplans-booking account="example" service-id="32" timezone="' + far + '" hours="' + hour + '-' + (hour + 1) + '"></makeplans-booking>' + own(33, ''));
+        var root = widget.shadowRoot;
+        var plain = stage.querySelectorAll('makeplans-booking')[1];
+        await plain.load();
+        try {
+          assert(root.querySelector('[data-zone-select]').value === far && root.querySelector('[data-zone-select]').options[1].value === far, 'timezone is the zone the page starts in, and listed at the top');
+          assert(widget.store.slots.length === 1 && widget.store.all.length === 3, 'hours counts the hours of that zone');
+          assert(plain.store.slots[0].day === inZone(first.store.slots[0].start, far).day, 'own markup without a select shows the same zone');
+          widget.setAttribute('timezone', 'No/Such_Zone');
+          assert(root.querySelector('[data-zone-select]').value === far, 'a zone that doesn\'t exist changes nothing');
+          widget.setAttribute('timezone', home);
+          await wait();
+          assert(widget.store.slots.length === ([9, 10, 14].indexOf(hour) >= 0 ? 1 : 0), 'and a changed timezone attribute is followed');
+        } finally {
+          zone(root, home);
+        }
       },
 
       'ready-made: the styles are one stylesheet for all the widgets, not a <style>': async function() {

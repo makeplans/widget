@@ -178,14 +178,29 @@ times.
 | `template` | The layout. So far only `steps` (default). |
 | `fields` | Which fields to ask for. Default `name email phonenumber notes`; `*` makes one required. |
 | `days-ahead` | How many days ahead to offer times. Default 14. |
-| `hours` | Only offer times within these hours of the visitor's own day, such as `7-21`. Useful when visitors are in other time zones. |
+| `hours` | Only offer times within these hours of the day, such as `7-21`, in the time zone shown. Useful when visitors are in other time zones. |
+| `timezone` | The time zone the page starts in, such as `Europe/Oslo`. Default: the visitor's own. See below. |
 | `locale` | The customer's language for emails from Makeplans. Default: the page's language. |
 | `verification` | Only for accounts set to confirm bookings with a link in an email: `link`. See below. |
 | `count` | On `<makeplans-times>`: how many times to show. Default 3. |
 
-`account`, `service-id` and `resource-id` on `<makeplans-booking>` can be
-changed while the page is open: the widget then shows the times of what they
-name. The other attributes are read once, when the widget starts.
+`account`, `service-id`, `resource-id` and `timezone` on `<makeplans-booking>`
+can be changed while the page is open: the widget then shows the times of what
+they name. The other attributes are read once, when the widget starts.
+
+## Time zones
+
+Times are shown in the visitor's own time zone, named under the heading. The
+name is also a list: the visitor can choose another zone, and the days and
+times change to it. A time already chosen stays chosen. Every widget on the
+page shows the same zone, and the choice lasts until the page is loaded again.
+
+For a service people come to you for, `timezone="Europe/Oslo"` starts the page
+in your zone instead; the visitor can still change it. The first element on
+the page that names a zone decides.
+
+Whatever zone is shown, the booking is for the same moment. The emails and the
+calendar file come from Makeplans and are not changed by the zone chosen here.
 
 ## How a booking is confirmed
 
@@ -204,8 +219,8 @@ If bookings need your approval, it tells the customer the request is sent.
 
 The texts come in cs, da, de, en, es, fr, he, it, lt, lv, ms, nb, nl, pl, pt,
 ru, sl, sq, sv and ar, chosen by `<html lang="…">`, with English for any other
-language. Dates and times are written the way that language writes them, in
-the visitor's own time zone.
+language. Dates and times are written the way that language writes them. The
+names in the list of time zones are not translated (`Europe/Oslo`).
 
 The widget can be used with the keyboard alone, and is built for screen
 readers: days and times are radio groups moved through with the arrow keys,
@@ -232,7 +247,8 @@ by cloning your `<template data-part>` elements, and reads its texts from your
 | `data-loading`, `data-picker`, `data-empty`, `data-empty-text`, `data-retry` | Shown while loading, when there are times, and when there are none or they can't be fetched. |
 | `data-page="-1"`, `data-page="1"`, `data-month` | Earlier and later days, and the month shown. |
 | `data-continue`, `data-back`, `data-submit`, `data-close`, `data-again` | Buttons. `data-again` starts a new booking after one is through. |
-| `data-when`, `data-zone`, `data-duration`, `data-email`, `data-resource` | Filled with the chosen time, the visitor's time zone, the length of a time, the email typed and the name of the resource (with `resource-id`). |
+| `data-when`, `data-zone`, `data-duration`, `data-email`, `data-resource` | Filled with the chosen time, the name of the time zone shown, the length of a time, the email typed and the name of the resource (with `resource-id`). |
+| `<select data-zone-select>` | Filled with the time zones to choose from. Optional: without it the times stay in the visitor's zone, or the one `timezone` names. |
 | `data-status` | Errors, with the texts in `data-taken` and `data-failed`. |
 | Form fields | Each in a `<label>` with a `<small data-error>`. `name`, `email` and `phonenumber` are the customer, `notes` goes on the booking, any other name is sent in `custom_data`. Any kind of field works (hidden, select, radio buttons, checkboxes), and a value or choice in your markup is where it starts. |
 | `data-pending`, `data-payment`, `data-approval`, `data-confirmed` | Shown while the booking awaits the customer's confirmation, payment, the account's approval, and once it is confirmed. An element can carry several. |
@@ -255,7 +271,9 @@ On the element, bubbling: `makeplans-booking:open`, `:time` (a time was
 chosen) and `:booked` (the booking was made, not yet confirmed). On
 `document`: `makeplans-booking:confirmed`, once the booking is confirmed (not
 while it awaits payment or approval), with `event.detail.serviceId` and
-`resourceId`. Use them for analytics.
+`resourceId`. Use them for analytics. Also on `document`:
+`makeplans-booking:zone` when the time zone shown changes, with
+`event.detail.timeZone`.
 
 `makeplans-booking:client` fires on `document` before the first request. A
 listener can set `event.detail.client` to its own `Makeplans` client, for a
