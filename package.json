@@ -4,6 +4,8 @@
   "description": "Booking widget for the Makeplans public API, as a web component",
   "keywords": ["makeplans", "booking", "appointments", "scheduling", "widget", "web-component"],
   "homepage": "https://developer.makeplans.com",
+  "repository": {"type": "git", "url": "git+https://github.com/makeplans/widget.git"},
+  "bugs": "https://github.com/makeplans/widget/issues",
   "license": "MIT",
   "author": "MakePlans AS",
   "main": "dist/makeplans-widget.js",
