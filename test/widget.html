@@ -20,7 +20,8 @@
   <script>
     var sent = [];
     // What the stand-in API does differently for a service id
-    var cases = {2: 'taken', 3: 'payment'};
+    var cases = {2: 'taken', 3: 'payment', 40: 'lost', 41: 'down'};
+    var confirmedUnsaid = {};
 
     function answer(method, url, body) {
       var service = /\/services\/(\d+)\/slots/.exec(url.pathname);
@@ -40,8 +41,13 @@
       if (method === 'PUT') {
         var id = +/\/bookings\/(\d+)/.exec(url.pathname)[1];
         if (body.verification_code !== '123456') return [400, {error: {description: 'Incorrect code'}}];
+        // Confirms the booking, then fails to say so
+        if (cases[id] === 'lost') { confirmedUnsaid[id] = true; return [500, {}]; }
+        if (cases[id] === 'down') return [500, {}];
         return [200, {booking: cases[id] === 'payment' ? {id: id, state: 'awaiting_payment', payment_url: 'https://pay.example/1'} : {id: id, state: 'confirmed'}}];
       }
+      var read = method === 'GET' && /\/bookings\/(\d+)$/.exec(url.pathname);
+      if (read && url.searchParams.get('token') === 't') return [200, {booking: {id: +read[1], state: confirmedUnsaid[read[1]] ? 'confirmed' : 'awaiting_verification'}}];
       return [404, {}];
     }
 
@@ -197,6 +203,26 @@
         document.removeEventListener('makeplans-booking:confirmed', listen);
         assert(showing(root, '[data-pay]') && root.querySelector('[data-pay]').href === 'https://pay.example/1', 'shows the pay link');
         assert(!showing(root, '[data-calendar]') && !confirmed, 'is not shown or announced as confirmed');
+      },
+
+      'a code check that confirms the booking but loses its answer still ends as confirmed': async function() {
+        var widget = await mount('<makeplans-booking account="acme" service-id="40"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        await book(root);
+        await code(root, '123456');
+        await wait();
+        assert(sent[sent.length - 1].method === 'GET' && /\/bookings\/40\?token=t$/.test(sent[sent.length - 1].url), 'asks the booking what state it is in');
+        assert(showing(root, '[data-calendar]') && !showing(root, '[data-code-error]'), 'shows the booking as confirmed, without an error');
+      },
+
+      'a code check that fails and leaves the booking unconfirmed says so': async function() {
+        var widget = await mount('<makeplans-booking account="acme" service-id="41"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        await book(root);
+        await code(root, '123456');
+        await wait();
+        assert(showing(root, '[data-code]') && showing(root, '[data-code-error]'), 'keeps asking for the code, with the error');
+        assert(root.querySelector('[data-code-error]').textContent === root.querySelector('[data-code-error]').getAttribute('data-failed'), 'as a failure, not a wrong code');
       },
 
       'resource-id shows and books one resource': async function() {

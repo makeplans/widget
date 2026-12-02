@@ -900,14 +900,14 @@ class MakeplansBooking extends HTMLElement {
     this.verifying = true;
     error.hidden = true;
     this.render();
-    bookingClient(this.cfg).verify(booking.id, input.value.trim()).then(function(fresh) {
+    var client = bookingClient(this.cfg);
+    var verified = function(fresh) {
       self.verifying = false;
       self.store.set({booking: Object.assign({}, booking, fresh)});
       self.focusStep();
-    }, function(failure) {
+    };
+    var refused = function(wrong) {
       self.verifying = false;
-      // 400 with a description is a wrong code; with errors, the booking can no longer be confirmed
-      var wrong = failure.status === 400 && !Object.keys(failure.errors).length;
       error.textContent = error.getAttribute(wrong ? 'data-wrong' : 'data-failed');
       error.hidden = false;
       if (!error.id) error.id = 'mb-error-' + (++bookingIds);
@@ -916,6 +916,16 @@ class MakeplansBooking extends HTMLElement {
       self.render();
       // Selected, so the next attempt replaces it
       input.select();
+    };
+    client.verify(booking.id, input.value.trim()).then(verified, function(failure) {
+      // 400 with a description is a wrong code; with errors, the booking can no longer be confirmed
+      if (failure.status === 400 && !Object.keys(failure.errors).length) return refused(true);
+      // Anything else says nothing about the booking: the code may have been
+      // taken and only the answer lost. The booking itself knows.
+      client.booking(booking.id, booking.token).then(function(fresh) {
+        if (fresh.state === 'awaiting_verification') refused(false);
+        else verified(fresh);
+      }, function() { refused(false); });
     });
   }
 }
