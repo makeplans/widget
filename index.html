@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Makeplans booking widget</title>
+  <meta name="description" content="Let visitors book a time on your own website. A web component for the Makeplans public API: no API key, no server of your own.">
+  <link rel="stylesheet" href="demo/demo.css">
+  <style>
+    /* This page only: the demo pages share demo/demo.css */
+    .page { max-width: 62rem; }
+    a { color: #1a3fc4; }
+    nav { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; align-items: baseline; font-size: .95rem; }
+    nav strong { margin-right: auto; }
+    nav a { color: #555; }
+    .hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2.5rem; align-items: start; margin-top: 3.5rem; }
+    .hero h1 { margin: 0 0 1rem; font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+    .hero .lead { font-size: 1.15rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .8rem 1.4rem; align-items: center; margin-top: 1.8rem; }
+    .actions a:not(.btn) { font-weight: 600; }
+    .try { margin-top: .8rem; font-size: .9rem; color: #555; text-align: center; }
+    section { margin-top: 4.5rem; }
+    section > h2 { margin: 0 0 .5rem; font-size: 1.5rem; line-height: 1.2; }
+    section > p { max-width: 42rem; }
+    ul.cases, ul.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .9rem; margin: 1.2rem 0; padding: 0; list-style: none; }
+    ul.cases li { margin: 0; }
+    ul.facts li { padding-top: .9rem; border-top: 2px solid #222; }
+    ul.facts b { display: block; }
+    ul.facts span { color: #555; }
+    footer { margin-top: 5rem; padding-top: 1.2rem; font-size: .9rem; color: #555; border-top: 1px solid #d9dce2; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <nav>
+      <strong>Makeplans booking widget</strong>
+      <a href="demo/index.html">Demos</a>
+      <a href="https://github.com/makeplans/widget#readme">Documentation</a>
+      <a href="https://github.com/makeplans/widget">GitHub</a>
+      <a href="https://www.npmjs.com/package/@makeplans/widget">npm</a>
+    </nav>
+
+    <div class="hero">
+      <div>
+        <h1>Let visitors book a time on your own website</h1>
+        <p class="lead">They pick a time, fill in their details and confirm, without leaving your page. The booking lands in your Makeplans account like any other.</p>
+        <p class="lead">It is a web component that talks to the <a href="https://developer.makeplans.com">Makeplans public API</a> from the browser. No API key, no server of your own.</p>
+        <div class="actions">
+          <a class="btn" href="demo/index.html">See the demos</a>
+          <a href="https://github.com/makeplans/widget#readme">Read the documentation</a>
+        </div>
+      </div>
+      <div>
+        <makeplans-booking account="example" service-id="1"></makeplans-booking>
+        <p class="try">Try it: the times are made up and nothing is sent. The confirmation code is 123456.</p>
+      </div>
+    </div>
+
+    <section>
+      <h2>Two lines on your page</h2>
+      <p>The script once, anywhere on the page, and the tag where the form should be. <code>account</code> is the name in your Makeplans address, <code>service-id</code> the service to book.</p>
+<pre><code>&lt;script src="https://unpkg.com/@makeplans/widget@0.1" defer&gt;&lt;/script&gt;
+
+&lt;makeplans-booking account="youraccount" service-id="15"&gt;&lt;/makeplans-booking&gt;</code></pre>
+      <p>First tell Makeplans where the widget will be: under <b>Setup → Developer → Embed</b>, enter your website's address. The widget only works on that address. <a href="https://github.com/makeplans/widget#before-you-start">Before you start</a> has the details.</p>
+    </section>
+
+    <section>
+      <h2>Find your case</h2>
+      <p>Each demo shows one way to use the widget, with the code to copy under it.</p>
+      <ul class="cases">
+        <li><a href="demo/inline.html">A booking form in the page</a><span>The simplest use: one tag where the form should be.</span></li>
+        <li><a href="demo/popup.html">A "Book" button, and the next free times</a><span>The form opens as a popup, from a button or from a time.</span></li>
+        <li><a href="demo/themes.html">Themes</a><span>The same widget in each of the ready-made looks.</span></li>
+        <li><a href="demo/styling.html">Match your brand</a><span>Your colour, a few adjustments, or single pieces restyled.</span></li>
+        <li><a href="demo/resources.html">Several rooms or people</a><span>Three saunas with their own free times and one popup.</span></li>
+        <li><a href="demo/custom.html">Your own markup</a><span>For developers: you write the HTML and CSS, the widget makes it work.</span></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>What you get</h2>
+      <ul class="facts">
+        <li><b>Looks like your site</b><span>Five themes, your own colour, and your page's font. Single pieces can be restyled from your stylesheet.</span></li>
+        <li><b>Twenty languages</b><span>Chosen by your page's language, with dates and times written the way that language writes them.</span></li>
+        <li><b>Any time zone</b><span>Times are shown in the visitor's own zone, and they can choose another.</span></li>
+        <li><b>Built for everyone</b><span>Works with the keyboard alone and with screen readers. The themes meet the WCAG AA contrast levels.</span></li>
+        <li><b>Confirmed bookings</b><span>Makeplans sends the customer a code by email or SMS, and the widget asks for it. Payment and approval are handled too.</span></li>
+        <li><b>Open source</b><span>MIT licensed, one script file, and the API client it is built on is yours to use on the page.</span></li>
+      </ul>
+    </section>
+
+    <footer>
+      MIT licence. Copyright MakePlans AS. <a href="https://github.com/makeplans/widget">Source on GitHub</a>
+    </footer>
+  </div>
+  <script src="demo/dummy.js"></script>
+  <script src="dist/makeplans-widget.js"></script>
+</body>
+</html>

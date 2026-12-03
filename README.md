@@ -19,9 +19,11 @@ API key, no server of your own.
 | Several rooms, people or services on one page | [Several resources or services](#several-resources-or-services) |
 | Full control of the HTML and CSS | [Your own markup](#your-own-markup-for-developers) |
 
-Every case has a demo page in `demo/` with the code to copy. Run `npm install`
-once (it builds the widget), then open `demo/index.html` straight from disk;
-the demos use made-up times and send nothing.
+Every case has a demo page with the code to copy:
+[makeplans.github.io/widget](https://makeplans.github.io/widget/). The demos
+use made-up times and send nothing. They are the pages in `demo/`: to run them
+yourself, run `npm install` once (it builds the widget), then open
+`demo/index.html` straight from disk.
 
 ## Before you start
 
