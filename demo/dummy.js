@@ -77,7 +77,7 @@
       el.setAttribute('account', params.get('account'));
       el.setAttribute('service-id', params.get('service-id'));
     }
-    ['template', 'theme', 'verification', 'accent', 'fields', 'timezone', 'hours'].forEach(function(name) {
+    ['template', 'theme', 'verification', 'accent', 'fields', 'timezone', 'hours', 'logo'].forEach(function(name) {
       if (params.get(name)) el.setAttribute(name, params.get(name));
     });
   });

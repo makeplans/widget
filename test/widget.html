@@ -406,6 +406,25 @@
         assert(!roots[0].querySelector('style'), 'no <style>, which a Content Security Policy can refuse');
         assert(roots[0].adoptedStyleSheets[0] === roots[1].adoptedStyleSheets[0], 'shared');
         assert(getComputedStyle(roots[0].querySelector('.mb-card')).borderRadius === '18px', 'and applied');
+      },
+
+      'ready-made: the card ends with the Makeplans logo, unless logo="false"': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="28"></makeplans-booking><makeplans-booking account="example" service-id="28" logo="false"></makeplans-booking>' +
+          '<makeplans-booking mode="popup" account="example" service-id="28"></makeplans-booking><makeplans-booking account="example" service-id="28" theme="dark"></makeplans-booking>' +
+          '<makeplans-booking account="example" service-id="28" logo="mono"></makeplans-booking><makeplans-booking account="example" service-id="28" logo="mono" theme="dark"></makeplans-booking>' +
+          '<makeplans-booking account="example" service-id="28" theme="mono"></makeplans-booking><makeplans-booking account="example" service-id="28" theme="mono" logo="color"></makeplans-booking>');
+        var roots = Array.from(stage.querySelectorAll('makeplans-booking')).map(function(el) { return el.shadowRoot; });
+        var link = roots[0].querySelector('.mb-card > [data-logo]:last-child a');
+        assert(link && link.href === 'https://makeplans.com/' && link.target === '_blank', 'linked to makeplans.com, in a new tab');
+        var img = link.querySelector('img');
+        assert(img.alt === 'Makeplans' && /\/dist\/makeplans-logo\.svg$/.test(img.src), 'a file beside the script, not in it');
+        await new Promise(function(done) { img.complete ? done() : img.addEventListener('load', done); });
+        assert(img.naturalWidth > 0 && link.querySelector('[data-logo-name]').hidden, 'which loads, so the name is not also written');
+        assert(/makeplans-logo-dark\.svg$/.test(roots[3].querySelector('[data-logo] img').src), 'with a white name on a dark card');
+        var srcs = roots.slice(4).map(function(root) { return root.querySelector('[data-logo] img').src.split('/').pop(); });
+        assert(srcs.join() === 'makeplans-logo-mono.svg,makeplans-logo-mono-dark.svg,makeplans-logo-mono.svg,makeplans-logo.svg', 'in one colour with logo="mono" and theme="mono", unless logo="color": ' + srcs);
+        assert(!roots[1].querySelector('[data-logo]'), 'left out with logo="false"');
+        assert(roots[2].querySelector('dialog .mb-card [data-logo]'), 'also in the popup');
       }
     };
 

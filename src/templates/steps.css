@@ -322,6 +322,7 @@ a {
 .mb-go:focus-visible,
 .mb-small:focus-visible,
 .mb-close:focus-visible,
+.mb-logo a:focus-visible,
 .mb-chosen button:focus-visible,
 .mb-link:focus-visible {
   outline: 2px solid var(--mb-accent);
@@ -522,6 +523,35 @@ a {
   background: none;
   border: 0;
   cursor: pointer;
+}
+
+/* The Makeplans logo, as the card's last line; logo="false" takes it out */
+.mb-logo {
+  display: flex;
+  justify-content: center;
+  margin: 1.1rem -1.4rem -1.4rem;
+  padding: .7rem 1.4rem;
+  font-size: .72rem;
+  color: var(--mb-muted);
+  border-top: 1px solid var(--mb-line);
+}
+.mb-logo a {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 4px;
+}
+.mb-logo img {
+  width: auto;
+  height: .85rem;
+}
+.mb-logo b {
+  color: var(--mb-text);
+}
+.mb-logo a:hover {
+  color: var(--mb-text);
 }
 
 /* Popup */

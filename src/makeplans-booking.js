@@ -16,7 +16,10 @@
 //      (default), dark, auto, warm or mono. Any theme goes with any template.
 //    Also accent="#0a7" (the main colour) and fields="name email
 //    phonenumber* notes" (which fields to ask for; * = required, and name
-//    and email always are).
+//    and email always are). The card ends with the Makeplans logo, linked
+//    to makeplans.com; logo="false" leaves it out and logo="mono"
+//    shows it in one colour. The logo is a file beside the script, not
+//    part of it.
 //
 // Attributes: account (the account's name, as in name.makeplans.com, or the
 // full address of its booking site), service-id (the service to book),
@@ -318,7 +321,7 @@ function bookingTaken(store, slot, resource) {
 // times, texts}) is added by the build. A template's outermost element is .mb-card,
 // and its optional form fields are marked data-field. Its pieces carry the
 // part names a page can style with ::part(): card, steps, heading, day,
-// slot, button, field, status and resource; the chosen day and time are
+// slot, button, field, status, resource and logo; the chosen day and time are
 // also part "selected".
 // The ready-made widget's texts in the page's language, English where one is missing
 function bookingTexts() {
@@ -335,6 +338,36 @@ function bookingAccent(el) {
   var light = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) > 150;
   el.style.setProperty('--mb-accent', accent[0]);
   el.style.setProperty('--mb-on-accent', light ? '#16181d' : '#fff');
+}
+
+// The Makeplans logo at the foot of the card, unless logo="false". It is a
+// file beside the script (dist/makeplans-logo.svg), not part of it; on a dark
+// card the one with a white name (-dark). logo="mono" is the logo in one
+// colour and logo="color" with its red icon: the default, but for
+// theme="mono". Where the script's address isn't known (a
+// bundler) or the file can't be loaded, the name is written as text.
+var bookingScript = document.currentScript && document.currentScript.src;
+function bookingLogo(el, root) {
+  var logo = root.querySelector('[data-logo]');
+  if (!logo) return;
+  if (el.getAttribute('logo') === 'false') return logo.remove();
+  var img = logo.querySelector('img');
+  var written = function() {
+    img.remove();
+    logo.querySelector('[data-logo-name]').hidden = false;
+  };
+  if (!bookingScript) return written();
+  var mono = (el.getAttribute('logo') || el.getAttribute('theme')) === 'mono';
+  var pick = function() {
+    var rgb = getComputedStyle(root.querySelector('.mb-card')).backgroundColor.match(/[\d.]+/g) || [];
+    var dark = rgb.length >= 3 && rgb[3] !== '0' && (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) < 110;
+    var src = new URL('makeplans-logo' + (mono ? '-mono' : '') + (dark ? '-dark' : '') + '.svg', bookingScript).href;
+    if (img.src !== src) img.src = src;
+  };
+  img.addEventListener('error', written);
+  pick();
+  // theme="auto" turns with the system
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pick);
 }
 
 // The styles of a shadow root as a stylesheet made in code: read once for all
@@ -382,6 +415,7 @@ function bookingThemed(el) {
   }
 
   bookingAccent(el);
+  bookingLogo(el, root);
   return root;
 }
 

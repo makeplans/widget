@@ -4,6 +4,8 @@
 //                             needs for <makeplans-booking account="…" service-id="…">
 //   makeplans-widget.core.js  without the theme, for pages with their own
 //                             markup and styles
+//   makeplans-logo*.svg      the logo the themed widget shows, loaded from
+//                             beside the script
 const fs = require('fs');
 const path = require('path');
 
@@ -33,5 +35,14 @@ const write = (name, parts) => {
   fs.writeFileSync(path.join(__dirname, 'dist', name), bundle(parts));
   console.log(name, Math.round(fs.statSync(path.join(__dirname, 'dist', name)).size / 1024) + ' kB');
 };
+// The logo is not in the script: the ready-made widget loads it from beside
+// the script. In colour (a red icon) or in one colour (-mono), each with the
+// name dark or, for a dark card, white (-dark)
+const logo = src('logo.svg');
+const mono = logo.replace(/#AE554A/g, '#1d2330');
+[['', logo], ['-mono', mono]].forEach(([name, svg]) => {
+  fs.writeFileSync(path.join(__dirname, 'dist', 'makeplans-logo' + name + '.svg'), svg);
+  fs.writeFileSync(path.join(__dirname, 'dist', 'makeplans-logo' + name + '-dark.svg'), svg.replace(/#1d2330/g, '#fff'));
+});
 write('makeplans-widget.js', [code[0], theme, code[1], code[2]]);
 write('makeplans-widget.core.js', code);

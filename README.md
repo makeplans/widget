@@ -42,7 +42,8 @@ yourself, run `npm install` once (it builds the widget), then open
    ```
 
    Or host the file yourself: it is `dist/makeplans-widget.js` in the npm
-   package `@makeplans/widget`.
+   package `@makeplans/widget`. Put the `makeplans-logo*.svg` files from the
+   same folder beside it: the widget loads its logo from where the script is.
 
 If the widget says it could not load the free times, the address in step 1 is
 the first thing to check.
@@ -128,9 +129,9 @@ makeplans-booking::part(button) { text-transform: uppercase; }
 ```
 
 The pieces are `card`, `steps`, `heading`, `day`, `slot`, `button` (the main
-action), `field` (the inputs), `status` (errors) and `resource`. The chosen
-day and time are also `selected`. On `<makeplans-times>` they are `time` and
-`more`.
+action), `field` (the inputs), `status` (errors), `resource` and `logo`. The
+chosen day and time are also `selected`. On `<makeplans-times>` they are
+`time` and `more`.
 
 `theme` and `accent` work the same on `<makeplans-times>`.
 
@@ -178,6 +179,7 @@ times.
 | `theme` | `light` (default), `dark`, `auto`, `warm` or `mono`. |
 | `accent` | Your main colour, as `#rrggbb`. |
 | `template` | The layout. So far only `steps` (default). |
+| `logo` | The Makeplans logo at the foot of the card, linked to makeplans.com. `color` (default) has the red icon, `mono` is in one colour (the default with `theme="mono"`), `false` leaves it out. The logo is a file beside the script; where it can't be loaded (or with a bundler), the name is written as text. |
 | `fields` | Which fields to ask for. Default `name email phonenumber notes`; `*` makes one required. |
 | `days-ahead` | How many days ahead to offer times. Default 14. |
 | `hours` | Only offer times within these hours of the day, such as `7-21`, in the time zone shown. Useful when visitors are in other time zones. |
