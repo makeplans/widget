@@ -13,6 +13,10 @@
     section { padding: 1.25rem; border-radius: 12px; }
     section.dark { color: #eee; background: #0f1115; }
     section.dark code { background: #2a2e37; }
+    @media (prefers-color-scheme: dark) {
+      section.auto { color: #eee; background: #0f1115; }
+      section.auto code { background: #2a2e37; }
+    }
     h2 { margin: 0 0 1rem; font-size: 1rem; font-weight: 600; text-align: center; }
     .open { display: inline-block; margin-top: .5rem; padding: .7rem 1.2rem; font-weight: 600; color: #fff; text-decoration: none; background: #222; border-radius: 8px; }
   </style>
@@ -21,9 +25,9 @@
   <header>
     <a href="index.html">← All demos</a>
     <h1>Themes</h1>
-    <p>Each card is <code>&lt;makeplans-booking account="…" service-id="…" template="steps" theme="…"&gt;</code> with nothing inside: the same template in each theme. Dummy data; the confirmation code is 123456.</p>
-    <p>Try <code>?lang=nb</code>, <code>?lang=ar</code>, <code>?accent=%230a7d5a</code>, <code>?verification=link</code>, <code>?via=sms</code>, <code>?state=full</code>.</p>
-    <a class="open" href="#" data-booking-open="popup">Open as a popup</a>
+    <p>Each card is <code>&lt;makeplans-booking account="…" service-id="…" theme="…"&gt;</code> with nothing inside. A theme sets the colours, corners, shadow and heading font; the layout is the same in each (that is the <code>template</code>). Dummy data; the confirmation code is 123456.</p>
+    <p>Try <code>?lang=nb</code>, <code>?lang=ar</code>, <code>?accent=%230a7d5a</code>, <code>?timezone=Europe/Oslo</code>, <code>?hours=7-21</code>, <code>?verification=link</code>, <code>?via=sms</code>, <code>?state=full</code>.</p>
+    <a class="open" href="#" data-booking-open="popup">Open as a popup (<code style="color: inherit; background: none">theme="auto"</code>)</a>
   </header>
   <main>
     <section><h2><code>theme="light"</code> (default)</h2>
@@ -31,6 +35,9 @@
     </section>
     <section class="dark"><h2><code>theme="dark"</code></h2>
       <makeplans-booking account="example" service-id="1" theme="dark"></makeplans-booking>
+    </section>
+    <section class="auto"><h2><code>theme="auto"</code> (dark or light after the visitor's system)</h2>
+      <makeplans-booking account="example" service-id="1" theme="auto"></makeplans-booking>
     </section>
     <section><h2><code>theme="warm"</code></h2>
       <makeplans-booking account="example" service-id="1" theme="warm"></makeplans-booking>
