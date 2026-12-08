@@ -5,6 +5,7 @@
 // ?via=sms answers as an account that sends the code by SMS.
 //
 // ?state= forces a case:  full | error    no free times | times can't be fetched
+//                         noservices      no services to choose from
 //                         taken | failed  the booking is refused as taken | fails
 //                         unverified      the link is never clicked
 //                         payment | approval  the booking then needs payment | approval
@@ -15,6 +16,9 @@
   var params = new URLSearchParams(location.search);
   var forced = params.get('state');
   var hours = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30'];
+  var services = [[11, 'Sauna session', 30], [12, 'Private sauna', 60], [13, 'Sauna and cold plunge', 90], [14, 'Massage', 45], [15, 'Massage and sauna', 120]].map(function(s) {
+    return {service: {id: s[0], title: s[1], interval: s[2], booking_type: 'appointment', price: null}};
+  });
   var booking = null;
   var reads = 0;
 
@@ -25,17 +29,19 @@
     return sum >>> 7;
   }
 
-  function slots(from, to) {
+  function slots(from, to, service) {
+    var known = services.filter(function(s) { return s.service.id === service; })[0];
+    var length = known ? known.service.interval : 30;
     var all = [];
     var today = Makeplans.day(new Date());
     var last = new Date(to + 'T12:00:00');
     for (var day = new Date(from + 'T12:00:00'); day <= last; day.setDate(day.getDate() + 1)) {
       var date = Makeplans.day(day);
       if (date <= today || day.getDay() === 0 || day.getDay() === 6 || hash(date) % 6 === 0) continue;
-      hours.filter(function(time) { return hash(date + time) % 3 !== 0; }).forEach(function(time) {
+      hours.filter(function(time) { return hash(date + time + (known ? service : '')) % 3 !== 0; }).forEach(function(time) {
         // In the viewer's own time zone, so the demo shows office hours anywhere
         var start = new Date(date + 'T' + time + ':00');
-        all.push({timestamp: start.toISOString(), timestamp_end: new Date(+start + 30 * 60000).toISOString(), free: 1, available_resources: [1, 2, 3].filter(function(id) { return hash(date + time + id) % 2 === 0; }), maximum_capacity: 1});
+        all.push({timestamp: start.toISOString(), timestamp_end: new Date(+start + length * 60000).toISOString(), free: 1, available_resources: [1, 2, 3].filter(function(id) { return hash(date + time + id) % 2 === 0; }), maximum_capacity: 1});
       });
     }
     return all;
@@ -47,9 +53,13 @@
   }
 
   function answer(method, url, body, verification) {
+    if (/\/services$/.test(url.pathname)) {
+      if (forced === 'noservices') return [200, []];
+      return [200, /^\/categories\//.test(url.pathname) ? services.slice(0, 3) : services];
+    }
     if (/\/slots$/.test(url.pathname)) {
       if (forced === 'error') return [500, {error: {description: 'dummy'}}];
-      return [200, forced === 'full' ? [] : slots(url.searchParams.get('from'), url.searchParams.get('to')).filter(function(slot) { return slot.available_resources.length; })];
+      return [200, forced === 'full' ? [] : slots(url.searchParams.get('from'), url.searchParams.get('to'), +url.pathname.split('/')[2]).filter(function(slot) { return slot.available_resources.length; })];
     }
     var resource = /^\/resources\/(\d+)$/.exec(url.pathname);
     if (resource) return [200, {resource: {id: +resource[1], title: ['Birch', 'Lakeside', 'Smoke'][resource[1] - 1] + ' sauna'}}];

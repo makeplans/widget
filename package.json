@@ -1,6 +1,6 @@
 {
   "name": "@makeplans/widget",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Booking widget for the Makeplans public API, as a web component",
   "keywords": ["makeplans", "booking", "appointments", "scheduling", "widget", "web-component"],
   "homepage": "https://developer.makeplans.com",

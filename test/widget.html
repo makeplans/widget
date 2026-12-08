@@ -23,7 +23,19 @@
     var cases = {2: 'taken', 3: 'payment', 40: 'lost', 41: 'down'};
     var confirmedUnsaid = {};
 
+    var flaked = {};
     function answer(method, url, body) {
+      // The services of an account, by how its name starts
+      if (/\/services$/.test(url.pathname)) {
+        var account = url.hostname.split('.')[0];
+        var all = [[50, 'Cut', 30, 'appointment'], [51, 'Colour', 90, 'appointment'], [52, 'Class', 60, 'attendance'], [53, 'Beard', 15, 'appointment']].map(function(s) {
+          return {service: {id: s[0], title: s[1], interval: s[2], booking_type: s[3]}};
+        });
+        if (/^flaky/.test(account) && !flaked[account]) { flaked[account] = true; return [500, {}]; }
+        if (/^none/.test(account)) return [200, [all[2]]];
+        if (/^solo/.test(account)) return [200, [all[0]]];
+        return [200, /\/categories\/7\//.test(url.pathname) ? [all[0], all[3]] : all.slice(0, 3)];
+      }
       var service = /\/services\/(\d+)\/slots/.exec(url.pathname);
       if (service) {
         var day = new Date();
@@ -144,7 +156,7 @@
         document.addEventListener('makeplans-booking:confirmed', function(event) { confirmed = event.detail; }, {once: true});
         var widget = await mount('<makeplans-booking account="example" service-id="1"></makeplans-booking>');
         var root = widget.shadowRoot;
-        assert(root && root.querySelector('h3').textContent === 'Pick a time', 'draws the English template');
+        assert(root && root.querySelector('[data-step="time"] h3').textContent === 'Pick a time', 'draws the English template');
         assert(root.querySelectorAll('[data-slot]').length === 3, 'shows the three times');
         await book(root);
         var posted = sent.filter(function(call) { return call.method === 'POST'; }).pop().body.booking;
@@ -406,6 +418,96 @@
         assert(!roots[0].querySelector('style'), 'no <style>, which a Content Security Policy can refuse');
         assert(roots[0].adoptedStyleSheets[0] === roots[1].adoptedStyleSheets[0], 'shared');
         assert(getComputedStyle(roots[0].querySelector('.mb-card')).borderRadius === '18px', 'and applied');
+      },
+
+      'without a service-id the visitor chooses a service, then its time': async function() {
+        var chosen = [];
+        var widget = await mount('<makeplans-booking account="salon-a"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        widget.addEventListener('makeplans-booking:service', function(event) { chosen.push(event.detail.serviceId); });
+        var rows = function() { return Array.from(root.querySelectorAll('[data-services] [data-service]')); };
+        var line = function() { return Array.from(root.querySelectorAll('[data-steps] li')).filter(function(li) { return !li.hidden; }).map(function(li) { return li.textContent; }).join(' '); };
+        assert(step(root) === 'service' && root.querySelector('[data-step="service"] h3').textContent === 'Choose a service', 'starts with the services');
+        assert(rows().map(function(row) { return row.querySelector('[data-title]').textContent; }).join() === 'Cut,Colour', 'those booked as appointments, in the API\'s order');
+        assert(rows()[1].querySelector('[data-length]').textContent === '90 min', 'with their length');
+        assert(line() === '1Service 2Time 3Your details 4Done', 'as the first of four steps: ' + line());
+        assert(!sent.some(function(call) { return /salon-a.*\/slots/.test(call.url); }), 'and fetches no times yet');
+        rows()[1].click();
+        await wait();
+        assert(step(root) === 'time' && widget.cfg.service === 51 && chosen.join() === '51', 'a click chooses the service');
+        assert(sent.some(function(call) { return /salon-a.*\/services\/51\/slots/.test(call.url); }) && root.querySelectorAll('[data-slot]').length === 3, 'and shows its times');
+        assert(showing(root, '[data-service-chosen]') && root.querySelector('[data-service-chosen] [data-service-title]').textContent === 'Colour', 'under its name');
+        assert(widget.active() === root.querySelector('[data-step="time"] h3'), 'with the cursor on the time step');
+        root.querySelector('[data-change-service]').click();
+        assert(step(root) === 'service' && rows()[1].getAttribute('aria-current') === 'true' && !rows()[0].hasAttribute('aria-current'), 'Change goes back to the list, with the chosen one marked');
+        rows()[0].click();
+        await wait();
+        await book(root);
+        assert(lastBooking().service_id === 50 && step(root) === 'done', 'books the service chosen last');
+        assert(root.querySelector('.mb-when [data-service-title]').textContent === 'Cut', 'and names it when done');
+      },
+
+      'one service is nothing to choose from, and a category narrows the list': async function() {
+        var widget = await mount('<makeplans-booking account="solo-a"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var shown = Array.from(root.querySelectorAll('[data-steps] li')).filter(function(li) { return !li.hidden; });
+        assert(step(root) === 'time' && widget.cfg.service === 50 && root.querySelectorAll('[data-slot]').length === 3, 'goes straight to the times of the only service');
+        assert(shown.length === 3 && shown[0].textContent === '1Time' && !showing(root, '[data-service-chosen]'), 'in three steps, with nothing to change');
+        widget = await mount('<makeplans-booking account="salon-b" category-id="7"></makeplans-booking>');
+        assert(sent.some(function(call) { return /salon-b.*\/categories\/7\/services$/.test(call.url); }), 'category-id asks for that category');
+        assert(Array.from(widget.shadowRoot.querySelectorAll('[data-service] [data-title]')).map(function(el) { return el.textContent; }).join() === 'Cut,Beard', 'and lists its services');
+      },
+
+      'services that can\'t be fetched can be tried again, and none says so': async function() {
+        var widget = await mount('<makeplans-booking account="flaky-a"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        assert(step(root) === 'service' && showing(root, '[data-services-retry]') && /load the services/.test(root.querySelector('[data-services-empty-text]').textContent), 'says the services could not be loaded');
+        root.querySelector('[data-services-retry]').click();
+        await wait();
+        assert(root.querySelectorAll('[data-service]').length === 2 && !showing(root, '[data-services-empty]'), 'Try again fetches them');
+        widget = await mount('<makeplans-booking account="none-a"></makeplans-booking>');
+        root = widget.shadowRoot;
+        assert(showing(root, '[data-services-empty]') && !showing(root, '[data-services-retry]') && /No services/.test(root.querySelector('[data-services-empty-text]').textContent), 'no appointment services: says so, with nothing to retry');
+      },
+
+      'a link that names a service opens a choosing widget at that service': async function() {
+        var widget = await mount('<a href="#" data-booking-open data-booking-service-id="51">Colour</a><makeplans-booking mode="popup" account="salon-c"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        stage.querySelector('a').click();
+        await wait();
+        assert(root.querySelector('dialog').open && widget.cfg.service === 51 && step(root) === 'time', 'opens at the times of the service');
+        assert(root.querySelectorAll('[data-slot]').length === 3 && root.querySelector('[data-service-chosen] [data-service-title]').textContent === 'Colour', 'named, and with its times');
+        root.querySelector('[data-change-service]').click();
+        assert(step(root) === 'service' && root.querySelectorAll('[data-service]').length === 2, 'and the visitor can still choose another');
+        widget.close();
+      },
+
+      'service-id can be added and taken away while the page is open': async function() {
+        var widget = await mount('<makeplans-booking account="salon-d"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        widget.setAttribute('service-id', '55');
+        await wait();
+        assert(step(root) === 'time' && widget.cfg.service === 55 && root.querySelectorAll('[data-slot]').length === 3, 'added: the times of that service');
+        assert(root.querySelector('[data-steps] li[data-for="service"]').hidden && !showing(root, '[data-service-chosen]'), 'in three steps');
+        widget.removeAttribute('service-id');
+        await wait();
+        assert(step(root) === 'service' && root.querySelectorAll('[data-service]').length === 2, 'taken away: the services to choose from');
+        root.querySelector('[data-service]').click();
+        await wait();
+        widget.setAttribute('resource-id', '1');
+        await wait();
+        assert(widget.cfg.service === 50 && widget.cfg.resource === 1 && step(root) === 'time', 'a changed resource-id keeps the service chosen');
+      },
+
+      'own markup: a service step works in the page': async function() {
+        var html = own(0, '').replace(' service-id="0"', '').replace('account="example"', 'account="salon-e"')
+          .replace('<div data-step="time">', '<div data-step="service"><div data-services></div></div><div data-step="time"><i data-service-title></i>')
+          .replace('</makeplans-booking>', '<template data-part="service"><button type="button" data-service><span data-title></span></button></template></makeplans-booking>');
+        var widget = await mount(html);
+        assert(step(widget) === 'service' && widget.querySelectorAll('[data-service]').length === 2, 'lists the services in the page\'s markup');
+        widget.querySelector('[data-service]').click();
+        await wait();
+        assert(step(widget) === 'time' && widget.querySelectorAll('[data-slot]').length === 3 && widget.querySelector('[data-service-title]').textContent === 'Cut', 'and shows the times of the one chosen');
       },
 
       'ready-made: the card ends with the Makeplans logo, unless logo="false"': async function() {

@@ -1,12 +1,30 @@
 <div class="mb-card" part="card">
   <ol class="bk-steps" part="steps" data-steps>
-    <li><b>1</b>{step_time}</li>
-    <li><b>2</b>{step_details}</li>
-    <li><b>3</b>{step_done}</li>
+    <li data-for="service" hidden><b></b>{step_service}</li>
+    <li data-for="time"><b>1</b>{step_time}</li>
+    <li data-for="details"><b>2</b>{step_details}</li>
+    <li data-for="done"><b>3</b>{step_done}</li>
   </ol>
   <p class="mb-status" part="status" data-status role="alert" hidden data-taken="{taken}" data-failed="{send_error}"></p>
 
+  <div data-step="service" hidden>
+    <h3 part="heading" tabindex="-1">{pick_service}</h3>
+    <div class="mb-skeleton bk-services" data-services-loading role="status">
+      <span class="mb-sr">{loading_services}</span>
+      <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+    </div>
+    <div class="bk-services" data-services hidden></div>
+    <div class="mb-empty" data-services-empty hidden>
+      <p data-services-empty-text data-text-none="{no_services}" data-text-error="{services_error}"></p>
+      <p><button type="button" class="mb-small" data-services-retry>{retry}</button></p>
+    </div>
+  </div>
+
   <div data-step="time">
+    <p class="mb-chosen" data-service-chosen hidden>
+      <span data-service-title></span>
+      <button type="button" data-change-service>{change}</button>
+    </p>
     <p class="mb-resource" part="resource" data-resource></p>
     <h3 part="heading" tabindex="-1">{pick}</h3>
     <p class="mb-meta">
@@ -36,7 +54,7 @@
 
   <form data-step="details" hidden novalidate>
     <p class="mb-chosen">
-      <span tabindex="-1"><small data-resource></small><span data-when></span></span>
+      <span tabindex="-1"><small data-service-title></small><small data-resource></small><span data-when></span></span>
       <button type="button" data-back>{change}</button>
     </p>
     <label class="bk-field" data-field="name"><span>{name}</span>
@@ -64,7 +82,7 @@
       <span data-confirmed hidden><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
     </span>
     <h3 part="heading" tabindex="-1" aria-live="polite"><span data-pending data-via="email">{done_pending_h}</span><span data-pending data-via="sms" hidden>{done_pending_h_sms}</span><span data-payment hidden>{done_payment_h}</span><span data-approval hidden>{done_approval_h}</span><span data-confirmed hidden>{done_h}</span></h3>
-    <p class="mb-when"><span data-resource></span> <span data-when></span></p>
+    <p class="mb-when"><span data-service-title></span> <span data-resource></span> <span data-when></span></p>
     <p data-pending><span data-by="link">{done_pending}</span><span data-by="code">{done_code}</span><br><b data-email></b></p>
     <div class="mb-code" data-pending data-by="code">
       <label class="bk-field"><span>{code}</span>
@@ -84,6 +102,7 @@
   <p class="mb-logo" part="logo" data-logo><a href="https://makeplans.com" target="_blank" rel="noopener"><span>{powered}</span><img alt="Makeplans" width="126" height="20"><b data-logo-name hidden>Makeplans</b></a></p>
 </div>
 
+<template data-part="service"><button type="button" class="bk-service" part="service" data-service><b data-title></b><small data-length></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></template>
 <template data-part="day"><button type="button" class="bk-day" part="day" role="radio" data-day><small data-weekday></small><b data-date></b></button></template>
 <template data-part="group"><div class="bk-group"><p class="bk-part" data-label></p><div class="bk-slots" data-times></div></div></template>
 <template data-part="slot"><button type="button" class="bk-slot" part="slot" role="radio" data-slot></button></template>
