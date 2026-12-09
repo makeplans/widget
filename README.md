@@ -211,7 +211,7 @@ Categories inside categories are followed down to the one with the services.
 | `template` | The layout. So far only `steps` (default). |
 | `logo` | The Makeplans logo at the foot of the card, linked to makeplans.com. `color` (default) has the red icon, `mono` is in one colour (the default with `theme="mono"`), `false` leaves it out. The logo is a file beside the script; where it can't be loaded (or with a bundler), the name is written as text. |
 | `fields` | Which fields to ask for. Default `name email phonenumber notes`; `*` makes one required. |
-| `days-ahead` | How many days ahead to offer times. Default 14. |
+| `days-ahead` | How many days ahead to offer times: today and this many days after it, as the days are in the time zone shown. Default 14. |
 | `hours` | Only offer times within these hours of the day, such as `7-21`, in the time zone shown. Useful when visitors are in other time zones. |
 | `timezone` | The time zone the page starts in, such as `Europe/Oslo`. Default: the visitor's own. See below. |
 | `locale` | The customer's language for emails from Makeplans. Default: the page's language. |

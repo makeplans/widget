@@ -125,6 +125,12 @@ function bookingTime(date) {
 function bookingDay(day, options) {
   return bookingIntl(bookingLocale, options, 'UTC').format(new Date(day + 'T12:00:00Z'));
 }
+// The day key that is `days` after the day `day`
+function bookingDayAfter(day, days) {
+  var date = new Date(day + 'T12:00:00Z');
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
 // The day ('YYYY-MM-DD') and hour (0-23) of a date in the zone shown
 function bookingParts(date) {
   var parts = {};
@@ -347,13 +353,20 @@ function bookingStoreFor(cfg) {
       var times = cfg.api + ' ' + cfg.service;
       if (!this.request) {
         if (!bookingTimes[times]) {
+          // The API reads from and to as days in the account's zone, and the
+          // days offered are those of the zone shown. Either can be a day or
+          // two from the day it is here, so two days more are asked for at
+          // each end: a from before the account's today counts as its today,
+          // and zoned() leaves out what is after the last day offered.
           var from = new Date();
           var to = new Date();
-          to.setDate(to.getDate() + cfg.daysAhead);
+          from.setDate(from.getDate() - 2);
+          to.setDate(to.getDate() + cfg.daysAhead + 2);
           bookingTimes[times] = bookingClient(cfg).slots(cfg.service, {from: from, to: to});
         }
         this.request = bookingTimes[times].then(function(items) {
           store.hours = cfg.hours;
+          store.days = cfg.daysAhead;
           store.all = items.map(function(raw) {
             return {start: raw.start, end: raw.end, raw: raw};
           }).filter(function(slot) {
@@ -381,9 +394,11 @@ function bookingStoreFor(cfg) {
     zoned: function() {
       var hours = this.hours || [];
       if (!this.all) return;
+      // Today and days-ahead days after it, as the days are in the zone shown
+      var last = bookingDayAfter(bookingParts(new Date()).day, this.days);
       this.slots = this.all.filter(function(slot) {
         Object.assign(slot, bookingParts(slot.start));
-        return hours.length < 2 || (slot.hour >= hours[0] && slot.hour < hours[1]);
+        return slot.day <= last && (hours.length < 2 || (slot.hour >= hours[0] && slot.hour < hours[1]));
       });
       if (this.slot && this.slots.indexOf(this.slot) < 0) this.slot = null;
     },

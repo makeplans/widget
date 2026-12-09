@@ -24,6 +24,26 @@
     var confirmedUnsaid = {};
 
     var flaked = {};
+    // Accounts in the zones furthest behind and furthest ahead, by service id
+    var accountZones = {60: 'Pacific/Pago_Pago', 61: 'Pacific/Kiritimati'};
+    // Every hour of the next twelve days, from the next one
+    var hourly = [];
+    for (var h = 1; h <= 12 * 24; h++) hourly.push(new Date(Math.floor(Date.now() / 3600000) * 3600000 + h * 3600000));
+    // The minutes a zone is ahead of UTC at a time
+    function ahead(date, zone) {
+      var p = {};
+      new Intl.DateTimeFormat('en-GB', {timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})
+        .formatToParts(date).forEach(function(part) { p[part.type] = +part.value; });
+      return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(date / 60000) * 60000) / 60000);
+    }
+    // The next two times the clock changes in Oslo, each with four times
+    // around it: the evening before, half an hour before, half an hour
+    // after, and the evening of the day itself
+    var shifts = [];
+    for (var at = Math.floor(Date.now() / 3600000) * 3600000; shifts.length < 2 && at < Date.now() + 400 * 86400000; at += 3600000) {
+      var change = ahead(new Date(at + 3600000), 'Europe/Oslo') - ahead(new Date(at), 'Europe/Oslo');
+      if (change) shifts.push({forward: change > 0, at: at + 3600000, times: [-2.5, -0.5, 0.5, 21.5].map(function(hours) { return new Date(at + 3600000 + hours * 3600000); })});
+    }
     function answer(method, url, body) {
       // The services of an account, by how its name starts
       if (/\/services$/.test(url.pathname)) {
@@ -52,6 +72,24 @@
         return [200, /^cat/.test(named) ? categories : (/^onecat/.test(named) ? categories.slice(0, 1) : [])];
       }
       var service = /\/services\/(\d+)\/slots/.exec(url.pathname);
+      // A time every hour, offered as the app does: from and to are days in
+      // the account's zone, and a from before its today is its today
+      if (service && accountZones[service[1]]) {
+        var theirs = accountZones[service[1]];
+        var first = [url.searchParams.get('from'), inZone(new Date(), theirs).day].sort()[1];
+        return [200, hourly.filter(function(start) {
+          var day = inZone(start, theirs).day;
+          return day >= first && day <= url.searchParams.get('to');
+        }).map(function(start) {
+          return {timestamp: start.toISOString(), timestamp_end: new Date(+start + 30 * 60000).toISOString(), free: 1, available_resources: [1]};
+        })];
+      }
+      // Times around the next two changes of the clock in Oslo
+      if (service && service[1] === '62') {
+        return [200, [].concat.apply([], shifts.map(function(shift) { return shift.times; })).map(function(start) {
+          return {timestamp: start.toISOString(), timestamp_end: new Date(+start + 30 * 60000).toISOString(), free: 1, available_resources: [1]};
+        })];
+      }
       if (service) {
         var day = new Date();
         day.setDate(day.getDate() + 1);
@@ -421,6 +459,74 @@
           widget.setAttribute('timezone', home);
           await wait();
           assert(widget.store.slots.length === ([9, 10, 14].indexOf(hour) >= 0 ? 1 : 0), 'and a changed timezone attribute is followed');
+        } finally {
+          zone(root, home);
+        }
+      },
+
+      'no time is lost when the account, the visitor and the zone shown are on different days': async function() {
+        var pad = function(n) { return ('0' + n).slice(-2); };
+        var local = function(days) {
+          var d = new Date();
+          d.setDate(d.getDate() + days);
+          return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        };
+        var later = function(day, days) { return new Date(Date.parse(day + 'T12:00:00Z') + days * 86400000).toISOString().slice(0, 10); };
+        for (var id of [60, 61]) {
+          var widget = await mount('<makeplans-booking account="example" service-id="' + id + '" days-ahead="2"></makeplans-booking>');
+          var root = widget.shadowRoot;
+          var asked = new URL(sent.filter(function(call) { return new RegExp('/services/' + id + '/slots').test(call.url); }).pop().url).searchParams;
+          assert(asked.get('from') === local(-2) && asked.get('to') === local(4), 'asks for two days more at each end: ' + asked);
+          try {
+            for (var shown of [home, 'Pacific/Kiritimati', 'Pacific/Pago_Pago', 'Australia/Adelaide']) {
+              zone(root, shown);
+              await wait();
+              // Every hour from the next one to the end of the day two days on, in the zone shown
+              var last = later(inZone(new Date(), shown).day, 2);
+              var wanted = hourly.filter(function(start) { return inZone(start, shown).day <= last; });
+              var got = widget.store.slots;
+              var where = accountZones[id] + ' shown in ' + shown;
+              assert(got.length && +got[0].start === +wanted[0], 'starts with the next time there is: ' + where + ', ' + (got[0] && got[0].start.toISOString()) + ' for ' + wanted[0].toISOString());
+              assert(got.length === wanted.length && +got[got.length - 1].start === +wanted[wanted.length - 1], 'and ends with the last time of the last day: ' + where + ', ' + got.length + ' for ' + wanted.length);
+              assert(got.every(function(s) { return s.day === inZone(s.start, shown).day; }) && got[got.length - 1].day === last, 'each on its day in the zone shown: ' + where);
+              var days = Array.from(new Set(got.map(function(s) { return s.day; })));
+              assert(days.length <= 3 && root.querySelectorAll('[data-day]').length === days.length, 'which are the days offered: ' + where);
+            }
+          } finally {
+            zone(root, home);
+          }
+        }
+      },
+
+      'the day the clock changes has its times on the right day and hour': async function() {
+        assert(shifts.length === 2 && shifts[0].forward !== shifts[1].forward, 'the stand-in has a change forward and one back');
+        var widget = await mount('<makeplans-booking account="example" service-id="62" days-ahead="400"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var key = function(time, days) { return new Date(time + days * 86400000).toISOString().slice(0, 10); };
+        try {
+          zone(root, 'Europe/Oslo');
+          await wait();
+          assert(widget.store.slots.length === 8, 'all eight times are offered: ' + widget.store.slots.length);
+          for (var shift of shifts) {
+            // The clock changes at 01:00 UTC on a Sunday: forward from 02:00 to 03:00, back from 03:00 to 02:00
+            var sunday = key(shift.at, 0);
+            var want = shift.forward
+              ? [[key(shift.at, -1), 23, '11:30 PM'], [sunday, 1, '1:30 AM'], [sunday, 3, '3:30 AM'], [key(shift.at, 1), 0, '12:30 AM']]
+              : [[sunday, 0, '12:30 AM'], [sunday, 2, '2:30 AM'], [sunday, 2, '2:30 AM'], [sunday, 23, '11:30 PM']];
+            var what = shift.forward ? 'forward' : 'back';
+            for (var i = 0; i < 4; i++) {
+              var slot = widget.store.slots.filter(function(s) { return +s.start === +shift.times[i]; })[0];
+              assert(slot && slot.day === want[i][0] && slot.hour === want[i][1], what + ', time ' + i + ' is on ' + want[i][0] + ' at ' + want[i][1] + ': ' + (slot && slot.day + ' ' + slot.hour));
+              root.querySelector('[data-day][data-key="' + want[i][0] + '"]').click();
+              var button = Array.from(root.querySelectorAll('[data-slot]')).filter(function(el) { return el.getAttribute('data-key') === slot.raw.timestamp; })[0];
+              assert(button && button.textContent.replace(/\s/g, ' ') === want[i][2], what + ', time ' + i + ' reads ' + want[i][2] + ': ' + (button && button.textContent));
+              button.click();
+              assert(widget.store.slot === slot, what + ', and is the one chosen by its button');
+            }
+            var label = root.querySelector('[data-day][data-key="' + sunday + '"]');
+            assert(/^Sunday/.test(label.getAttribute('aria-label')) && +label.querySelector('[data-date]').textContent === +sunday.slice(8), what + ', the day is named as it is: ' + label.getAttribute('aria-label'));
+            assert(root.querySelectorAll('[data-day][data-key="' + sunday + '"]').length === 1, what + ', and is in the strip once');
+          }
         } finally {
           zone(root, home);
         }
