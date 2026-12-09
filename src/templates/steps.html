@@ -1,5 +1,6 @@
 <div class="mb-card" part="card">
   <ol class="bk-steps" part="steps" data-steps>
+    <li data-for="category" hidden><b></b>{step_category}</li>
     <li data-for="service" hidden><b></b>{step_service}</li>
     <li data-for="time"><b>1</b>{step_time}</li>
     <li data-for="details"><b>2</b>{step_details}</li>
@@ -7,7 +8,24 @@
   </ol>
   <p class="mb-status" part="status" data-status role="alert" hidden data-taken="{taken}" data-failed="{send_error}"></p>
 
+  <div data-step="category" hidden>
+    <p class="mb-chosen" data-category-parent hidden>
+      <span data-category-parent-title></span>
+      <button type="button" data-category-up>{change}</button>
+    </p>
+    <h3 part="heading" tabindex="-1" data-categories-heading hidden>{pick_category}</h3>
+    <div class="mb-skeleton bk-services" data-categories-loading role="status">
+      <span class="mb-sr">{loading_services}</span>
+      <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+    </div>
+    <div class="bk-services" data-categories hidden></div>
+  </div>
+
   <div data-step="service" hidden>
+    <p class="mb-chosen" data-category-chosen hidden>
+      <span data-category-title></span>
+      <button type="button" data-change-category>{change}</button>
+    </p>
     <h3 part="heading" tabindex="-1">{pick_service}</h3>
     <div class="mb-skeleton bk-services" data-services-loading role="status">
       <span class="mb-sr">{loading_services}</span>
@@ -102,7 +120,8 @@
   <p class="mb-logo" part="logo" data-logo><a href="https://makeplans.com" target="_blank" rel="noopener"><span>{powered}</span><img alt="Makeplans" width="126" height="20"><b data-logo-name hidden>Makeplans</b></a></p>
 </div>
 
-<template data-part="service"><button type="button" class="bk-service" part="service" data-service><b data-title></b><small data-length></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></template>
+<template data-part="category"><button type="button" class="bk-service" part="category" data-category><b data-title></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></template>
+<template data-part="service"><button type="button" class="bk-service" part="service" data-service><b data-title></b><small data-length></small><small data-price></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></template>
 <template data-part="day"><button type="button" class="bk-day" part="day" role="radio" data-day><small data-weekday></small><b data-date></b></button></template>
 <template data-part="group"><div class="bk-group"><p class="bk-part" data-label></p><div class="bk-slots" data-times></div></div></template>
 <template data-part="slot"><button type="button" class="bk-slot" part="slot" role="radio" data-slot></button></template>

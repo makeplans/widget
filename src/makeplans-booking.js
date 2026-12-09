@@ -54,6 +54,15 @@
 // and the like, which have no times), in the account's order. Choosing one
 // shows its times. With only one service the step is skipped.
 //
+// An account with categories gets a step before that one, where the markup
+// has it: [data-step="category"] lists the categories, and choosing one
+// lists its services. Not with category-id (which names the category), with
+// categories="false" (every service in one list), or when there is only one
+// category. A category with categories of its own lists those when chosen,
+// and so on down to one with services: the widget asks for them with
+// GET /categories?parent_id=…. A service that is in no category is not
+// offered when the categories are.
+//
 // After the customer has confirmed, a booking can still need payment
 // (the done step then links to Makeplans' payment page) or the account's
 // approval, depending on the account and service.
@@ -66,8 +75,8 @@
 // link has been clicked. An element marked data-via="email" or "sms" shows
 // for that way of sending.
 //
-// Fires makeplans-booking:open, :service (a service was chosen, with
-// detail.serviceId), :time and :booked (bubbling), and
+// Fires makeplans-booking:open, :category and :service (one was chosen, with
+// detail.categoryId and detail.serviceId), :time and :booked (bubbling), and
 // makeplans-booking:confirmed on the document once the booking is confirmed
 // (not while it awaits payment or approval), with detail.serviceId and
 // detail.resourceId, and makeplans-booking:zone on the document when the
@@ -224,6 +233,46 @@ function bookingServices(cfg) {
   return bookingServiceLists[key];
 }
 
+// The account (its currency, for the prices of the services), fetched once.
+// Resolves with null when it can't be fetched: the services are then listed
+// without prices.
+var bookingAccounts = {};
+function bookingAccount(cfg) {
+  if (!bookingAccounts[cfg.api]) {
+    bookingAccounts[cfg.api] = bookingClient(cfg).get('/client').catch(function() {
+      delete bookingAccounts[cfg.api];
+      return null;
+    });
+  }
+  return bookingAccounts[cfg.api];
+}
+
+// A price in `currency` as the page's language writes it, without decimals
+// when it has none. Empty without a price or a currency.
+function bookingPrice(price, currency) {
+  price = Number(price);
+  if (!(price > 0) || !currency) return '';
+  var options = {style: 'currency', currency: currency};
+  if (price % 1 === 0) options.minimumFractionDigits = options.maximumFractionDigits = 0;
+  try { return new Intl.NumberFormat(bookingLocale, options).format(price); } catch (error) { return ''; }
+}
+
+// The account's top-level categories, or those inside the category
+// `parent`, for a widget that starts with categories. Only what the answer
+// has on that level counts, should a server ignore parent_id and answer
+// with the top level again.
+var bookingCategoryLists = {};
+function bookingCategories(cfg, parent) {
+  var key = cfg.api + ' ' + (parent || '');
+  if (!bookingCategoryLists[key]) {
+    bookingCategoryLists[key] = bookingClient(cfg).get('/categories', parent ? {parent_id: parent} : undefined).then(function(categories) {
+      return categories.filter(function(category) { return (category.parent_id || null) === (parent || null); });
+    });
+    bookingCategoryLists[key].catch(function() { delete bookingCategoryLists[key]; });
+  }
+  return bookingCategoryLists[key];
+}
+
 // One store for each service and resource. A widget whose visitor has yet to
 // choose a service has the store of no service, which never has times.
 function bookingStoreFor(cfg) {
@@ -349,8 +398,8 @@ function bookingTaken(store, slot, resource) {
 // times, texts}) is added by the build. A template's outermost element is .mb-card,
 // and its optional form fields are marked data-field. Its pieces carry the
 // part names a page can style with ::part(): card, steps, heading, day,
-// slot, service, button, field, status, resource and logo; the chosen day,
-// time and service are also part "selected".
+// slot, category, service, button, field, status, resource and logo; the
+// chosen day, time, category and service are also part "selected".
 // The ready-made widget's texts in the page's language, English where one is missing
 function bookingTexts() {
   var lang = (bookingLocale || navigator.language || 'en').toLowerCase().split('-')[0];
@@ -450,7 +499,7 @@ function bookingThemed(el) {
 class MakeplansBooking extends HTMLElement {
   // A change to one of these, once the widget has started, shows the times of
   // what it now names
-  static observedAttributes = ['account', 'service-id', 'category-id', 'resource-id', 'timezone'];
+  static observedAttributes = ['account', 'service-id', 'category-id', 'categories', 'resource-id', 'timezone'];
 
   connectedCallback() {
     if (!this.isConnected) return;
@@ -486,7 +535,11 @@ class MakeplansBooking extends HTMLElement {
       else if (button.hasAttribute('data-continue')) self.go('details');
       else if (button.hasAttribute('data-back')) self.go('time');
       else if (button.hasAttribute('data-service')) self.pick(button.getAttribute('data-key'));
-      else if (button.hasAttribute('data-change-service')) self.go('service');
+      else if (button.hasAttribute('data-category')) self.narrow(button.getAttribute('data-key'));
+      else if (button.hasAttribute('data-change-category')) self.go('category');
+      else if (button.hasAttribute('data-category-up')) self.up();
+      // The only service of a category was not chosen from a list: back to the categories
+      else if (button.hasAttribute('data-change-service')) self.go(self.single ? 'category' : 'service');
       else if (button.hasAttribute('data-retry') || button.hasAttribute('data-services-retry')) self.load();
       else if (button.hasAttribute('data-close')) self.close();
       else if (button.hasAttribute('data-verify')) self.verify();
@@ -558,7 +611,10 @@ class MakeplansBooking extends HTMLElement {
     var cfg = bookingConfig(this);
     var loaded = this.state !== 'idle' || this.listState !== 'idle';
     // Another resource of the service the visitor chose is still that service
-    if (name === 'resource-id' && this.choosing && !cfg.service) cfg.service = this.cfg.service;
+    if (name === 'resource-id' && this.choosing && !cfg.service) {
+      cfg.service = this.cfg.service;
+      cfg.category = this.cfg.category;
+    }
     else this.offer(cfg);
     if (!this.isConnected) { this.cfg = cfg; return; }
     this.join(cfg);
@@ -571,9 +627,19 @@ class MakeplansBooking extends HTMLElement {
   offer(cfg) {
     this.choosing = !cfg.service;
     this.services = null;
+    this.currency = null; // the account's, for the prices in the list
     this.listState = 'idle'; // idle, loading, ready, error
     this.listing = null;
-    this.single = false; // the account has one service: nothing to choose
+    this.single = false; // there is one service: nothing to choose
+    // The categories first, where the element doesn't name one and the markup has the step
+    this.sorting = this.choosing && !cfg.category && this.getAttribute('categories') !== 'false' && !!this.root.querySelector('[data-step="category"]');
+    this.categories = null; // the top level, once fetched
+    this.sorted = false; // the account has categories to choose from
+    this.sorter = null;
+    this.levels = []; // the lists of categories from the top down to the one shown
+    this.trail = []; // the categories chosen on the way down to it
+    this.leaf = null; // the category whose services are listed
+    this.asked = null;
     if (this.choosing && !this.root.querySelector('[data-step="service"]')) console.error('<makeplans-booking> has no service-id, and its markup has no [data-step="service"] to choose one in.');
   }
 
@@ -618,9 +684,11 @@ class MakeplansBooking extends HTMLElement {
     if (this.listing) return this.listing;
     this.listState = 'loading';
     this.render();
-    this.listing = bookingServices(cfg).then(function(services) {
+    this.listing = Promise.all([bookingServices(cfg), bookingAccount(cfg)]).then(function(answers) {
+      var services = answers[0];
       if (self.cfg.api !== cfg.api || self.cfg.category !== cfg.category) return;
       self.services = services;
+      self.currency = answers[1] && answers[1].currency;
       self.listState = 'ready';
       self.single = services.length === 1;
       if (self.single && !self.cfg.service) self.join(Object.assign({}, self.cfg, {service: services[0].id}));
@@ -632,6 +700,57 @@ class MakeplansBooking extends HTMLElement {
       self.render();
     });
     return this.listing;
+  }
+
+  // The account's categories, for a widget that starts with them. With one
+  // or none, or when they can't be fetched, it starts with the services.
+  sort() {
+    var self = this;
+    if (this.sorter) return this.sorter;
+    var mine = this.sorter = bookingCategories(this.cfg).then(function(categories) { return categories; }, function() { return []; }).then(function(categories) {
+      if (self.sorter !== mine) return;
+      self.categories = categories;
+      self.levels = [categories];
+      self.sorted = categories.length > 1;
+      self.render();
+    });
+    this.render();
+    return mine;
+  }
+
+  // The category the visitor chose: on to the categories inside it, or,
+  // when it has none, to its services
+  narrow(category) {
+    var self = this;
+    var item = (this.levels[this.levels.length - 1] || []).find(function(c) { return c.id === parseInt(category, 10); });
+    if (!item) return Promise.resolve();
+    this.dispatchEvent(new CustomEvent('makeplans-booking:category', {bubbles: true, detail: {categoryId: item.id}}));
+    var asked = this.asked = bookingCategories(this.cfg, item.id).then(function(inside) { return inside; }, function() { return []; }).then(function(inside) {
+      if (self.asked !== asked) return;
+      self.services = null;
+      self.listState = 'idle';
+      self.listing = null;
+      self.single = false;
+      self.leaf = inside.length ? null : item;
+      if (inside.length) {
+        self.trail.push(item);
+        self.levels.push(inside);
+      }
+      self.join(Object.assign({}, self.cfg, {category: inside.length ? null : item.id, service: null}));
+      self.step = inside.length ? 'category' : 'service';
+      var loading = self.load();
+      self.render();
+      self.focusStep();
+      return loading;
+    });
+    return asked;
+  }
+
+  // Back to the categories one level up
+  up() {
+    this.trail.pop();
+    if (this.levels.length > 1) this.levels.pop();
+    this.go('category');
   }
 
   // The service the visitor chose in the list, or a link named: on to its times
@@ -651,6 +770,9 @@ class MakeplansBooking extends HTMLElement {
   // service: resolves when what can be shown now is there
   load() {
     var self = this;
+    if (this.sorting && !this.categories) return this.sort().then(function() { if (self.categories) return self.load(); });
+    // The visitor has a category to choose before anything more is fetched
+    if (this.sorted && !this.cfg.category && !this.cfg.service) return Promise.resolve();
     var listed = this.choosing ? this.list() : null;
     if (!this.cfg.service) return Promise.resolve(listed).then(function() { if (self.cfg.service) return self.load(); });
     if (this.state === 'loading' || this.state === 'ready') return this.store.request;
@@ -754,6 +876,9 @@ class MakeplansBooking extends HTMLElement {
 
   current() {
     if (this.store.booked) return 'done';
+    // Also while the categories are fetched, when it isn't known if there are any
+    if (this.sorting && !this.cfg.service && (!this.categories || (this.sorted && !this.cfg.category))) return 'category';
+    if (this.sorted && this.step === 'category') return 'category';
     if (this.choosing && !this.single && (!this.cfg.service || this.step === 'service')) return 'service';
     return this.step === 'details' && this.store.slot ? 'details' : 'time';
   }
@@ -774,8 +899,28 @@ class MakeplansBooking extends HTMLElement {
     var services = this.services || [];
     var chosen = services.find(function(service) { return service.id === self.cfg.service; });
     var none = this.listState === 'ready' && !services.length;
-    this.root.querySelectorAll('[data-service-title]').forEach(function(el) { el.textContent = chosen && !self.single ? chosen.title : ''; });
-    this.part('service-chosen').hidden = !this.choosing || this.single || !this.cfg.service;
+    var category = this.leaf && this.leaf.id === this.cfg.category ? this.leaf : null;
+    var above = this.trail[this.trail.length - 1];
+    // The only service of the account is not named, as nothing was chosen;
+    // the only one of a category is, with the way back to the categories
+    var named = this.choosing && this.cfg.service && (!this.single || this.sorted);
+    this.root.querySelectorAll('[data-service-title]').forEach(function(el) { el.textContent = chosen && named ? chosen.title : ''; });
+    this.part('service-chosen').hidden = !named;
+    this.root.querySelectorAll('[data-category-title]').forEach(function(el) { el.textContent = self.sorted && category ? category.title : ''; });
+    this.part('category-chosen').hidden = !this.sorted || !category;
+    this.part('category-parent').hidden = !above;
+    this.part('category-parent-title').textContent = above ? above.title : '';
+    this.part('categories-loading').hidden = !!this.categories;
+    this.part('categories-heading').hidden = !this.sorted;
+    this.part('categories').hidden = !this.sorted;
+    if (this.sorted && this.root.querySelector('template[data-part="category"]')) {
+      this.fill(this.part('categories'), 'category', this.levels[this.levels.length - 1], function(node, item) {
+        node.setAttribute('data-key', item.id);
+        node.querySelector('[data-title]').textContent = item.title;
+        if (item === category) node.setAttribute('aria-current', 'true');
+        if (node.hasAttribute('part')) node.part.toggle('selected', item === category);
+      });
+    }
     if (!this.choosing) return;
     this.part('services-loading').hidden = this.listState === 'ready' || this.listState === 'error';
     this.part('services').hidden = this.listState !== 'ready' || none;
@@ -785,9 +930,11 @@ class MakeplansBooking extends HTMLElement {
     if (!this.root.querySelector('template[data-part="service"]')) return;
     this.fill(this.part('services'), 'service', services, function(node, service) {
       var minutes = node.querySelector('[data-length]');
+      var price = node.querySelector('[data-price]');
       node.setAttribute('data-key', service.id);
       node.querySelector('[data-title]').textContent = service.title;
       if (minutes) minutes.textContent = service.interval ? new Intl.NumberFormat(bookingLocale, {style: 'unit', unit: 'minute'}).format(service.interval) : '';
+      if (price) price.textContent = bookingPrice(service.price, self.currency);
       if (service === chosen) node.setAttribute('aria-current', 'true');
       if (node.hasAttribute('part')) node.part.toggle('selected', service === chosen);
     });
@@ -811,19 +958,22 @@ class MakeplansBooking extends HTMLElement {
     var self = this;
     var slot = this.store.slot;
     var step = this.current();
-    var steps = (this.choosing && !this.single ? ['service'] : []).concat(['time', 'details', 'done']);
+    var steps = (this.sorted ? ['category'] : []).concat(this.choosing && !this.single ? ['service'] : [], ['time', 'details', 'done']);
+    // Until the categories are there, the step line is the one without them
+    var place = function(name) { return steps.indexOf(name === 'category' && !self.sorted ? 'service' : name); };
 
     this.root.querySelectorAll('[data-step]').forEach(function(el) { el.hidden = el.getAttribute('data-step') !== step; });
     // An item says which step it is for with data-for, and is then numbered
     // here; without it the items are time, details and done
     this.root.querySelectorAll('[data-steps] li').forEach(function(li, i) {
       var at = steps.indexOf(li.getAttribute('data-for') || ['time', 'details', 'done'][i]);
+      var now = place(step);
       var number = li.hasAttribute('data-for') && li.querySelector('b');
       li.hidden = at < 0;
       if (number) number.textContent = at + 1;
-      li.classList.toggle('is-done', at < steps.indexOf(step));
-      li.classList.toggle('is-current', at === steps.indexOf(step));
-      if (at === steps.indexOf(step)) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      li.classList.toggle('is-done', at < now);
+      li.classList.toggle('is-current', at === now);
+      if (at === now) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
     });
     this.renderServices();
     this.part('status').textContent = this.message;

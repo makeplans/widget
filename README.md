@@ -128,7 +128,7 @@ makeplans-booking::part(slot selected) { background: #222; }
 makeplans-booking::part(button) { text-transform: uppercase; }
 ```
 
-The pieces are `card`, `steps`, `heading`, `service`, `day`, `slot`, `button` (the main
+The pieces are `card`, `steps`, `heading`, `category`, `service`, `day`, `slot`, `button` (the main
 action), `field` (the inputs), `status` (errors), `resource` and `logo`. The
 chosen day and time are also `selected`. On `<makeplans-times>` they are
 `time` and `more`.
@@ -177,10 +177,19 @@ starts with a list of your services; choosing one shows its times. Demo:
 ```
 
 The list has the services that are booked as appointments, in the order you
-have given them in Makeplans, each with its length. `category-id="7"` lists
-only the services of that category. If there is only one service, the form
-goes straight to its times. A link with `data-booking-service-id` opens such
-a form at that service.
+have given them in Makeplans, each with its length and, if it has one, its
+price in your account's currency. If there is only one
+service, the form goes straight to its times. A link with
+`data-booking-service-id` opens such a form at that service.
+
+If you have two or more categories in Makeplans, the form starts with those,
+and choosing one lists its services. A service that is in no category is then
+not offered. To change that:
+
+- `categories="false"` skips the categories: every service in one list.
+- `category-id="7"` lists only the services of that category.
+
+Categories inside categories are followed down to the one with the services.
 
 ## All attributes
 
@@ -189,6 +198,7 @@ a form at that service.
 | `account` | Your account's name: `youraccount` for youraccount.makeplans.com. A full address also works (`https://booking.example.com`). |
 | `service-id` | The id of the service to book. Without it the visitor chooses among your services first. |
 | `category-id` | Without `service-id`: only the services of this category. |
+| `categories` | Without `service-id`: `false` lists every service at once, also for an account with categories. |
 | `resource-id` | Only this resource of the service. Without it, any free resource. |
 | `mode` | `inline` (default) sits in the page. `popup` is a dialog, opened by anything with `data-booking-open`. |
 | `theme` | `light` (default), `dark`, `auto`, `warm` or `mono`. |
@@ -203,7 +213,7 @@ a form at that service.
 | `verification` | Only for accounts set to confirm bookings with a link in an email: `link`. See below. |
 | `count` | On `<makeplans-times>`: how many times to show. Default 3. |
 
-`account`, `service-id`, `category-id`, `resource-id` and `timezone` on
+`account`, `service-id`, `category-id`, `categories`, `resource-id` and `timezone` on
 `<makeplans-booking>`
 can be changed while the page is open: the widget then shows the times of what
 they name. The other attributes are read once, when the widget starts.
@@ -277,10 +287,14 @@ by cloning your `<template data-part>` elements, and reads its texts from your
 | `data-via="email"`, `data-via="sms"` | Shown when Makeplans sent the code that way. `data-email` then holds the phone number for SMS. |
 | `data-code`, `data-verify`, `data-code-error` | The code field, its button and its error. |
 | `data-calendar` | A link that becomes the booking as a calendar file. |
-| `data-steps` | An `<ol>` whose items get `is-done` and `is-current`. Three items are the time, details and done steps; with a service step, mark each item `data-for="service"`, `"time"`, `"details"` or `"done"`, and a `<b>` in it gets its number. |
-| `data-step="service"`, `data-services`, `template[data-part="service"]` | Only without `service-id`: the step where the visitor chooses a service, where the list goes, and the button (`data-service`) each service is made from, with `data-title` and `data-length`. |
+| `data-steps` | An `<ol>` whose items get `is-done` and `is-current`. Three items are the time, details and done steps; with a service or category step, mark each item `data-for="category"`, `"service"`, `"time"`, `"details"` or `"done"`, and a `<b>` in it gets its number. |
+| `data-step="service"`, `data-services`, `template[data-part="service"]` | Only without `service-id`: the step where the visitor chooses a service, where the list goes, and the button (`data-service`) each service is made from, with `data-title`, `data-length` and `data-price`. |
 | `data-services-loading`, `data-services-empty`, `data-services-empty-text`, `data-services-retry` | Shown while the services load, and when there are none (`data-text-none`) or they can't be fetched (`data-text-error`). |
 | `data-service-title`, `data-service-chosen`, `data-change-service` | The name of the chosen service, an element shown once one is chosen, and a button back to the list. |
+| `data-step="category"`, `data-categories`, `template[data-part="category"]` | Optional, for accounts with categories: the step where the visitor chooses one, where the list goes, and the button (`data-category`) each is made from, with `data-title`. Without the step the services are one list. |
+| `data-categories-loading`, `data-categories-heading` | Shown while the categories load, and once there are some to choose from. |
+| `data-category-title`, `data-category-chosen`, `data-change-category` | In the service step: the name of the chosen category, an element shown with it, and a button back to the categories. |
+| `data-category-parent`, `data-category-parent-title`, `data-category-up` | In the category step, inside a category: an element shown then, the name of that category, and a button one level up. |
 
 Anything but the required parts can be left out. With `mode="popup"` wrap the
 steps in `<dialog class="mb-host">`.
@@ -290,8 +304,9 @@ each time is made from.
 
 ### Events
 
-On the element, bubbling: `makeplans-booking:open`, `:service` (the visitor
-chose a service, with `event.detail.serviceId`), `:time` (a time was chosen) and `:booked` (the booking was made, not yet confirmed). On
+On the element, bubbling: `makeplans-booking:open`, `:category` and
+`:service` (the visitor chose one, with `event.detail.categoryId` and
+`serviceId`), `:time` (a time was chosen) and `:booked` (the booking was made, not yet confirmed). On
 `document`: `makeplans-booking:confirmed`, once the booking is confirmed (not
 while it awaits payment or approval), with `event.detail.serviceId` and
 `resourceId`. Use them for analytics. Also on `document`:
@@ -344,8 +359,8 @@ the build wraps them together.
 
 - An account that confirms with a link has to say so (`verification="link"`);
   the API does not tell a link from a code.
-- The list of services shows a name and a length. The public API has no
-  description of a service and no currency for its price.
+- The list of services shows a name, a length and the service's standard
+  price. A price that varies with the time (price rules) is not shown.
 - Only services booked as appointments can be chosen, not events, gift cards
   or passes.
 - The ready-made widget has no panel mode (a form that unfolds in place).

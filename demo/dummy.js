@@ -16,8 +16,8 @@
   var params = new URLSearchParams(location.search);
   var forced = params.get('state');
   var hours = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30'];
-  var services = [[11, 'Sauna session', 30], [12, 'Private sauna', 60], [13, 'Sauna and cold plunge', 90], [14, 'Massage', 45], [15, 'Massage and sauna', 120]].map(function(s) {
-    return {service: {id: s[0], title: s[1], interval: s[2], booking_type: 'appointment', price: null}};
+  var services = [[11, 'Sauna session', 30, 190], [12, 'Private sauna', 60, 890], [13, 'Sauna and cold plunge', 90, 290], [14, 'Massage', 45, 750], [15, 'Massage and sauna', 120, null]].map(function(s) {
+    return {service: {id: s[0], title: s[1], interval: s[2], booking_type: 'appointment', price: s[3]}};
   });
   var booking = null;
   var reads = 0;
@@ -55,8 +55,11 @@
   function answer(method, url, body, verification) {
     if (/\/services$/.test(url.pathname)) {
       if (forced === 'noservices') return [200, []];
-      return [200, /^\/categories\//.test(url.pathname) ? services.slice(0, 3) : services];
+      var category = /^\/categories\/(\d+)\//.exec(url.pathname);
+      return [200, category ? (category[1] === '2' ? services.slice(3) : services.slice(0, 3)) : services];
     }
+    if (url.pathname === '/client') return [200, {client: {name: 'Example', currency: 'NOK', time_zone: 'Europe/Oslo', locale: 'nb', country_code: 'NO'}}];
+    if (url.pathname === '/categories') return [200, [{category: {id: 1, title: 'Sauna', parent_id: null}}, {category: {id: 2, title: 'Treatments', parent_id: null}}]];
     if (/\/slots$/.test(url.pathname)) {
       if (forced === 'error') return [500, {error: {description: 'dummy'}}];
       return [200, forced === 'full' ? [] : slots(url.searchParams.get('from'), url.searchParams.get('to'), +url.pathname.split('/')[2]).filter(function(slot) { return slot.available_resources.length; })];
@@ -87,7 +90,7 @@
       el.setAttribute('account', params.get('account'));
       el.setAttribute('service-id', params.get('service-id'));
     }
-    ['template', 'theme', 'verification', 'accent', 'fields', 'timezone', 'hours', 'logo'].forEach(function(name) {
+    ['template', 'theme', 'verification', 'accent', 'fields', 'timezone', 'hours', 'logo', 'categories'].forEach(function(name) {
       if (params.get(name)) el.setAttribute(name, params.get(name));
     });
   });

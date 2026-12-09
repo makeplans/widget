@@ -28,13 +28,28 @@
       // The services of an account, by how its name starts
       if (/\/services$/.test(url.pathname)) {
         var account = url.hostname.split('.')[0];
-        var all = [[50, 'Cut', 30, 'appointment'], [51, 'Colour', 90, 'appointment'], [52, 'Class', 60, 'attendance'], [53, 'Beard', 15, 'appointment']].map(function(s) {
-          return {service: {id: s[0], title: s[1], interval: s[2], booking_type: s[3]}};
+        var all = [[50, 'Cut', 30, 'appointment', '450.0'], [51, 'Colour', 90, 'appointment', '1299.5'], [52, 'Class', 60, 'attendance'], [53, 'Beard', 15, 'appointment']].map(function(s) {
+          return {service: {id: s[0], title: s[1], interval: s[2], booking_type: s[3], price: s[4] || null}};
         });
         if (/^flaky/.test(account) && !flaked[account]) { flaked[account] = true; return [500, {}]; }
         if (/^none/.test(account)) return [200, [all[2]]];
         if (/^solo/.test(account)) return [200, [all[0]]];
+        if (/\/categories\/8\//.test(url.pathname)) return [200, [all[1]]];
         return [200, /\/categories\/7\//.test(url.pathname) ? [all[0], all[3]] : all.slice(0, 3)];
+      }
+      // Every account but those named nocur… says what its currency is
+      if (/\/client$/.test(url.pathname)) return /^nocur/.test(url.hostname) ? [404, {}] : [200, {client: {name: 'Salon', currency: 'NOK', time_zone: 'Europe/Oslo', locale: 'nb', country_code: 'NO'}}];
+      // Only the accounts named cat… have categories to choose from
+      if (/\/categories$/.test(url.pathname)) {
+        var named = url.hostname.split('.')[0];
+        var categories = [{category: {id: 7, title: 'Hair', parent_id: null}}, {category: {id: 8, title: 'Colouring', parent_id: null}}];
+        if (/^lost/.test(named)) return [500, {}];
+        // Only tree… answers to parent_id; the others answer with the top level whatever is asked
+        if (/^tree/.test(named) && url.searchParams.get('parent_id')) {
+          return [200, url.searchParams.get('parent_id') === '7' ? [{category: {id: 9, title: 'Men', parent_id: 7}}, {category: {id: 10, title: 'Women', parent_id: 7}}] : []];
+        }
+        if (/^tree/.test(named)) return [200, categories];
+        return [200, /^cat/.test(named) ? categories : (/^onecat/.test(named) ? categories.slice(0, 1) : [])];
       }
       var service = /\/services\/(\d+)\/slots/.exec(url.pathname);
       if (service) {
@@ -430,6 +445,8 @@
         assert(step(root) === 'service' && root.querySelector('[data-step="service"] h3').textContent === 'Choose a service', 'starts with the services');
         assert(rows().map(function(row) { return row.querySelector('[data-title]').textContent; }).join() === 'Cut,Colour', 'those booked as appointments, in the API\'s order');
         assert(rows()[1].querySelector('[data-length]').textContent === '90 min', 'with their length');
+        var prices = rows().map(function(row) { return row.querySelector('[data-price]').textContent.replace(/\s/g, ' '); });
+        assert(prices.join('|') === 'NOK 450|NOK 1,299.50', 'and their price in the account\'s currency: ' + prices.join('|'));
         assert(line() === '1Service 2Time 3Your details 4Done', 'as the first of four steps: ' + line());
         assert(!sent.some(function(call) { return /salon-a.*\/slots/.test(call.url); }), 'and fetches no times yet');
         rows()[1].click();
@@ -508,6 +525,83 @@
         widget.querySelector('[data-service]').click();
         await wait();
         assert(step(widget) === 'time' && widget.querySelectorAll('[data-slot]').length === 3 && widget.querySelector('[data-service-title]').textContent === 'Cut', 'and shows the times of the one chosen');
+      },
+
+      'the services are listed without prices when the account can\'t be fetched': async function() {
+        var widget = await mount('<makeplans-booking account="nocur-a"></makeplans-booking>');
+        var rows = Array.from(widget.shadowRoot.querySelectorAll('[data-services] [data-service]'));
+        assert(step(widget.shadowRoot) === 'service' && rows.length === 2, 'the services are there');
+        assert(rows.every(function(row) { return row.querySelector('[data-price]').textContent === ''; }), 'with no price');
+      },
+
+      'an account with categories starts with them, then the services of the one chosen': async function() {
+        var chosen = [];
+        var widget = await mount('<makeplans-booking account="cat-a"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        widget.addEventListener('makeplans-booking:category', function(event) { chosen.push(event.detail.categoryId); });
+        var titles = function(kind) { return Array.from(root.querySelectorAll('[data-' + kind + '] [data-title]')).map(function(el) { return el.textContent; }).join(); };
+        var line = function() { return Array.from(root.querySelectorAll('[data-steps] li')).filter(function(li) { return !li.hidden; }).map(function(li) { return li.textContent; }).join(' '); };
+        assert(step(root) === 'category' && showing(root, '[data-categories-heading]') && titles('category') === 'Hair,Colouring', 'starts with the categories');
+        assert(line() === '1Category 2Service 3Time 4Your details 5Done', 'as the first of five steps: ' + line());
+        assert(!sent.some(function(call) { return /cat-a.*\/services/.test(call.url); }), 'and fetches no services yet');
+        root.querySelector('[data-category]').click();
+        await wait();
+        assert(step(root) === 'service' && chosen.join() === '7' && titles('service') === 'Cut,Beard', 'a click shows the services of the category');
+        assert(showing(root, '[data-category-chosen]') && root.querySelector('[data-category-chosen] [data-category-title]').textContent === 'Hair', 'under its name');
+        root.querySelector('[data-change-category]').click();
+        assert(step(root) === 'category' && root.querySelector('[data-category]').getAttribute('aria-current') === 'true', 'Change goes back to the categories, with the chosen one marked');
+        root.querySelectorAll('[data-category]')[1].click();
+        await wait();
+        assert(step(root) === 'time' && widget.cfg.service === 51 && root.querySelectorAll('[data-slot]').length === 3, 'a category with one service goes straight to its times');
+        assert(root.querySelector('[data-service-chosen] [data-service-title]').textContent === 'Colour' && line() === '1Category 2Time 3Your details 4Done', 'named, in four steps: ' + line());
+        root.querySelector('[data-change-service]').click();
+        assert(step(root) === 'category', 'and Change there goes back to the categories');
+        root.querySelector('[data-category]').click();
+        await wait();
+        root.querySelector('[data-service]').click();
+        await wait();
+        await book(root);
+        assert(lastBooking().service_id === 50 && step(root) === 'done', 'books the service chosen');
+      },
+
+      'a category with categories inside lists those, down to one with services': async function() {
+        var widget = await mount('<makeplans-booking account="tree-a"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var titles = function(kind) { return Array.from(root.querySelectorAll('[data-' + kind + '] [data-title]')).map(function(el) { return el.textContent; }).join(); };
+        root.querySelector('[data-category]').click();
+        await wait();
+        assert(sent.some(function(call) { return /tree-a.*\/categories\?parent_id=7$/.test(call.url); }), 'asks for the categories inside the one chosen');
+        assert(step(root) === 'category' && titles('category') === 'Men,Women', 'and lists them');
+        assert(showing(root, '[data-category-parent]') && root.querySelector('[data-category-parent-title]').textContent === 'Hair', 'under the name of the one they are in');
+        root.querySelector('[data-category]').click();
+        await wait();
+        assert(step(root) === 'service' && widget.cfg.category === 9 && titles('service') === 'Cut,Colour', 'one without categories inside lists its services');
+        assert(root.querySelector('[data-category-chosen] [data-category-title]').textContent === 'Men', 'under its name');
+        root.querySelector('[data-change-category]').click();
+        assert(step(root) === 'category' && titles('category') === 'Men,Women' && root.querySelector('[data-category]').getAttribute('aria-current') === 'true', 'Change goes back to its level, with it marked');
+        root.querySelector('[data-category-up]').click();
+        assert(step(root) === 'category' && titles('category') === 'Hair,Colouring' && !showing(root, '[data-category-parent]'), 'and from there up to the top');
+        root.querySelectorAll('[data-category]')[1].click();
+        await wait();
+        assert(step(root) === 'time' && widget.cfg.service === 51, 'where another category still leads to its service');
+      },
+
+      'categories are left out with categories="false", with only one, and when they can\'t be fetched': async function() {
+        var widget = await mount('<makeplans-booking account="cat-b" categories="false"></makeplans-booking>');
+        var titles = function() { return Array.from(widget.shadowRoot.querySelectorAll('[data-service] [data-title]')).map(function(el) { return el.textContent; }).join(); };
+        assert(step(widget.shadowRoot) === 'service' && titles() === 'Cut,Colour', 'categories="false": every service in one list');
+        assert(!sent.some(function(call) { return /cat-b.*\/categories/.test(call.url); }), 'without asking for the categories');
+        widget = await mount('<makeplans-booking account="onecat-a"></makeplans-booking>');
+        assert(step(widget.shadowRoot) === 'service' && titles() === 'Cut,Colour', 'one category: the services');
+        widget = await mount('<makeplans-booking account="lost-a"></makeplans-booking>');
+        assert(step(widget.shadowRoot) === 'service' && titles() === 'Cut,Colour', 'no answer: the services');
+        widget = await mount('<makeplans-booking account="cat-c" category-id="7"></makeplans-booking>');
+        assert(step(widget.shadowRoot) === 'service' && titles() === 'Cut,Beard' && !showing(widget.shadowRoot, '[data-category-chosen]'), 'category-id: the services of that category, with no category to change');
+        widget = await mount('<a href="#" data-booking-open data-booking-service-id="51">Colour</a><makeplans-booking mode="popup" account="cat-d"></makeplans-booking>');
+        stage.querySelector('a').click();
+        await wait();
+        assert(step(widget.shadowRoot) === 'time' && widget.cfg.service === 51, 'a link that names a service goes past the categories');
+        widget.close();
       },
 
       'ready-made: the card ends with the Makeplans logo, unless logo="false"': async function() {

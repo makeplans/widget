@@ -10,10 +10,16 @@
   <div class="page">
     <a class="back" href="index.html">← All demos</a>
     <h1>Choose a service first</h1>
-    <p class="lead">Leave out <code>service-id</code> and the form starts with your services. The visitor chooses one and gets its times.</p>
+    <p class="lead">Leave out <code>service-id</code> and the form starts with your services. The visitor chooses one and gets its times. If you have put your services in categories, it starts with those.</p>
 
     <div class="example" data-show>
       <makeplans-booking account="example"></makeplans-booking>
+    </div>
+
+    <h2>Every service in one list</h2>
+    <p><code>categories="false"</code> skips the categories.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" categories="false"></makeplans-booking>
     </div>
 
     <h2>Only one category</h2>
