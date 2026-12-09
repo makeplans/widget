@@ -51,8 +51,9 @@
 //
 // Without a service-id there is a step before the time: [data-step="service"]
 // lists the services that are booked as appointments (not events, gift cards
-// and the like, which have no times), in the account's order. Choosing one
-// shows its times. With only one service the step is skipped.
+// and the like, which have no times), in the account's order, each with its
+// length and price, and its description to open where it has one (not with
+// descriptions="false"). Choosing one shows its times. With only one service the step is skipped.
 //
 // An account with categories gets a step before that one, where the markup
 // has it: [data-step="category"] lists the categories, and choosing one
@@ -255,6 +256,56 @@ function bookingPrice(price, currency) {
   var options = {style: 'currency', currency: currency};
   if (price % 1 === 0) options.minimumFractionDigits = options.maximumFractionDigits = 0;
   try { return new Intl.NumberFormat(bookingLocale, options).format(price); } catch (error) { return ''; }
+}
+
+// A description as the account wrote it in Makeplans: a line or a whole page,
+// plain text or HTML. Built anew from the tags below with nothing but a
+// link's address and a picture's source kept, so no script, style or
+// handler of the description's gets into the page. A tag not listed is left
+// out and its text kept; the ones in bookingDropped go with what is in them.
+var bookingTags = /^(P|BR|HR|B|STRONG|I|EM|U|S|SMALL|SUB|SUP|UL|OL|LI|BLOCKQUOTE|PRE|CODE|A|IMG|TABLE|THEAD|TBODY|TR|TH|TD|H[1-6])$/;
+var bookingDropped = /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|IFRAME|OBJECT|EMBED|SVG|MATH|FORM|BUTTON|INPUT|SELECT|TEXTAREA|AUDIO|VIDEO|HEAD|TITLE)$/;
+var bookingRiches = new WeakMap();
+function bookingCopy(from, to) {
+  from.childNodes.forEach(function(node) {
+    if (node.nodeType === 3) return to.appendChild(document.createTextNode(node.data));
+    if (node.nodeType !== 1 || bookingDropped.test(node.nodeName)) return;
+    var name = node.nodeName;
+    var address = name === 'A' ? node.getAttribute('href') || '' : name === 'IMG' ? node.getAttribute('src') || '' : '';
+    if (!bookingTags.test(name) || (name === 'A' && !/^(https?:|mailto:|tel:)/i.test(address.trim())) || (name === 'IMG' && !/^https?:/i.test(address.trim()))) return bookingCopy(node, to);
+    // Every heading is one below the step's own
+    var copy = document.createElement(/^H\d$/.test(name) ? 'h4' : name.toLowerCase());
+    if (name === 'A') {
+      copy.href = address.trim();
+      copy.target = '_blank';
+      copy.rel = 'noopener noreferrer';
+    }
+    if (name === 'IMG') {
+      copy.src = address.trim();
+      copy.alt = node.getAttribute('alt') || '';
+      copy.loading = 'lazy';
+    }
+    bookingCopy(node, copy);
+    to.appendChild(copy);
+  });
+}
+// Resolves to a fragment to put in the page, empty when there is nothing to show
+function bookingRich(service) {
+  var made = bookingRiches.get(service);
+  if (!made) {
+    var html = String(service.description || '');
+    // Plain text keeps its paragraphs and line breaks
+    if (!/<[a-z!\/]/i.test(html)) {
+      html = html.trim().split(/\n\s*\n/).map(function(text) {
+        return '<p>' + text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>') + '</p>';
+      }).join('');
+    }
+    made = document.createDocumentFragment();
+    bookingCopy(new DOMParser().parseFromString(html, 'text/html').body, made);
+    if (!made.textContent.trim() && !made.querySelector('img')) made = document.createDocumentFragment();
+    bookingRiches.set(service, made);
+  }
+  return made.cloneNode(true);
 }
 
 // The account's top-level categories, or those inside the category
@@ -534,7 +585,7 @@ class MakeplansBooking extends HTMLElement {
       else if (button.hasAttribute('data-page')) self.turn(+button.getAttribute('data-page'));
       else if (button.hasAttribute('data-continue')) self.go('details');
       else if (button.hasAttribute('data-back')) self.go('time');
-      else if (button.hasAttribute('data-service')) self.pick(button.getAttribute('data-key'));
+      else if (button.hasAttribute('data-service') || button.hasAttribute('data-choose')) self.pick(button.getAttribute('data-key'));
       else if (button.hasAttribute('data-category')) self.narrow(button.getAttribute('data-key'));
       else if (button.hasAttribute('data-change-category')) self.go('category');
       else if (button.hasAttribute('data-category-up')) self.up();
@@ -928,15 +979,32 @@ class MakeplansBooking extends HTMLElement {
     this.part('services-empty-text').textContent = this.part('services-empty-text').getAttribute(none ? 'data-text-none' : 'data-text-error');
     this.part('services-retry').hidden = none;
     if (!this.root.querySelector('template[data-part="service"]')) return;
+    // A description the visitor has opened stays open when the list is drawn again
+    var shown = this.getAttribute('descriptions') !== 'false';
+    var open = Array.from(this.part('services').querySelectorAll('[data-about][open]')).map(function(el) { return el.getAttribute('data-for'); });
     this.fill(this.part('services'), 'service', services, function(node, service) {
+      // The template is the button itself, or has it inside with the description beside it
+      var button = node.matches('[data-service]') ? node : node.querySelector('[data-service]') || node;
       var minutes = node.querySelector('[data-length]');
       var price = node.querySelector('[data-price]');
-      node.setAttribute('data-key', service.id);
+      var description = node.querySelector('[data-description]');
+      var about = node.querySelector('[data-about]');
+      var choose = node.querySelector('[data-choose]'); // at the end of the description
+      button.setAttribute('data-key', service.id);
+      if (choose) choose.setAttribute('data-key', service.id);
       node.querySelector('[data-title]').textContent = service.title;
       if (minutes) minutes.textContent = service.interval ? new Intl.NumberFormat(bookingLocale, {style: 'unit', unit: 'minute'}).format(service.interval) : '';
       if (price) price.textContent = bookingPrice(service.price, self.currency);
-      if (service === chosen) node.setAttribute('aria-current', 'true');
-      if (node.hasAttribute('part')) node.part.toggle('selected', service === chosen);
+      if (description) description.replaceChildren.apply(description, shown ? [bookingRich(service)] : []);
+      if (about) {
+        about.hidden = !description || !description.childNodes.length;
+        about.open = open.indexOf(String(service.id)) >= 0;
+        about.setAttribute('data-for', service.id);
+      }
+      if (service === chosen) button.setAttribute('aria-current', 'true');
+      [node, button].forEach(function(el) {
+        if (el.hasAttribute('part')) el.part.toggle('selected', service === chosen);
+      });
     });
   }
 

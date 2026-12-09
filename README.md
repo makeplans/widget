@@ -178,7 +178,10 @@ starts with a list of your services; choosing one shows its times. Demo:
 
 The list has the services that are booked as appointments, in the order you
 have given them in Makeplans, each with its length and, if it has one, its
-price in your account's currency. If there is only one
+price in your account's currency. A service with a description gets a "More
+information" line under it that opens the description, however long, with
+its headings, lists, links and pictures (scripts, styles and the like are
+left out). If there is only one
 service, the form goes straight to its times. A link with
 `data-booking-service-id` opens such a form at that service.
 
@@ -187,6 +190,7 @@ and choosing one lists its services. A service that is in no category is then
 not offered. To change that:
 
 - `categories="false"` skips the categories: every service in one list.
+- `descriptions="false"` leaves out the descriptions.
 - `category-id="7"` lists only the services of that category.
 
 Categories inside categories are followed down to the one with the services.
@@ -199,6 +203,7 @@ Categories inside categories are followed down to the one with the services.
 | `service-id` | The id of the service to book. Without it the visitor chooses among your services first. |
 | `category-id` | Without `service-id`: only the services of this category. |
 | `categories` | Without `service-id`: `false` lists every service at once, also for an account with categories. |
+| `descriptions` | Without `service-id`: `false` lists the services without their descriptions. |
 | `resource-id` | Only this resource of the service. Without it, any free resource. |
 | `mode` | `inline` (default) sits in the page. `popup` is a dialog, opened by anything with `data-booking-open`. |
 | `theme` | `light` (default), `dark`, `auto`, `warm` or `mono`. |
@@ -288,7 +293,7 @@ by cloning your `<template data-part>` elements, and reads its texts from your
 | `data-code`, `data-verify`, `data-code-error` | The code field, its button and its error. |
 | `data-calendar` | A link that becomes the booking as a calendar file. |
 | `data-steps` | An `<ol>` whose items get `is-done` and `is-current`. Three items are the time, details and done steps; with a service or category step, mark each item `data-for="category"`, `"service"`, `"time"`, `"details"` or `"done"`, and a `<b>` in it gets its number. |
-| `data-step="service"`, `data-services`, `template[data-part="service"]` | Only without `service-id`: the step where the visitor chooses a service, where the list goes, and the button (`data-service`) each service is made from, with `data-title`, `data-length` and `data-price`. |
+| `data-step="service"`, `data-services`, `template[data-part="service"]` | Only without `service-id`: the step where the visitor chooses a service, where the list goes, and the button (`data-service`) each service is made from, with `data-title`, `data-length` and `data-price`. The template can also be an element with that button inside it and, beside it, `data-description` for the service's description, in a `<details data-about>` or any element marked `data-about`, which is hidden for a service without one. A button marked `data-choose` in there chooses the service too. |
 | `data-services-loading`, `data-services-empty`, `data-services-empty-text`, `data-services-retry` | Shown while the services load, and when there are none (`data-text-none`) or they can't be fetched (`data-text-error`). |
 | `data-service-title`, `data-service-chosen`, `data-change-service` | The name of the chosen service, an element shown once one is chosen, and a button back to the list. |
 | `data-step="category"`, `data-categories`, `template[data-part="category"]` | Optional, for accounts with categories: the step where the visitor chooses one, where the list goes, and the button (`data-category`) each is made from, with `data-title`. Without the step the services are one list. |

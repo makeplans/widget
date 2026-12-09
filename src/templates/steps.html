@@ -121,7 +121,7 @@
 </div>
 
 <template data-part="category"><button type="button" class="bk-service" part="category" data-category><b data-title></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></template>
-<template data-part="service"><button type="button" class="bk-service" part="service" data-service><b data-title></b><small data-length></small><small data-price></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></template>
+<template data-part="service"><div class="bk-service-row" part="service"><button type="button" class="bk-service" data-service><b data-title></b><small data-length></small><small data-price></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><details class="bk-about" data-about hidden><summary><span>{more_info}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary><div class="bk-about-body"><div class="bk-rich" part="description" data-description></div><button type="button" class="mb-small" data-choose>{pick}</button></div></details></div></template>
 <template data-part="day"><button type="button" class="bk-day" part="day" role="radio" data-day><small data-weekday></small><b data-date></b></button></template>
 <template data-part="group"><div class="bk-group"><p class="bk-part" data-label></p><div class="bk-slots" data-times></div></div></template>
 <template data-part="slot"><button type="button" class="bk-slot" part="slot" role="radio" data-slot></button></template>

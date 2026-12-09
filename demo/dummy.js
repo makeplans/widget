@@ -16,9 +16,17 @@
   var params = new URLSearchParams(location.search);
   var forced = params.get('state');
   var hours = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30'];
-  var services = [[11, 'Sauna session', 30, 190], [12, 'Private sauna', 60, 890], [13, 'Sauna and cold plunge', 90, 290], [14, 'Massage', 45, 750], [15, 'Massage and sauna', 120, null]].map(function(s) {
-    return {service: {id: s[0], title: s[1], interval: s[2], booking_type: 'appointment', price: s[3]}};
+  var services = [
+    [11, 'Sauna session', 30, 190, '<p>A seat in the shared sauna by the water.</p><p>Bring a towel.</p>'],
+    [12, 'Private sauna', 60, 890, '<p>The whole sauna for you and up to seven friends, with the jetty to yourselves.</p><h3>Included</h3><ul><li>Firewood and water for the stones</li><li>Changing room with lockers</li><li>Tea afterwards</li></ul><h3>Good to know</h3><p>Come <strong>ten minutes early</strong>. Towels can be rented at the door. Read the <a href="https://example.com/sauna-rules">sauna rules</a> before you come.</p>'],
+    [13, 'Sauna and cold plunge', 90, 290, 'Three rounds of heat, with a dip in the fjord between them.\nNot for the faint of heart.'],
+    [14, 'Massage', 45, 750, null],
+    [15, 'Massage and sauna', 120, null, '<p>A full-body massage, then the sauna for as long as you like.</p>']
+  ].map(function(s) {
+    return {service: {id: s[0], title: s[1], interval: s[2], booking_type: 'appointment', price: s[3], description: s[4]}};
   });
+  // The services of each category that has no categories inside
+  var inside = {2: [14, 15], 3: [11, 13], 4: [12]};
   var booking = null;
   var reads = 0;
 
@@ -56,10 +64,16 @@
     if (/\/services$/.test(url.pathname)) {
       if (forced === 'noservices') return [200, []];
       var category = /^\/categories\/(\d+)\//.exec(url.pathname);
-      return [200, category ? (category[1] === '2' ? services.slice(3) : services.slice(0, 3)) : services];
+      return [200, category ? services.filter(function(s) { return (inside[category[1]] || []).indexOf(s.service.id) >= 0; }) : services];
     }
     if (url.pathname === '/client') return [200, {client: {name: 'Example', currency: 'NOK', time_zone: 'Europe/Oslo', locale: 'nb', country_code: 'NO'}}];
-    if (url.pathname === '/categories') return [200, [{category: {id: 1, title: 'Sauna', parent_id: null}}, {category: {id: 2, title: 'Treatments', parent_id: null}}]];
+    if (url.pathname === '/categories') {
+      // Sauna has two categories inside it; Treatments has its services
+      var parent = +url.searchParams.get('parent_id') || null;
+      return [200, [[1, 'Sauna', null], [2, 'Treatments', null], [3, 'Drop-in', 1], [4, 'Private', 1]].filter(function(c) { return c[2] === parent; }).map(function(c) {
+        return {category: {id: c[0], title: c[1], parent_id: c[2]}};
+      })];
+    }
     if (/\/slots$/.test(url.pathname)) {
       if (forced === 'error') return [500, {error: {description: 'dummy'}}];
       return [200, forced === 'full' ? [] : slots(url.searchParams.get('from'), url.searchParams.get('to'), +url.pathname.split('/')[2]).filter(function(slot) { return slot.available_resources.length; })];

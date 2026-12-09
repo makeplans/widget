@@ -261,6 +261,122 @@ a {
     padding-block: .9rem;
   }
 }
+/* A service with a description is one card: the row that chooses it, a
+   line that opens the description, and the description with a way on */
+.bk-service-row {
+  background: var(--mb-bg);
+  border: 1.5px solid var(--mb-line);
+  border-radius: var(--mb-radius-s);
+  transition: background .15s, border-color .15s;
+}
+.bk-service-row > .bk-service {
+  box-sizing: border-box;
+  width: 100%;
+  background: none;
+  border: 0;
+}
+.bk-service-row:has(> .bk-service:hover),
+.bk-service-row:has(> .bk-service[aria-current="true"]) {
+  border-color: var(--mb-accent);
+}
+.bk-service-row:has(> .bk-service[aria-current="true"]) {
+  background: var(--mb-soft);
+}
+.bk-service-row:has(> .bk-about:not([hidden])) > .bk-service {
+  padding-bottom: .3rem;
+}
+.bk-about summary {
+  display: block;
+  padding: 0 .8rem .7rem;
+  list-style: none;
+  font-size: .82rem;
+  color: var(--mb-muted);
+  cursor: pointer;
+}
+.bk-about summary::-webkit-details-marker {
+  display: none;
+}
+.bk-about summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  text-decoration: underline;
+  text-decoration-color: var(--mb-line);
+  text-underline-offset: .2em;
+}
+.bk-about summary:hover span {
+  color: var(--mb-text);
+}
+.bk-about summary:focus-visible {
+  outline: none;
+}
+.bk-about summary:focus-visible span {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.bk-about summary svg {
+  transition: transform .15s;
+}
+.bk-about[open] summary svg {
+  transform: rotate(180deg);
+}
+.bk-about-body {
+  margin-inline: .8rem;
+  padding-block: .8rem;
+  font-size: .88rem;
+  border-top: 1px solid var(--mb-line);
+}
+.bk-about-body .mb-small {
+  margin-top: .8rem;
+}
+.bk-rich {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.bk-rich > :first-child {
+  margin-top: 0;
+}
+.bk-rich > :last-child {
+  margin-bottom: 0;
+}
+.bk-rich p,
+.bk-rich ul,
+.bk-rich ol,
+.bk-rich blockquote,
+.bk-rich table {
+  margin: 0 0 .6rem;
+}
+.bk-rich h4 {
+  margin: .9rem 0 .3rem;
+  font-size: .9rem;
+  font-weight: 600;
+}
+.bk-rich ul,
+.bk-rich ol {
+  padding-inline-start: 1.2rem;
+}
+.bk-rich blockquote {
+  padding-inline-start: .7rem;
+  border-inline-start: 2px solid var(--mb-line);
+}
+.bk-rich a {
+  color: var(--mb-accent);
+}
+.bk-rich img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--mb-radius-s);
+}
+.bk-rich table {
+  border-collapse: collapse;
+}
+.bk-rich th,
+.bk-rich td {
+  padding: .2rem .5rem .2rem 0;
+  text-align: start;
+  vertical-align: top;
+}
 .mb-skeleton.bk-services i {
   height: 2.9rem;
 }
@@ -676,6 +792,7 @@ dialog.mb-host .mb-card {
 /* Where the system replaces colours, the chosen day and time keep a mark */
 @media (forced-colors: active) {
   .bk-service[aria-current="true"],
+  .bk-service-row:has(> .bk-service[aria-current="true"]),
   .bk-day[aria-checked="true"],
   .bk-slot[aria-checked="true"] {
     outline: 3px solid Highlight;

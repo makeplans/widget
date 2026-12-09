@@ -28,8 +28,8 @@
       // The services of an account, by how its name starts
       if (/\/services$/.test(url.pathname)) {
         var account = url.hostname.split('.')[0];
-        var all = [[50, 'Cut', 30, 'appointment', '450.0'], [51, 'Colour', 90, 'appointment', '1299.5'], [52, 'Class', 60, 'attendance'], [53, 'Beard', 15, 'appointment']].map(function(s) {
-          return {service: {id: s[0], title: s[1], interval: s[2], booking_type: s[3], price: s[4] || null}};
+        var all = [[50, 'Cut', 30, 'appointment', '450.0', '<h2>About</h2><p style="color:red" onclick="window.leaked = true">Wash &amp; cut, with <b>styl</b>ing.</p><ul><li>Bring <a href="https://example.com/a" onmouseover="window.leaked = true">this</a></li><li><a href="javascript:window.leaked = true">not this</a></li></ul><script>window.leaked = true<\/script><img src="x" onerror="window.leaked = true"><iframe src="https://example.com"></iframe><div><img src="https://example.com/a.png" alt="Salon"></div>'], [51, 'Colour', 90, 'appointment', '1299.5'], [52, 'Class', 60, 'attendance'], [53, 'Beard', 15, 'appointment']].map(function(s) {
+          return {service: {id: s[0], title: s[1], interval: s[2], booking_type: s[3], price: s[4] || null, description: s[5] || null}};
         });
         if (/^flaky/.test(account) && !flaked[account]) { flaked[account] = true; return [500, {}]; }
         if (/^none/.test(account)) return [200, [all[2]]];
@@ -447,6 +447,20 @@
         assert(rows()[1].querySelector('[data-length]').textContent === '90 min', 'with their length');
         var prices = rows().map(function(row) { return row.querySelector('[data-price]').textContent.replace(/\s/g, ' '); });
         assert(prices.join('|') === 'NOK 450|NOK 1,299.50', 'and their price in the account\'s currency: ' + prices.join('|'));
+        var abouts = Array.from(root.querySelectorAll('[data-services] [data-about]'));
+        var page = abouts[0].querySelector('[data-description]');
+        assert(!abouts[0].hidden && !abouts[0].open && abouts[1].hidden, 'a description is there to open, for the service that has one');
+        assert(page.innerHTML === '<h4>About</h4><p>Wash &amp; cut, with <b>styl</b>ing.</p><ul><li>Bring <a href="https://example.com/a" target="_blank" rel="noopener noreferrer">this</a></li><li>not this</li></ul><img src="https://example.com/a.png" alt="Salon" loading="lazy">', 'with its formatting, and nothing else of its HTML: ' + page.innerHTML);
+        abouts[0].open = true;
+        widget.render();
+        await wait();
+        assert(!window.leaked && root.querySelector('[data-services] [data-about]').open, 'runs none of it, and stays open when the list is drawn again');
+        assert(abouts[0].querySelector('[data-choose]').getAttribute('data-key') === '50', 'and ends with a button that chooses the service');
+        widget.setAttribute('descriptions', 'false');
+        widget.render();
+        assert(root.querySelector('[data-services] [data-about]').hidden, 'descriptions="false" leaves it out');
+        widget.removeAttribute('descriptions');
+        widget.render();
         assert(line() === '1Service 2Time 3Your details 4Done', 'as the first of four steps: ' + line());
         assert(!sent.some(function(call) { return /salon-a.*\/slots/.test(call.url); }), 'and fetches no times yet');
         rows()[1].click();
