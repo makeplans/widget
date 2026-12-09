@@ -50,10 +50,17 @@
 // without a service-id that service.
 //
 // Without a service-id there is a step before the time: [data-step="service"]
-// lists the services that are booked as appointments (not events, gift cards
-// and the like, which have no times), in the account's order, each with its
+// lists the services that are booked by the time or have events to sign up
+// for (not gift cards and the like), in the account's order, each with its
 // length and price, and its description to open where it has one (not with
 // descriptions="false"). Choosing one shows its times. With only one service the step is skipped.
+//
+// A service with events (booking_type attendance) has no times: [data-events]
+// in the time step lists its events, each made from template[data-part="event"],
+// and the days and times stay hidden. Choosing one goes to the details step,
+// where <select data-seats-select> asks how many when the event takes more
+// than one. The booking is made with event_id, and all after it is the same.
+// event-id on the element is for one event, and starts on the details step.
 //
 // An account with categories gets a step before that one, where the markup
 // has it: [data-step="category"] lists the categories, and choosing one
@@ -123,6 +130,7 @@ function bookingConfig(el) {
   return {
     api: el.getAttribute('account'),
     service: parseInt(el.getAttribute('service-id'), 10) || null,
+    event: parseInt(el.getAttribute('event-id'), 10) || null,
     category: parseInt(el.getAttribute('category-id'), 10) || null,
     resource: parseInt(el.getAttribute('resource-id'), 10) || null,
     daysAhead: parseInt(el.getAttribute('days-ahead'), 10) || 14,
@@ -261,6 +269,7 @@ function bookingClient(cfg) {
 // appointments, as only they have times. Fetched once for an account (and
 // category) and shared by its widgets.
 var bookingServiceLists = {};
+var bookingServiceKinds = {}; // booking_type by account and service, as the lists said
 function bookingServices(cfg) {
   var key = cfg.api + ' ' + (cfg.category || '');
   if (!bookingServiceLists[key]) {
@@ -270,9 +279,14 @@ function bookingServices(cfg) {
       services.forEach(function(service) {
         var one = cfg.api + ' ' + service.id;
         if ('booking_capacity' in service && !bookingServiceInfos[one]) bookingServiceInfos[one] = Promise.resolve(service);
+        if (service.booking_type) bookingServiceKinds[one] = service.booking_type;
       });
-      // Booked by the time of day: not events, and not services booked by the day
-      return services.filter(function(service) { return (!service.booking_type || service.booking_type === 'appointment') && !service.has_day_booking; });
+      // Booked by the time of day, or with events to sign up for: not
+      // services booked by the day, nor gift cards and the like
+      return services.filter(function(service) {
+        var type = service.booking_type || 'appointment';
+        return type === 'attendance' || (type === 'appointment' && !service.has_day_booking);
+      });
     });
     bookingServiceLists[key].catch(function() { delete bookingServiceLists[key]; });
   }
@@ -393,12 +407,32 @@ function bookingStanding(booking) {
   return {awaiting_payment: 'payment', awaiting_confirmation: 'approval', confirmed: 'confirmed'}[booking.state] || 'lapsed';
 }
 
-// One store for each service and resource. A widget whose visitor has yet to
-// choose a service has the store of no service, which never has times.
+// Whether `slot`, an event, can be signed up for: sign-up is open, and it
+// has the places a sign-up takes
+function bookingOpen(store, slot) {
+  var raw = slot.raw;
+  return raw.bookable !== false && (raw.availability == null || raw.availability >= store.seats(slot).min);
+}
+
+// The events fetched: those of a service, or the one event of an element with event-id
+var bookingEvents = {};
+function bookingEventsKey(cfg) {
+  return cfg.api + ' ' + (cfg.event ? 'event ' + cfg.event : cfg.service);
+}
+
+// One store for each service and resource, or for one event. A widget whose
+// visitor has yet to choose a service has the store of no service, which
+// never has times.
+//
+// A service is booked by the time (kind 'time') or has events to sign up
+// for (kind 'event'). An event is held as a time is, so that all that
+// follows the choice is the same: {start, end, day, hour, id, raw: the
+// API's event}.
 function bookingStoreFor(cfg) {
-  var key = [cfg.api, cfg.service, cfg.resource || ''].join(' ');
+  var key = [cfg.api, cfg.event ? 'event ' + cfg.event : cfg.service, cfg.resource || ''].join(' ');
   if (!bookingStores[key]) bookingStores[key] = {
     cfg: cfg,
+    kind: cfg.event ? 'event' : null, // 'time' or 'event', once the service has said
     all: null, // every time that can be booked, whatever the hour
     slots: null,
     slot: null,
@@ -416,33 +450,36 @@ function bookingStoreFor(cfg) {
       // The times there are depend on how many they are for. Before the
       // visitor has said, the API gives those for the fewest the service takes.
       var times = this.key();
-      if (!this.request) {
-        if (!bookingTimes[times]) {
-          // The API reads from and to as days in the account's zone, and the
-          // days offered are those of the zone shown. Either can be a day or
-          // two from the day it is here, so two days more are asked for at
-          // each end: a from before the account's today counts as its today,
-          // and zoned() leaves out what is after the last day offered.
-          // From today, or from the day the visitor went on to when today's days were full
-          var from = this.from ? new Date(this.from + 'T12:00:00') : new Date();
-          var to = new Date(from);
-          from.setDate(from.getDate() - 2);
-          to.setDate(to.getDate() + cfg.daysAhead + 2);
-          var range = {from: from, to: to};
-          if (this.count) range.count = this.count;
-          bookingTimes[times] = bookingClient(cfg).slots(cfg.service, range);
+      if (!this.request && this.kind === 'event') return this.attend(cfg);
+      // Which kind the service is, it says itself. The times are asked for
+      // meanwhile, as most services are booked by the time.
+      if (!this.request && !this.kind) {
+        // The list the service was chosen from has said already
+        var known = bookingServiceKinds[cfg.api + ' ' + cfg.service];
+        if (known) {
+          this.kind = known === 'attendance' ? 'event' : 'time';
+          return this.load(cfg);
         }
-        this.request = bookingTimes[times].then(function(items) {
+        this.fetch(cfg).catch(function() {});
+        this.request = bookingServiceInfo(cfg).then(function(info) {
+          store.kind = info && info.booking_type === 'attendance' ? 'event' : 'time';
+          store.request = null;
+          return store.load(cfg);
+        });
+        return this.request;
+      }
+      if (!this.request) {
+        this.request = this.fetch(cfg).then(function(items) {
           store.hours = cfg.hours;
           store.days = cfg.daysAhead;
-          var chosen = store.slot && store.slot.raw.timestamp;
+          var chosen = store.slot && store.slot.id;
           store.all = items.map(function(raw) {
-            return {start: raw.start, end: raw.end, raw: raw};
+            return {start: raw.start, end: raw.end, id: raw.timestamp, raw: raw};
           }).filter(function(slot) {
             return slot.raw.free >= (store.count || 1) && (!cfg.resource || (slot.raw.available_resources || []).indexOf(cfg.resource) >= 0);
           }).sort(function(a, b) { return a.start - b.start; });
           // Fetched again for another number: the time chosen stays chosen if it is still there
-          if (chosen) store.slot = store.all.filter(function(slot) { return slot.raw.timestamp === chosen; })[0] || null;
+          if (chosen) store.slot = store.all.filter(function(slot) { return slot.id === chosen; })[0] || null;
           store.zoned();
           // Nothing free in these days: the API is asked for the next day
           // there is something, from the day after them
@@ -461,21 +498,87 @@ function bookingStoreFor(cfg) {
           store.request = null;
           delete bookingTimes[times];
         });
-        // How many the service is booked for, where it is for more than one
-        bookingServiceInfo(cfg).then(function(info) {
-          if (!info || store.max) return;
-          // What it costs, where the times don't say
-          store.min = Math.max(1, parseInt(info.booking_minimum, 10) || 1);
-          store.max = Math.max(store.min, parseInt(info.booking_capacity, 10) || 1);
-          store.price = info.price;
-          store.set({});
-        });
+        this.limits(cfg);
         // The resource's name, for [data-resource]
         if (cfg.resource) bookingClient(cfg).resource(cfg.resource).then(function(resource) {
           store.set({title: resource.title || ''});
         }, function() {});
       }
       return this.request;
+    },
+
+    // The service's times from the API, asked for once
+    fetch: function(cfg) {
+      var times = this.key();
+      if (!bookingTimes[times]) {
+        // The API reads from and to as days in the account's zone, and the
+        // days offered are those of the zone shown. Either can be a day or
+        // two from the day it is here, so two days more are asked for at
+        // each end: a from before the account's today counts as its today,
+        // and zoned() leaves out what is after the last day offered.
+        // From today, or from the day the visitor went on to when today's days were full
+        var from = this.from ? new Date(this.from + 'T12:00:00') : new Date();
+        var to = new Date(from);
+        from.setDate(from.getDate() - 2);
+        to.setDate(to.getDate() + cfg.daysAhead + 2);
+        var range = {from: from, to: to};
+        if (this.count) range.count = this.count;
+        bookingTimes[times] = bookingClient(cfg).slots(cfg.service, range);
+      }
+      return bookingTimes[times];
+    },
+
+    // How many the service is booked for, where it is for more than one, and
+    // what it costs, where the times don't say
+    limits: function(cfg) {
+      var store = this;
+      bookingServiceInfo(cfg).then(function(info) {
+        if (!info || store.max) return;
+        store.min = Math.max(1, parseInt(info.booking_minimum, 10) || 1);
+        store.max = Math.max(store.min, parseInt(info.booking_capacity, 10) || 1);
+        store.price = info.price;
+        store.set({});
+      });
+    },
+
+    // The events of the service, or the one event, soonest first. One that
+    // has started is not listed.
+    attend: function(cfg) {
+      var store = this;
+      var key = bookingEventsKey(cfg);
+      this.kind = 'event';
+      if (!bookingEvents[key]) {
+        bookingEvents[key] = cfg.event ? bookingClient(cfg).event(cfg.event).then(function(event) { return [event]; }) : bookingClient(cfg).events(cfg.service);
+      }
+      this.request = bookingEvents[key].then(function(items) {
+        var chosen = store.slot && store.slot.id;
+        store.all = items.map(function(raw) {
+          return {start: new Date(raw.starts_at), end: new Date(raw.ends_at), id: String(raw.id), raw: raw};
+        }).filter(function(slot) {
+          return slot.start > new Date() && (!cfg.resource || (slot.raw.resource && slot.raw.resource.id === cfg.resource));
+        }).sort(function(a, b) { return a.start - b.start; });
+        if (chosen) store.slot = store.all.filter(function(slot) { return slot.id === chosen; })[0] || null;
+        store.zoned();
+        // An event's own limits and price come first; the service's are for one without
+        var service = cfg.service || (items[0] && items[0].service && items[0].service.id);
+        if (service) store.limits(Object.assign({}, cfg, {service: service}));
+        return store.slots;
+      });
+      this.request.catch(function() {
+        store.request = null;
+        delete bookingEvents[key];
+      });
+      return this.request;
+    },
+
+    // How many one sign-up for the event `slot` can be for: the event's own
+    // limits, else the service's, and no more than the places left
+    seats: function(slot) {
+      var raw = (slot || this.slot || {}).raw || {};
+      var min = Math.max(1, parseInt(raw.booking_minimum, 10) || this.min || 1);
+      var max = Math.max(1, parseInt(raw.booking_capacity, 10) || this.max || 1);
+      if (raw.availability != null) max = Math.min(max, raw.availability);
+      return {min: min, max: Math.max(min, max)};
     },
 
     // What the times fetched are the times of
@@ -493,15 +596,20 @@ function bookingStoreFor(cfg) {
     // How many the booking is for: what the visitor chose, else the fewest
     // the service takes
     people: function() {
-      return this.count || this.min || 1;
+      if (this.kind !== 'event') return this.count || this.min || 1;
+      var range = this.seats();
+      return Math.min(Math.max(this.count || range.min, range.min), range.max);
     },
 
     // The visitor says how many: the times are fetched again, for that many
     recount: function(count) {
       var store = this;
-      count = Math.min(Math.max(parseInt(count, 10) || 1, this.min || 1), this.max || 1);
+      var range = this.kind === 'event' ? this.seats() : {min: this.min || 1, max: this.max || 1};
+      count = Math.min(Math.max(parseInt(count, 10) || 1, range.min), range.max);
       if (count === this.people()) return;
       this.count = count;
+      // The events are the same for any number; the times are not
+      if (this.kind === 'event') return this.set({});
       this.reload();
     },
 
@@ -513,10 +621,11 @@ function bookingStoreFor(cfg) {
       var hours = this.hours || [];
       if (!this.all) return;
       // Today and days-ahead days after it, as the days are in the zone shown
-      var last = bookingDayAfter(this.from || bookingParts(new Date()).day, this.days);
+      var events = this.kind === 'event'; // all of them, whenever they are
+      var last = events ? '' : bookingDayAfter(this.from || bookingParts(new Date()).day, this.days);
       this.slots = this.all.filter(function(slot) {
         Object.assign(slot, bookingParts(slot.start));
-        return slot.day <= last && (hours.length < 2 || (slot.hour >= hours[0] && slot.hour < hours[1]));
+        return events || (slot.day <= last && (hours.length < 2 || (slot.hour >= hours[0] && slot.hour < hours[1])));
       });
       if (this.slot && this.slots.indexOf(this.slot) < 0) this.slot = null;
     },
@@ -562,6 +671,7 @@ function bookingStoreFor(cfg) {
     reload: function() {
       var store = this;
       delete bookingTimes[this.key()];
+      delete bookingEvents[bookingEventsKey(this.cfg)];
       this.request = null;
       this.next = undefined;
       this.views.slice().forEach(function(view) {
@@ -576,7 +686,7 @@ function bookingStoreFor(cfg) {
       Object.assign(this, patch);
       if (this.booking && this.booking.state === 'confirmed' && !this.confirmed) {
         this.confirmed = true;
-        document.dispatchEvent(new CustomEvent('makeplans-booking:confirmed', {detail: {serviceId: cfg.service, resourceId: cfg.resource}}));
+        document.dispatchEvent(new CustomEvent('makeplans-booking:confirmed', {detail: {serviceId: cfg.service || this.booking.service_id || null, resourceId: cfg.resource, eventId: this.booking.event_id || null}}));
       }
       this.views.forEach(function(view) { view.render(); });
     }
@@ -777,7 +887,7 @@ function bookingThemed(el) {
 class MakeplansBooking extends HTMLElement {
   // A change to one of these, once the widget has started, shows the times of
   // what it now names
-  static observedAttributes = ['account', 'service-id', 'category-id', 'categories', 'resource-id', 'timezone'];
+  static observedAttributes = ['account', 'service-id', 'event-id', 'category-id', 'categories', 'resource-id', 'timezone'];
 
   connectedCallback() {
     if (!this.isConnected) return;
@@ -809,6 +919,12 @@ class MakeplansBooking extends HTMLElement {
       self.message = '';
       if (button.hasAttribute('data-day')) { self.day = button.getAttribute('data-key'); self.store.set({slot: null}); }
       else if (button.hasAttribute('data-slot')) self.choose(button.getAttribute('data-key'));
+      // An event is chosen and gone on with in one press
+      else if (button.hasAttribute('data-event') || button.hasAttribute('data-choose-event')) {
+        self.choose(button.getAttribute('data-key'));
+        if (self.elsewhere) self.handoff(); else self.go('details');
+      }
+      else if (button.hasAttribute('data-more-events')) { self.rows += 20; self.render(); }
       else if (button.hasAttribute('data-page')) self.turn(+button.getAttribute('data-page'));
       else if (button.hasAttribute('data-continue')) { if (self.elsewhere) self.handoff(); else self.go('details'); }
       else if (button.hasAttribute('data-back')) self.go('time');
@@ -838,7 +954,7 @@ class MakeplansBooking extends HTMLElement {
 
     this.root.addEventListener('change', function(event) {
       if (event.target.hasAttribute('data-zone-select')) bookingSetZone(event.target.value);
-      if (event.target.hasAttribute('data-count-select')) self.store.recount(event.target.value);
+      if (event.target.hasAttribute('data-count-select') || event.target.hasAttribute('data-seats-select')) self.store.recount(event.target.value);
     });
 
     this.root.addEventListener('input', function(event) {
@@ -905,7 +1021,7 @@ class MakeplansBooking extends HTMLElement {
   // Whether the visitor chooses the service: when the element names none.
   // Starts the list of services afresh, as for another account or category.
   offer(cfg) {
-    this.choosing = !cfg.service;
+    this.choosing = !cfg.service && !cfg.event;
     this.services = null;
     this.currency = null; // the account's, for the prices in the list
     this.terms = undefined; // whether the account has terms to accept, once it has said
@@ -937,6 +1053,8 @@ class MakeplansBooking extends HTMLElement {
       this.state = 'idle'; // idle, loading, ready, error
       this.day = null;
       this.tallest = 0;
+      this.rows = 20; // how many events are listed
+      this.begun = false; // an element for one event has gone to its form
     }
     this.cfg = cfg;
     this.store = store;
@@ -1058,19 +1176,38 @@ class MakeplansBooking extends HTMLElement {
     // The visitor has a category to choose before anything more is fetched
     if (this.sorted && !this.cfg.category && !this.cfg.service) return Promise.resolve();
     var listed = this.choosing ? this.list() : null;
-    if (!this.cfg.service) return Promise.resolve(listed).then(function() { if (self.cfg.service) return self.load(); });
-    if (this.state === 'loading' || this.state === 'ready') return this.store.request;
+    if (!this.cfg.service && !this.cfg.event) return Promise.resolve(listed).then(function() { if (self.cfg.service) return self.load(); });
+    // Its own promise, which is done when this element has drawn what came
+    if (this.state === 'loading' || this.state === 'ready') return this.loading;
     this.state = 'loading';
     this.render();
     var store = this.store;
-    return store.load(this.cfg).then(function() {
+    this.loading = store.load(this.cfg).then(function() {
       if (self.store !== store) return;
       self.state = 'ready';
       self.render();
+      return self.only();
     }, function() {
       if (self.store !== store) return;
       self.state = 'error';
       self.render();
+    });
+    return this.loading;
+  }
+
+  // An element for one event (event-id) follows the rules of the event's
+  // service, and starts on the form when the event can be signed up for
+  only() {
+    var self = this;
+    var store = this.store;
+    var event = this.cfg.event && store.slots[0];
+    if (!event || this.begun) return;
+    this.begun = true;
+    if (!this.cfg.service && event.raw.service) this.cfg.service = event.raw.service.id;
+    return this.rules().then(function() {
+      if (self.store !== store || store.booked || store.slot || self.elsewhere || !bookingOpen(store, event)) return;
+      self.step = 'details';
+      store.set({slot: event});
     });
   }
 
@@ -1125,9 +1262,12 @@ class MakeplansBooking extends HTMLElement {
   handoff() {
     var slot = this.store.slot;
     var query = new URLSearchParams();
-    query.set('booking[service_id]', this.cfg.service);
-    query.set('booking[booked_from]', slot.raw.timestamp);
-    query.set('booking[booked_to]', slot.raw.timestamp_end);
+    if (this.cfg.service) query.set('booking[service_id]', this.cfg.service);
+    if (this.store.kind === 'event') query.set('booking[event_id]', slot.raw.id);
+    else {
+      query.set('booking[booked_from]', slot.raw.timestamp);
+      query.set('booking[booked_to]', slot.raw.timestamp_end);
+    }
     if (this.cfg.resource) query.set('booking[resource_id]', this.cfg.resource);
     if (this.store.people() > 1) query.set('booking[count]', this.store.people());
     window.open(bookingClient(this.cfg).base + '/bookings/new?' + query, '_blank', 'noopener');
@@ -1171,8 +1311,8 @@ class MakeplansBooking extends HTMLElement {
       return this.focusStep();
     }
     loading.then(function() {
-      var slot = (self.store.slots || []).find(function(s) { return s.raw.timestamp === time; });
-      if (slot) {
+      var slot = (self.store.slots || []).find(function(s) { return s.id === time; });
+      if (slot && (self.store.kind !== 'event' || bookingOpen(self.store, slot))) {
         self.step = 'details';
         self.store.set({slot: slot});
       }
@@ -1190,9 +1330,10 @@ class MakeplansBooking extends HTMLElement {
   }
 
   choose(timestamp) {
-    var slot = this.store.slots.find(function(s) { return s.raw.timestamp === timestamp; });
+    var slot = this.store.slots.find(function(s) { return s.id === timestamp; });
     this.store.set({slot: slot});
-    this.dispatchEvent(new CustomEvent('makeplans-booking:time', {bubbles: true}));
+    if (this.store.kind === 'event') this.dispatchEvent(new CustomEvent('makeplans-booking:event', {bubbles: true, detail: {eventId: slot.raw.id}}));
+    else this.dispatchEvent(new CustomEvent('makeplans-booking:time', {bubbles: true}));
   }
 
   go(step) {
@@ -1339,14 +1480,25 @@ class MakeplansBooking extends HTMLElement {
     this.part('status').textContent = this.message;
     this.part('status').hidden = !this.message;
 
+    // A service with events has them listed where the times would be, and
+    // the step is named for them
+    var eventful = this.store.kind === 'event';
+    this.root.querySelectorAll('[data-text-time]').forEach(function(el) { el.textContent = el.getAttribute(eventful && el.hasAttribute('data-text-event') ? 'data-text-event' : 'data-text-time'); });
+    if (eventful && !this.warned && !this.root.querySelector('[data-events]')) {
+      this.warned = true;
+      console.error('<makeplans-booking>: the service has events to sign up for, and the markup has no [data-events] to list them in.');
+    }
     var days = this.days();
     var full = this.state === 'ready' && !days.length;
     this.part('loading').hidden = this.state !== 'loading' && this.state !== 'idle';
-    this.part('picker').hidden = this.state !== 'ready' || full;
+    this.part('picker').hidden = this.state !== 'ready' || full || eventful;
+    this.part('events').hidden = this.state !== 'ready' || full || !eventful;
+    this.part('more-events').hidden = this.state !== 'ready' || !eventful || (this.store.slots || []).length <= this.rows;
+    if (this.part('duration').parentNode) this.part('duration').parentNode.hidden = eventful;
     this.part('empty').hidden = this.state !== 'error' && !full;
     // Full, with free times further on: says when, with a button to go there
     var next = full && this.store.next && this.part('empty-text').getAttribute('data-text-next');
-    this.part('empty-text').textContent = next ? next.replace('{date}', bookingDay(this.store.next, {weekday: 'long', day: 'numeric', month: 'long'})) : this.part('empty-text').getAttribute(full ? 'data-text-full' : 'data-text-error');
+    this.part('empty-text').textContent = next ? next.replace('{date}', bookingDay(this.store.next, {weekday: 'long', day: 'numeric', month: 'long'})) : this.part('empty-text').getAttribute(full ? (eventful && this.part('empty-text').hasAttribute('data-text-none') ? 'data-text-none' : 'data-text-full') : 'data-text-error');
     this.part('retry').hidden = full;
     this.part('next').hidden = !next;
     // In another zone the days are other days, and the tallest another height
@@ -1361,7 +1513,8 @@ class MakeplansBooking extends HTMLElement {
     var any = this.store.slots && this.store.slots[0];
     if (any) this.part('duration').textContent = new Intl.NumberFormat(bookingLocale, {style: 'unit', unit: 'minute'}).format(Math.round((any.end - any.start) / 60000));
 
-    if (this.state === 'ready' && !full) {
+    if (this.state === 'ready' && !full && eventful) this.renderEvents();
+    else if (this.state === 'ready' && !full) {
       // A time chosen in another widget decides the day shown here
       if (slot && slot !== this.seen) this.day = slot.day;
       if (days.indexOf(this.day) < 0) this.day = days[0];
@@ -1393,6 +1546,9 @@ class MakeplansBooking extends HTMLElement {
 
     if (slot) {
       var when = this.when(slot);
+      // An event with a name of its own is named, unless the service just chosen says the same
+      var called = eventful && slot.raw.title;
+      if (called && (this.part('service-chosen').hidden || !slot.raw.service || called !== slot.raw.service.title)) when = called + ', ' + when;
       this.root.querySelectorAll('[data-when]').forEach(function(el) { el.textContent = when; });
     }
     this.root.querySelectorAll('form [name]').forEach(function(field) {
@@ -1403,7 +1559,21 @@ class MakeplansBooking extends HTMLElement {
     // How many, for a service that takes more than one: chosen with the
     // times, and said again with the time chosen
     var store = this.store;
-    var many = store.max > 1;
+    var many = !eventful && store.max > 1;
+    // For an event it is asked with the form, when the event is known: as
+    // many as the event takes and has places for
+    var range = eventful && slot ? store.seats(slot) : null;
+    var seats = this.root.querySelector('[data-seats-select]');
+    this.part('seats').hidden = !seats || !range || range.max <= 1;
+    if (seats && range && range.max > 1) {
+      if (seats.getAttribute('data-span') !== range.min + '-' + range.max) {
+        seats.setAttribute('data-span', range.min + '-' + range.max);
+        seats.replaceChildren.apply(seats, Array.from({length: Math.min(range.max - range.min + 1, 100)}, function(none, i) {
+          return new Option(new Intl.NumberFormat(bookingLocale).format(range.min + i), range.min + i);
+        }));
+      }
+      seats.value = store.people();
+    }
     var counter = this.root.querySelector('[data-count-select]');
     this.part('count').hidden = !many || !counter;
     if (many && counter) {
@@ -1418,7 +1588,7 @@ class MakeplansBooking extends HTMLElement {
       this.part('count-label').textContent = counter.getAttribute('aria-label') + ' ' + new Intl.NumberFormat(bookingLocale).format(store.people());
     }
     this.root.querySelectorAll('[data-count-text]').forEach(function(el) {
-      el.textContent = many && store.people() > 1 ? el.getAttribute('data-label') + ' ' + new Intl.NumberFormat(bookingLocale).format(store.people()) : '';
+      el.textContent = (many || eventful) && store.people() > 1 ? el.getAttribute('data-label') + ' ' + new Intl.NumberFormat(bookingLocale).format(store.people()) : '';
     });
     // What the time chosen costs, for as many as it is for: the time's own
     // price where it has one, else the service's
@@ -1439,7 +1609,54 @@ class MakeplansBooking extends HTMLElement {
     }
     var submit = this.part('submit');
     submit.disabled = !!this.sending;
-    submit.textContent = submit.getAttribute(this.sending ? 'data-sending' : 'data-label');
+    submit.textContent = submit.getAttribute(this.sending ? 'data-sending' : (eventful && submit.hasAttribute('data-label-event') ? 'data-label-event' : 'data-label'));
+  }
+
+  // The events, soonest first, each under its month where the template has
+  // a place for it. One that is full or closed for sign-up says so and can't
+  // be chosen.
+  renderEvents() {
+    var self = this;
+    var store = this.store;
+    var list = this.part('events');
+    if (!this.root.querySelector('template[data-part="event"]')) return;
+    var described = this.getAttribute('descriptions') !== 'false';
+    var open = Array.from(list.querySelectorAll('[data-event-about][open]')).map(function(el) { return el.getAttribute('data-for'); });
+    var month = '';
+    this.fill(list, 'event', store.slots.slice(0, this.rows), function(node, slot) {
+      var raw = slot.raw;
+      var button = node.matches('[data-event]') ? node : node.querySelector('[data-event]') || node;
+      var set = function(name, text) {
+        var el = node.querySelector('[data-event-' + name + ']');
+        if (el) el.textContent = text || '';
+        return el;
+      };
+      var can = bookingOpen(store, slot);
+      var left = raw.availability;
+      var places = node.querySelector('[data-event-places]');
+      var choose = node.querySelector('[data-choose-event]'); // at the end of the description
+      var description = node.querySelector('[data-event-description]');
+      var about = node.querySelector('[data-event-about]');
+      var heading = set('month', bookingDay(slot.day, {month: 'long', year: 'numeric'}));
+      if (heading) heading.hidden = slot.day.slice(0, 7) === month;
+      month = slot.day.slice(0, 7);
+      button.setAttribute('data-key', slot.id);
+      button.disabled = !can;
+      if (choose) { choose.setAttribute('data-key', slot.id); choose.hidden = !can; }
+      set('when', self.when(slot));
+      set('title', raw.title && (!raw.service || raw.title !== raw.service.title) ? raw.title : '');
+      set('resource', raw.resource && !self.cfg.resource ? raw.resource.title : '');
+      set('price', bookingPrice(raw.price != null ? raw.price : store.price, self.currency));
+      // Full, closed for sign-up, or how many places are left when they are few
+      if (places) places.textContent = !can ? places.getAttribute(left != null && left < store.seats(slot).min ? 'data-full' : 'data-closed') : (left != null && left <= 5 ? (places.getAttribute('data-left') || '').replace('{count}', new Intl.NumberFormat(bookingLocale).format(left)) : '');
+      if (description) description.replaceChildren.apply(description, described ? [bookingRich(raw)] : []);
+      if (about) {
+        about.hidden = !description || !description.childNodes.length;
+        about.open = open.indexOf(slot.id) >= 0;
+        about.setAttribute('data-for', slot.id);
+      }
+      if (slot === store.slot) button.setAttribute('aria-current', 'true');
+    });
   }
 
   renderPicker(days, slot) {
@@ -1575,12 +1792,11 @@ class MakeplansBooking extends HTMLElement {
     this.sending = true;
     this.message = '';
     this.render();
-    var body = {
-      service_id: this.cfg.service,
-      booked_from: slot.raw.timestamp,
-      booked_to: slot.raw.timestamp_end,
-      person_attributes: {locale: this.cfg.locale}
-    };
+    var event = this.store.kind === 'event';
+    var people = this.store.people();
+    var body = event ? {event_id: slot.raw.id} : {booked_from: slot.raw.timestamp, booked_to: slot.raw.timestamp_end};
+    if (this.cfg.service) body.service_id = this.cfg.service;
+    body.person_attributes = {locale: this.cfg.locale};
     if (this.cfg.resource) body.resource_id = this.cfg.resource;
     if (this.store.people() > 1) body.count = this.store.people();
     // Only what this form asks for: the fields are shared by every widget on the page
@@ -1609,7 +1825,12 @@ class MakeplansBooking extends HTMLElement {
       // Accepted for this booking, not for the next
       delete fields.terms_accepted;
       self.store.set({booked: true, booking: booking});
-      bookingTaken(self.store, slot, booking.resource_id || self.cfg.resource);
+      // The event is still there, with fewer places
+      if (event) {
+        if (slot.raw.availability != null) slot.raw.availability = Math.max(0, slot.raw.availability - people);
+        self.store.set({slot: null});
+      }
+      else bookingTaken(self.store, slot, booking.resource_id || self.cfg.resource);
       self.store.watch(self.cfg);
       self.focusStep();
       self.dispatchEvent(new CustomEvent('makeplans-booking:booked', {bubbles: true}));
@@ -1632,6 +1853,14 @@ class MakeplansBooking extends HTMLElement {
       var gone = codes && (coded(codes.base, 'fully_booked') || coded(codes.resource_id, 'time_not_available') || coded(codes.event_id, 'time_not_available'));
       return (codes ? Promise.resolve(!gone) : self.free(slot)).then(function(free) {
         self.sending = false;
+        // An event that filled up is still listed, as full: the list is fetched afresh
+        if (!free && event) {
+          self.message = self.part('status').getAttribute('data-event-taken') || self.part('status').getAttribute('data-taken');
+          self.step = 'time';
+          self.store.set({slot: null});
+          self.store.reload();
+          return self.focusStep();
+        }
         if (!free) {
           self.message = self.part('status').getAttribute('data-taken');
           self.step = 'time';
@@ -1640,6 +1869,12 @@ class MakeplansBooking extends HTMLElement {
         }
         // Still free: the visitor stays with what they typed, and is told
         // what the API said, under the field it is about where there is one
+        // One sign-up for each person: the API says so of the person's id
+        if (event && messages.person_id && self.part('status').getAttribute('data-signed-up')) {
+          delete messages.person_id;
+          delete messages.person;
+          messages.base = [].concat(messages.base || [], self.part('status').getAttribute('data-signed-up'));
+        }
         var said = self.refused(messages);
         self.message = said.rest || (said.fields.length ? '' : failed);
         self.render();
@@ -1653,6 +1888,9 @@ class MakeplansBooking extends HTMLElement {
   free(slot) {
     var cfg = this.cfg;
     var people = this.store.people();
+    if (this.store.kind === 'event') return bookingClient(cfg).event(slot.raw.id).then(function(event) {
+      return event.bookable !== false && (event.availability == null || event.availability >= people);
+    }, function() { return true; });
     var range = {from: new Date(+slot.start - 2 * 86400000), to: new Date(+slot.start + 2 * 86400000)};
     if (people > 1) range.count = people;
     return bookingClient(cfg).slots(cfg.service, range).then(function(items) {
@@ -1752,5 +1990,5 @@ document.addEventListener('click', function(event) {
   if (!widget) return;
   event.preventDefault();
   widget.opener = trigger;
-  widget.open(trigger.getAttribute('data-booking-time'), resource, service);
+  widget.open(trigger.getAttribute('data-booking-time') || trigger.getAttribute('data-booking-event-id'), resource, service);
 });

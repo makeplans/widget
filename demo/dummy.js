@@ -2,12 +2,14 @@
 // gives the widget a client whose fetch answers as the public API would.
 // The confirmation code is 123456; with ?verification=link the booking is
 // confirmed after a few seconds, as if the link in the email was clicked.
+// Services 16 and 17 have events to sign up for, not times (events 160-173).
 // ?via=sms answers as an account that sends the code by SMS.
 //
 // ?state= forces a case:  full | error    no free times | times can't be fetched
 //                         later           no free times for three weeks, then some
 //                         noservices      no services to choose from
-//                         taken | failed  the booking is refused as taken | fails
+//                         noevents        a service with events has none
+//                         taken | failed  the booking is refused as taken (an event: as full) | fails
 //                         unverified      the link is never clicked
 //                         expired         the booking is not confirmed within ten seconds
 //                         payment | approval  the booking then needs payment | approval
@@ -31,6 +33,34 @@
   ].map(function(s) {
     return {service: {id: s[0], title: s[1], interval: s[2], booking_type: 'appointment', price: s[3], description: s[4]}};
   });
+  // Two services with events to sign up for, in place of times
+  services.push(
+    {service: {id: 16, title: 'Sauna yoga', interval: 60, booking_type: 'attendance', price: 250, description: '<p>An hour of slow yoga in a warm sauna, for all levels.</p>'}},
+    {service: {id: 17, title: 'Aufguss evening', interval: 120, booking_type: 'attendance', price: 390, description: null}}
+  );
+  // Sauna yoga is every Tuesday and Saturday morning for six weeks; the
+  // Aufguss evenings are three, each with a name and a price of its own
+  var events = [];
+  (function() {
+    var add = function(id, service, days, time, minutes, more) {
+      var start = new Date();
+      start.setDate(start.getDate() + days);
+      start.setHours(+time.split(':')[0], +time.split(':')[1], 0, 0);
+      var title = services.filter(function(s) { return s.service.id === service; })[0].service.title;
+      events.push(Object.assign({id: id, title: title, starts_at: start.toISOString(), ends_at: new Date(+start + minutes * 60000).toISOString(), capacity: 12, availability: 12, description: null, bookable: true, price: null, booking_minimum: null, booking_capacity: null, resource: {id: 2, title: 'Lakeside sauna'}, service: {id: service, title: title}}, more));
+    };
+    for (var days = 1, n = 0; days <= 42; days++) {
+      var date = new Date();
+      date.setDate(date.getDate() + days);
+      if (date.getDay() !== 2 && date.getDay() !== 6) continue;
+      // The second is full, the third nearly; the fifth takes sign-ups later
+      add(160 + n, 16, days, '07:30', 60, {availability: n === 1 ? 0 : (n === 2 ? 3 : 12 - hash('yoga' + n) % 5), bookable: n !== 1 && n !== 4, booking_capacity: 4});
+      n++;
+    }
+    add(171, 17, 9, '19:00', 120, {title: 'Aufguss evening: birch and honey', price: 390, capacity: 20, availability: 14, booking_capacity: 6, description: '<p>Three rounds led by our sauna master, with birch whisks and honey.</p><ul><li>Doors open at 18:30</li><li>Bring two towels</li></ul>'});
+    add(172, 17, 23, '19:00', 120, {title: 'Aufguss evening: citrus', price: 390, capacity: 20, availability: 4, booking_capacity: 6, description: '<p>Three rounds with lemon, orange and ice.</p>'});
+    add(173, 17, 37, '18:00', 180, {title: 'Midwinter Aufguss, with supper', price: 690, capacity: 20, availability: 20, booking_capacity: 6, resource: {id: 3, title: 'Smoke sauna'}, description: '<p>A longer evening: four rounds, then soup and bread by the fire.</p>'});
+  })();
   // An account's own booking form, for ?state=form
   var form = [
     {name: 'name', object: 'person', custom: false, type: 'text', label: 'Name', required: true},
@@ -48,7 +78,7 @@
     return service === 12 ? (time >= '13:00' ? 1090 : 890) : undefined;
   }
   // The services of each category that has no categories inside
-  var inside = {2: [14, 15], 3: [11, 13], 4: [12]};
+  var inside = {2: [14, 15], 3: [11, 13], 4: [12], 5: [16, 17]};
   var booking = null;
   var gone = {}; // the times refused as taken
   var refused = false;
@@ -90,6 +120,14 @@
       var category = /^\/categories\/(\d+)\//.exec(url.pathname);
       return [200, category ? services.filter(function(s) { return (inside[category[1]] || []).indexOf(s.service.id) >= 0; }) : services];
     }
+    // The events of a service, soonest first, and one event by its id
+    var listed = /^\/services\/(\d+)\/events$/.exec(url.pathname);
+    if (listed) return [200, forced === 'noevents' ? [] : events.filter(function(event) { return event.service.id === +listed[1]; }).map(function(event) { return {event: Object.assign({}, event)}; })];
+    var held = /^\/events\/(\d+)$/.exec(url.pathname);
+    if (held) {
+      var event = events.filter(function(e) { return e.id === +held[1]; })[0];
+      return event ? [200, {event: Object.assign({}, event)}] : [404, {error: {description: 'Not found'}}];
+    }
     // One service by its id: the first two seat several
     var one = /^\/services\/(\d+)$/.exec(url.pathname);
     if (one) {
@@ -100,7 +138,7 @@
     if (url.pathname === '/categories') {
       // Sauna has two categories inside it; Treatments has its services
       var parent = +url.searchParams.get('parent_id') || null;
-      return [200, [[1, 'Sauna', null], [2, 'Treatments', null], [3, 'Drop-in', 1], [4, 'Private', 1]].filter(function(c) { return c[2] === parent; }).map(function(c) {
+      return [200, [[1, 'Sauna', null], [2, 'Treatments', null], [5, 'Classes and events', null], [3, 'Drop-in', 1], [4, 'Private', 1]].filter(function(c) { return c[2] === parent; }).map(function(c) {
         return {category: {id: c[0], title: c[1], parent_id: c[2]}};
       })];
     }
@@ -121,6 +159,14 @@
     var resource = /^\/resources\/(\d+)$/.exec(url.pathname);
     if (resource) return [200, {resource: {id: +resource[1], title: ['Birch', 'Lakeside', 'Smoke'][resource[1] - 1] + ' sauna'}}];
     if (method === 'POST' && url.pathname === '/bookings') {
+      var signed = events.filter(function(e) { return e.id === body.booking.event_id; })[0];
+      // ?state=taken, for an event: it filled up while the visitor typed
+      if (signed && forced === 'taken') {
+        signed.availability = 0;
+        signed.bookable = false;
+        return [400, {event_id: ['is not available'], details: {event_id: [{error: 'time_not_available'}]}}];
+      }
+      if (signed) signed.availability -= body.booking.count || 1;
       if (forced === 'taken') { gone[body.booking.booked_from] = true; return [400, {base: ['Not available at selected time.']}]; }
       if (forced === 'failed') return [500, {error: {description: 'dummy'}}];
       if (forced === 'refused' && !refused) {

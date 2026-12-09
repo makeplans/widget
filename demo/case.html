@@ -8,12 +8,15 @@
 </head>
 <body>
   <!-- One widget for cases.html to show in a frame: ?service=12 names the
-       service (none: the visitor chooses), ?state= the case (see dummy.js) -->
+       service (none: the visitor chooses), ?event=171 one event, ?state=
+       the case (see dummy.js) -->
   <script>
     var widget = document.createElement('makeplans-booking');
     widget.setAttribute('account', 'example');
     var service = new URLSearchParams(location.search).get('service');
     if (service) widget.setAttribute('service-id', service);
+    var one = new URLSearchParams(location.search).get('event');
+    if (one) widget.setAttribute('event-id', one);
     document.body.prepend(widget);
     // Tells the page that frames this one how tall it is, so the frame fits
     // the form as it grows (an error under a field, a description opened)

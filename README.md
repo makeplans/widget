@@ -88,7 +88,8 @@ if the script should fail to load.
 
 `<makeplans-times>` shows the next free times as buttons. A click opens the
 booking widget on the page with that time already chosen; the last button,
-"More times", opens it on the full list. Demo: `demo/popup.html`.
+"More times", opens it on the full list. Demo: `demo/popup.html`. For a
+service with events it shows the next events, with their dates.
 
 ```html
 <makeplans-times account="youraccount" service-id="15" count="3"></makeplans-times>
@@ -197,12 +198,47 @@ not offered. To change that:
 
 Categories inside categories are followed down to the one with the services.
 
+## Classes, courses and other events
+
+A service that has events in Makeplans (a class, a course, a guided tour)
+needs nothing else on the page. The tag is the same, and the form lists the
+service's events where another service has its times:
+
+```html
+<makeplans-booking account="youraccount" service-id="22"></makeplans-booking>
+```
+
+Each event shows when it is, its name if it has its own, where it is, what it
+costs, and how many places are left when five or fewer are. One that is full
+or closed for sign-up says so and can't be chosen. The visitor chooses an
+event, says how many (if it takes more than one per sign-up), and signs up as
+for any booking: the same form, terms, code, payment and approval.
+
+Without `service-id` such services are in the list with your other services.
+
+**One event.** For a page about a single event, name it. The form then starts
+on the visitor's details:
+
+```html
+<makeplans-booking account="youraccount" event-id="481"></makeplans-booking>
+```
+
+**The next events as links.** `<makeplans-times>` with such a service shows
+the next events that can be signed up for. To link to an event yourself:
+
+```html
+<a href="…" data-booking-open data-booking-service-id="22" data-booking-event-id="481">Sign up for 14 March</a>
+```
+
+There is no waitlist in the widget: a full event can't be chosen.
+
 ## All attributes
 
 | Attribute | |
 |---|---|
 | `account` | Your account's name: `youraccount` for youraccount.makeplans.com. A full address also works (`https://booking.example.com`). |
 | `service-id` | The id of the service to book. Without it the visitor chooses among your services first. |
+| `event-id` | The id of one event to sign up for. Needs no `service-id`. |
 | `category-id` | Without `service-id`: only the services of this category. |
 | `categories` | Without `service-id`: `false` lists every service at once, also for an account with categories. |
 | `descriptions` | Without `service-id`: `false` lists the services without their descriptions. |
@@ -220,7 +256,7 @@ Categories inside categories are followed down to the one with the services.
 | `verification` | Only for accounts set to confirm bookings with a link in an email: `link`. See below. |
 | `count` | On `<makeplans-times>`: how many times to show. Default 3. |
 
-`account`, `service-id`, `category-id`, `categories`, `resource-id` and `timezone` on
+`account`, `service-id`, `event-id`, `category-id`, `categories`, `resource-id` and `timezone` on
 `<makeplans-booking>`
 can be changed while the page is open: the widget then shows the times of what
 they name. The other attributes are read once, when the widget starts.
@@ -323,6 +359,9 @@ by cloning your `<template data-part>` elements, and reads its texts from your
 | `data-manage` | Optional: a link that becomes the booking's page on your booking site, where the customer can change or cancel it. Mark it `data-confirmed data-approval` to show it only then. |
 | `data-steps` | An `<ol>` whose items get `is-done` and `is-current`. Three items are the time, details and done steps; with a service or category step, mark each item `data-for="category"`, `"service"`, `"time"`, `"details"` or `"done"`, and a `<b>` in it gets its number. |
 | `data-step="service"`, `data-services`, `template[data-part="service"]` | Only without `service-id`: the step where the visitor chooses a service, where the list goes, and the button (`data-service`) each service is made from, with `data-title`, `data-length` and `data-price`. The template can also be an element with that button inside it and, beside it, `data-description` for the service's description, in a `<details data-about>` or any element marked `data-about`, which is hidden for a service without one. A button marked `data-choose` in there chooses the service too. |
+| `data-events`, `template[data-part="event"]` | Only for a service with events: in the time step, where the list goes, and what each event is made from: a button marked `data-event`, or an element with it inside. In it, all optional: `data-event-when`, `data-event-title`, `data-event-resource`, `data-event-price`, `data-event-month` (a heading, shown on the first event of each month), `data-event-places` (with `data-left="{count} left"`, `data-full` and `data-closed` holding the texts), and `data-event-description` in an element marked `data-event-about`, where a button marked `data-choose-event` chooses the event too. `data-days` and `data-slots` are then hidden; put them in an element marked `data-picker`. |
+| `data-more-events`, `data-seats`, `data-seats-select` | Optional: a button that lists twenty more events, and in the details step a `<select>` (and an element around it, shown with it) for how many the sign-up is for. |
+| `data-text-time`, `data-text-event` | Optional, on a heading or a step's name: its text for a service with times, and for one with events. |
 | `data-services-loading`, `data-services-empty`, `data-services-empty-text`, `data-services-retry` | Shown while the services load, and when there are none (`data-text-none`) or they can't be fetched (`data-text-error`). |
 | `data-service-title`, `data-service-chosen`, `data-change-service` | The name of the chosen service, an element shown once one is chosen, and a button back to the list. |
 | `data-step="category"`, `data-categories`, `template[data-part="category"]` | Optional, for accounts with categories: the step where the visitor chooses one, where the list goes, and the button (`data-category`) each is made from, with `data-title`. Without the step the services are one list. |
@@ -340,10 +379,10 @@ each time is made from.
 
 On the element, bubbling: `makeplans-booking:open`, `:category` and
 `:service` (the visitor chose one, with `event.detail.categoryId` and
-`serviceId`), `:time` (a time was chosen) and `:booked` (the booking was made, not yet confirmed). On
+`serviceId`), `:time` (a time was chosen), `:event` (an event was chosen, with `event.detail.eventId`) and `:booked` (the booking was made, not yet confirmed). On
 `document`: `makeplans-booking:confirmed`, once the booking is confirmed (not
-while it awaits payment or approval), with `event.detail.serviceId` and
-`resourceId`. Use them for analytics. Also on `document`:
+while it awaits payment or approval), with `event.detail.serviceId`,
+`resourceId` and, for an event, `eventId`. Use them for analytics. Also on `document`:
 `makeplans-booking:zone` when the time zone shown changes, with
 `event.detail.timeZone`.
 
@@ -387,6 +426,7 @@ No dependencies but the client. The elements are tested in a browser: open
   cases it can show). `demo/cases.html` shows the cases side by side: an
   account with its own booking form, terms to accept, a service for several
   with prices by the time, full days, and refused and lapsed bookings.
+  `demo/events.html` has the services with events.
 
 The files in `src/` share one scope and name each other's functions directly;
 the build wraps them together.
@@ -398,8 +438,11 @@ the build wraps them together.
 - The list of services shows the service's standard price. A price that
   varies with the time (price rules) is shown on the times and once a time is
   chosen.
-- Only services booked as appointments by the time of day can be chosen, not
-  events, gift cards or passes, nor services booked by the day.
+- Services booked by the time of day and services with events can be chosen,
+  not gift cards or passes, nor services booked by the day.
+- Events are a list, soonest first; there is no calendar of them, and no
+  waitlist. A course over several occasions is listed as the API gives it:
+  one event for each occasion.
 - From your booking form, a hidden field is left out, and so is a field
   inside an `{% if %}` in the form.
 - An account that confirms bookings with BankID or Vipps has the booking

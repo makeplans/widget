@@ -23,6 +23,38 @@
     var cases = {2: 'taken', 3: 'payment', 40: 'lost', 41: 'down', 63: 'mismatch', 64: 'badfield', 65: 'unreadable', 69: 'expiring', 74: 'coded-gone', 75: 'coded'};
     // The times the stand-in has refused as taken, which it no longer offers
     var gone = {};
+    // Services with events to sign up for: 80 with a handful, 81 with two
+    // that refuse a sign-up, 82 with many, 83 with events as the API gave
+    // them before it said an event's price, limits and whether it is open,
+    // 84 with none
+    var eventServices = {};
+    [[80, 'Yoga'], [81, 'Course'], [82, 'Run'], [83, 'Tour'], [84, 'Talk']].forEach(function(s) {
+      eventServices[s[0]] = {id: s[0], title: s[1], interval: 60, booking_type: 'attendance', price: '200.0', booking_minimum: 1, booking_capacity: 4, has_day_booking: false, form_fields: null};
+    });
+    var eventAt = function(days, hour) {
+      var start = new Date();
+      start.setDate(start.getDate() + days);
+      start.setHours(hour, 0, 0, 0);
+      return start;
+    };
+    var eventOf = function(id, service, days, more) {
+      var start = eventAt(days, 18);
+      return Object.assign({id: id, title: eventServices[service].title, starts_at: start.toISOString(), ends_at: new Date(+start + 3600000).toISOString(), capacity: 10, availability: 8, nr_of_attendances: 2, description: null, bookable: true, price: null, booking_minimum: null, booking_capacity: null, resource: {id: 1, title: 'Studio'}, service: {id: service, title: eventServices[service].title}}, more);
+    };
+    var eventList = [
+      eventOf(805, 80, -1, {}), // yesterday's
+      eventOf(803, 80, 40, {availability: 0, bookable: false}), // full
+      eventOf(804, 80, 41, {bookable: false}), // sign-up closed
+      eventOf(802, 80, 3, {title: 'Yoga for beginners', availability: 2, price: '250.0', booking_capacity: 3, resource: {id: 2, title: 'Loft'}}),
+      eventOf(801, 80, 1, {description: '<p>Bring a <b>mat</b>.</p><script>window.leaked = true<\/script>'}),
+      eventOf(806, 81, 1, {}), // fills up as the visitor signs up
+      eventOf(807, 81, 2, {}) // the visitor is signed up already
+    ].concat([[830, 1, 1], [831, 2, 0], [832, 3, 5]].map(function(e) {
+      var plain = eventOf(e[0], 83, e[1], {availability: e[2]});
+      ['bookable', 'price', 'booking_minimum', 'booking_capacity'].forEach(function(key) { delete plain[key]; });
+      return plain;
+    })).concat(Array.from({length: 25}, function(none, i) { return eventOf(900 + i, 82, i + 1, {}); }));
+
     var refusedOnce = {};
     var confirmedUnsaid = {};
 
@@ -51,13 +83,15 @@
       // The services of an account, by how its name starts
       if (/\/services$/.test(url.pathname)) {
         var account = url.hostname.split('.')[0];
-        var all = [[50, 'Cut', 30, 'appointment', '450.0', '<h2>About</h2><p style="color:red" onclick="window.leaked = true">Wash &amp; cut, with <b>styl</b>ing.</p><ul><li>Bring <a href="https://example.com/a" onmouseover="window.leaked = true">this</a></li><li><a href="javascript:window.leaked = true">not this</a></li></ul><script>window.leaked = true<\/script><img src="x" onerror="window.leaked = true"><iframe src="https://example.com"></iframe><div><img src="https://example.com/a.png" alt="Salon"></div>'], [51, 'Colour', 90, 'appointment', '1299.5'], [52, 'Class', 60, 'attendance'], [53, 'Beard', 15, 'appointment']].map(function(s) {
+        var all = [[50, 'Cut', 30, 'appointment', '450.0', '<h2>About</h2><p style="color:red" onclick="window.leaked = true">Wash &amp; cut, with <b>styl</b>ing.</p><ul><li>Bring <a href="https://example.com/a" onmouseover="window.leaked = true">this</a></li><li><a href="javascript:window.leaked = true">not this</a></li></ul><script>window.leaked = true<\/script><img src="x" onerror="window.leaked = true"><iframe src="https://example.com"></iframe><div><img src="https://example.com/a.png" alt="Salon"></div>'], [51, 'Colour', 90, 'appointment', '1299.5'], [52, 'Gift card', 60, 'gift_card'], [53, 'Beard', 15, 'appointment']].map(function(s) {
           return {service: {id: s[0], title: s[1], interval: s[2], booking_type: s[3], price: s[4] || null, description: s[5] || null}};
         });
         // The accounts named cap… say in the list how many each service takes, and have one booked by the day
         if (/^cap/.test(account)) return [200, all.slice(0, 2).map(function(s, i) {
           return {service: Object.assign({booking_minimum: 1, booking_capacity: 3, max_slots: 1, has_day_booking: false, form_fields: null}, s.service)};
         }).concat({service: {id: 54, title: 'Cabin', interval: 1, booking_type: 'appointment', has_day_booking: true, booking_minimum: 1, booking_capacity: 1}})];
+        // Those named events… have a service with events beside one booked by the time
+        if (/^events/.test(account)) return [200, [{service: eventServices[80]}, all[0]]];
         if (/^flaky/.test(account) && !flaked[account]) { flaked[account] = true; return [500, {}]; }
         if (/^none/.test(account)) return [200, [all[2]]];
         if (/^solo/.test(account)) return [200, [all[0]]];
@@ -103,6 +137,15 @@
         }
         if (/^tree/.test(named)) return [200, categories];
         return [200, /^cat/.test(named) ? categories : (/^onecat/.test(named) ? categories.slice(0, 1) : [])];
+      }
+      var eventsOf = /\/services\/(\d+)\/events$/.exec(url.pathname);
+      var oneEvent = /\/events\/(\d+)$/.exec(url.pathname);
+      var eventService = /\/services\/(8[0-4])$/.exec(url.pathname);
+      if (eventService) return [200, {service: eventServices[eventService[1]]}];
+      if (eventsOf) return [200, eventList.filter(function(event) { return event.service.id === +eventsOf[1]; }).map(function(event) { return {event: Object.assign({}, event)}; })];
+      if (oneEvent) {
+        var found = eventList.filter(function(event) { return event.id === +oneEvent[1]; })[0];
+        return found ? [200, {event: Object.assign({}, found)}] : [404, {}];
       }
       var service = /\/services\/(\d+)\/slots/.exec(url.pathname);
       // A time every hour, offered as the app does: from and to are days in
@@ -164,6 +207,16 @@
       if (/\/resources\/\d+/.test(url.pathname)) return [200, {resource: {title: 'Room two'}}];
       if (method === 'POST') {
         var kind = cases[body.booking.service_id];
+        if (body.booking.event_id) {
+          var signed = eventList.filter(function(event) { return event.id === body.booking.event_id; })[0];
+          if (signed.id === 806) { signed.availability = 0; signed.bookable = false; return [400, {event_id: ['is not available'], details: {event_id: [{error: 'time_not_available'}]}}]; }
+          // Refused without codes: one that filled up, and one that is still open
+          if (signed.id === 830) { signed.availability = 0; return [400, {event_id: ['is not available']}]; }
+          if (signed.id === 832) return [400, {base: ['Too many bookings.']}];
+          if (signed.id === 807) return [400, {person_id: ['has already been taken'], person: ['is invalid'], details: {person_id: [{error: 'taken'}]}}];
+          signed.availability -= body.booking.count || 1;
+          return [200, {booking: Object.assign({id: signed.id, state: 'awaiting_verification', token: 't', verification_method: 'email', expires_at: new Date(Date.now() + 600000).toISOString()}, body.booking)}];
+        }
         if (/^terms/.test(url.hostname) && body.booking.terms_accepted !== true) return [400, {terms_accepted: ['must be accepted']}];
         if (kind === 'taken') { gone[body.booking.service_id + body.booking.booked_from] = true; return [400, {base: ['Not available at selected time.']}]; }
         // Refused for other reasons than the time, which is still free
@@ -391,6 +444,216 @@
         root.querySelector('[data-slot]').click();
         root.querySelector('[data-continue]').click();
         assert(step(root) === 'details' && !root.querySelector('[name="terms_accepted"]').checked, 'and the next booking starts with the box empty');
+      },
+
+      'a service with events lists them, and the visitor signs up for one': async function() {
+        var chosen = null;
+        var confirmed = null;
+        document.addEventListener('makeplans-booking:confirmed', function(event) { confirmed = event.detail; }, {once: true});
+        var widget = await mount('<makeplans-booking account="example" service-id="80"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        widget.addEventListener('makeplans-booking:event', function(event) { chosen = event.detail.eventId; });
+        var rows = function() { return Array.from(root.querySelectorAll('[data-events] [data-event]')); };
+        var text = function(row, name) { return row.querySelector('[data-event-' + name + ']').textContent.replace(/\s/g, ' '); };
+        assert(step(root) === 'time' && root.querySelector('[data-step="time"] h3').textContent === 'Choose an event', 'the step is for choosing an event');
+        assert(root.querySelector('[data-steps] li:not([hidden])').textContent === '1Event', 'and is named so in the step line: ' + root.querySelector('[data-steps] li:not([hidden])').textContent);
+        assert(!root.querySelector('[data-events]').hidden && root.querySelector('[data-picker]').hidden && root.querySelector('[data-duration]').parentNode.hidden, 'with the events where the days and times would be');
+        assert(!sent.some(function(call) { return /services\/80\/next_available_date/.test(call.url); }), 'and no times are looked for');
+        assert(rows().map(function(row) { return row.getAttribute('data-key'); }).join() === '801,802,803,804', 'soonest first, without the one that has started: ' + rows().map(function(row) { return row.getAttribute('data-key'); }).join());
+        var date = new Intl.DateTimeFormat('en', {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}).formatRange(widget.store.slots[0].start, widget.store.slots[0].end);
+        assert(text(rows()[0], 'when') === date.replace(/\s/g, ' '), 'each with when it is: ' + text(rows()[0], 'when'));
+        assert(text(rows()[0], 'title') === '' && text(rows()[1], 'title') === 'Yoga for beginners', 'its name when it has one of its own');
+        assert(text(rows()[0], 'resource') === 'Studio' && text(rows()[1], 'resource') === 'Loft', 'where it is');
+        assert(text(rows()[0], 'price') === 'NOK 200' && text(rows()[1], 'price') === 'NOK 250', 'what it costs, its own price before the service\'s: ' + text(rows()[0], 'price') + ', ' + text(rows()[1], 'price'));
+        assert(text(rows()[0], 'places') === '' && text(rows()[1], 'places') === 'Places left: 2', 'how many places are left when they are few: ' + text(rows()[1], 'places'));
+        assert(rows()[2].disabled && text(rows()[2], 'places') === 'Full' && rows()[3].disabled && text(rows()[3], 'places') === 'Sign-up closed', 'and one that is full or closed says so and can\'t be chosen');
+        var months = Array.from(root.querySelectorAll('[data-event-month]')).filter(function(el) { return !el.hidden; });
+        var expected = widget.store.slots.map(function(slot) { return slot.day.slice(0, 7); }).filter(function(month, i, all) { return all.indexOf(month) === i; }).length;
+        assert(months.length === expected && months[0] === root.querySelector('[data-event-month]'), 'under a heading for each month: ' + months.length + ' of ' + expected);
+        var abouts = Array.from(root.querySelectorAll('[data-event-about]'));
+        assert(!abouts[0].hidden && abouts[1].hidden && abouts[0].querySelector('[data-event-description]').innerHTML === '<p>Bring a <b>mat</b>.</p>' && !window.leaked, 'with its description to open, cleaned as a service\'s is: ' + abouts[0].querySelector('[data-event-description]').innerHTML);
+
+        rows()[1].click();
+        await wait();
+        assert(step(root) === 'details' && chosen === 802, 'choosing one goes to the form, and says so to the page');
+        assert(/^Yoga for beginners, /.test(root.querySelector('[data-step="details"] [data-when]').textContent), 'which names the event: ' + root.querySelector('[data-step="details"] [data-when]').textContent);
+        var seats = root.querySelector('[data-seats-select]');
+        assert(!root.querySelector('[data-seats]').hidden && Array.from(seats.options).map(function(o) { return o.value; }).join() === '1,2', 'and asks how many, up to the places left: ' + Array.from(seats.options).map(function(o) { return o.value; }).join());
+        seats.value = 2;
+        seats.dispatchEvent(new Event('change', {bubbles: true, composed: true}));
+        await wait();
+        assert(root.querySelector('[data-step="details"] [data-total]').textContent.replace(/\s/g, ' ') === 'NOK 500', 'with what that many cost: ' + root.querySelector('[data-step="details"] [data-total]').textContent);
+        type(root, 'name', 'Kari Nordmann');
+        type(root, 'email', 'kari@example.org');
+        root.querySelector('[data-submit]').click();
+        await wait();
+        var posted = lastBooking();
+        assert(posted.event_id === 802 && posted.service_id === 80 && posted.count === 2 && !('booked_from' in posted), 'signs up for the event, for that many: ' + JSON.stringify(posted));
+        assert(step(root) === 'done' && showing(root, '[data-code]'), 'and is confirmed as a booking is');
+        await code(root, '123456');
+        assert(confirmed && confirmed.eventId === 802 && confirmed.serviceId === 80, 'the page is told which event');
+        root.querySelector('[data-again]').click();
+        await wait();
+        assert(step(root) === 'time' && rows()[1].disabled && text(rows()[1], 'places') === 'Full', 'and the event has the places that are left: none');
+      },
+
+      'an event in another zone is on the day and at the hour of that zone': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="80"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var first = widget.store.slots[0];
+        var away = Intl.supportedValuesOf('timeZone').filter(function(name) { return inZone(first.start, name).day !== inZone(first.start, home).day; })[0];
+        zone(root, away);
+        await wait();
+        assert(widget.store.slots[0].day === inZone(first.start, away).day && widget.store.slots.length === 4, 'the same events, on that zone\'s days');
+        var shown = new Intl.DateTimeFormat('en', {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: away}).formatRange(first.start, first.end);
+        assert(root.querySelector('[data-event-when]').textContent === shown, 'written as they are there: ' + root.querySelector('[data-event-when]').textContent);
+        zone(root, home);
+        await wait();
+      },
+
+      'an event that fills up, and a visitor who is signed up already': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="81"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var sign = async function(i) {
+          root.querySelectorAll('[data-events] [data-event]')[i].click();
+          type(root, 'name', 'Kari Nordmann');
+          type(root, 'email', 'kari@example.org');
+          root.querySelector('[data-submit]').click();
+          await wait(60);
+        };
+        await sign(1);
+        assert(step(root) === 'details' && root.querySelector('[data-status]').textContent === 'You are already signed up for this event.', 'already signed up: stays on the form and says so: ' + root.querySelector('[data-status]').textContent);
+        root.querySelector('[data-back]').click();
+        await sign(0);
+        var row = root.querySelector('[data-events] [data-event]');
+        assert(step(root) === 'time' && root.querySelector('[data-status]').textContent === 'That event has just filled up. Please choose another.', 'filled up: back to the events, and says so: ' + root.querySelector('[data-status]').textContent);
+        assert(row.disabled && row.querySelector('[data-event-places]').textContent === 'Full', 'where it is now full');
+      },
+
+      'event-id signs up for that one event': async function() {
+        var widget = await mount('<makeplans-booking account="example" event-id="801"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        await wait();
+        assert(step(root) === 'details' && widget.store.slot.id === '801', 'starts on the form');
+        assert(/^Yoga, /.test(root.querySelector('[data-step="details"] [data-when]').textContent), 'which names the event: ' + root.querySelector('[data-step="details"] [data-when]').textContent);
+        assert(!sent.some(function(call) { return /\/services$/.test(new URL(call.url).pathname) && /example\./.test(call.url) && false; }), 'without listing services');
+        assert(root.querySelector('[data-step="details"] [data-total]').textContent.replace(/\s/g, ' ') === 'NOK 200', 'with the price of its service: ' + root.querySelector('[data-step="details"] [data-total]').textContent);
+        type(root, 'name', 'Kari Nordmann');
+        type(root, 'email', 'kari@example.org');
+        root.querySelector('[data-submit]').click();
+        await wait();
+        assert(lastBooking().event_id === 801 && lastBooking().service_id === 80 && step(root) === 'done', 'and signs up for it');
+
+        var full = await mount('<makeplans-booking account="example" event-id="803"></makeplans-booking>');
+        await wait();
+        assert(step(full.shadowRoot) === 'time' && full.shadowRoot.querySelector('[data-event]').disabled, 'a full event is shown as full, not with the form');
+        var past = await mount('<makeplans-booking account="example" event-id="805"></makeplans-booking>');
+        await wait();
+        assert(showing(past.shadowRoot, '[data-empty]') && past.shadowRoot.querySelector('[data-empty-text]').textContent === 'There are no upcoming events.', 'one that has started says there is nothing: ' + past.shadowRoot.querySelector('[data-empty-text]').textContent);
+      },
+
+      'many events are listed some at a time, and both kinds of service are chosen from one list': async function() {
+        var many = await mount('<makeplans-booking account="example" service-id="82"></makeplans-booking>');
+        var root = many.shadowRoot;
+        assert(root.querySelectorAll('[data-events] [data-event]').length === 20 && !root.querySelector('[data-more-events]').hidden, 'twenty, and a button for more');
+        root.querySelector('[data-more-events]').click();
+        assert(root.querySelectorAll('[data-events] [data-event]').length === 25 && root.querySelector('[data-more-events]').hidden, 'then the rest');
+
+        var widget = await mount('<makeplans-booking account="events-a"></makeplans-booking>');
+        root = widget.shadowRoot;
+        var titles = Array.from(root.querySelectorAll('[data-services] [data-title]')).map(function(el) { return el.textContent; });
+        assert(titles.join() === 'Yoga,Cut', 'the list has the service with events and the one with times: ' + titles.join());
+        root.querySelector('[data-services] [data-service]').click();
+        await wait();
+        assert(step(root) === 'time' && root.querySelectorAll('[data-events] [data-event]').length === 4 && root.querySelector('[data-picker]').hidden, 'the one has its events');
+        assert(!sent.some(function(call) { return /events-a.*services\/80\/slots/.test(call.url); }), 'without its times being asked for');
+        root.querySelector('[data-change-service]').click();
+        root.querySelectorAll('[data-services] [data-service]')[1].click();
+        await wait();
+        assert(root.querySelectorAll('[data-slot]').length === 3 && root.querySelector('[data-events]').hidden && root.querySelector('[data-step="time"] h3').textContent === 'Pick a time', 'and the other its times');
+      },
+
+      'own markup and <makeplans-times> with events': async function() {
+        eventList.forEach(function(event) { if (event.id === 802) event.availability = 2; });
+        var widget = await mount('<makeplans-times account="example-own" service-id="80" count="2"><template><a href="#" data-booking-open></a></template></makeplans-times>' +
+          '<makeplans-booking account="example-own" service-id="80">' +
+          '<div data-step="time"><div data-events></div><div data-days></div><div data-slots></div></div>' +
+          '<form data-step="details" hidden novalidate><label><input name="name" required><small data-error hidden data-required="Required"></small></label>' +
+          '<label><input name="email" type="email" required><small data-error hidden data-required="Required"></small></label><button data-submit data-label="Book">Book</button></form>' +
+          '<div data-step="done" hidden><p data-pending><input data-code><button type="button" data-verify data-label="OK">OK</button></p></div>' +
+          '<template data-part="event"><button type="button" data-event><b data-event-when></b> <i data-event-places data-left="{count} left" data-full="Full" data-closed="Closed"></i></button></template>' +
+          '</makeplans-booking>');
+        await wait();
+        var rows = widget.querySelectorAll('[data-events] > [data-event]');
+        assert(rows.length === 4 && rows[1].textContent.indexOf('2 left') > 0 && rows[2].disabled, 'the page\'s own row for each event: ' + rows.length);
+        var links = stage.querySelectorAll('makeplans-times [data-booking-open]');
+        assert(links.length === 2 && links[0].getAttribute('data-booking-time') === '801' && links[1].getAttribute('data-booking-time') === '802', 'the next events that can be signed up for, as links');
+        links[1].click();
+        await wait();
+        assert(step(widget) === 'details' && widget.store.slot.id === '802', 'that open the widget at that event');
+      },
+
+      'events from an API that says less, and refusals without codes': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="83"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        await wait();
+        var rows = function() { return Array.from(root.querySelectorAll('[data-events] [data-event]')); };
+        var sign = async function(i) {
+          rows()[i].click();
+          type(root, 'name', 'Kari Nordmann');
+          type(root, 'email', 'kari@example.org');
+          root.querySelector('[data-submit]').click();
+          await wait(80);
+        };
+        assert(rows().length === 3 && !rows()[0].disabled && rows()[1].disabled && rows()[1].querySelector('[data-event-places]').textContent === 'Full', 'an event with no places is full, though the API doesn\'t say it is closed');
+        assert(rows()[0].querySelector('[data-event-price]').textContent.replace(/\s/g, ' ') === 'NOK 200', 'the price is the service\'s');
+        rows()[2].click();
+        assert(Array.from(root.querySelector('[data-seats-select]').options).map(function(o) { return o.value; }).join() === '1,2,3,4', 'and so is how many a sign-up can be for');
+        assert(root.querySelector('[data-submit]').textContent === 'Sign up', 'the button says what it does: ' + root.querySelector('[data-submit]').textContent);
+        root.querySelector('[data-back]').click();
+        await sign(2);
+        assert(step(root) === 'details' && root.querySelector('[data-status]').textContent === 'Too many bookings.', 'refused with the event still open: stays on the form with what the API said: ' + root.querySelector('[data-status]').textContent);
+        assert(sent.filter(function(call) { return /\/events\/832$/.test(new URL(call.url).pathname); }).length === 1, 'after asking for the event afresh');
+        root.querySelector('[data-back]').click();
+        await sign(0);
+        assert(step(root) === 'time' && root.querySelector('[data-status]').textContent === 'That event has just filled up. Please choose another.' && rows()[0].disabled, 'refused and now full: back to the events');
+      },
+
+      'events follow the attributes and the account as times do': async function() {
+        var none = await mount('<makeplans-times account="example" service-id="84"></makeplans-times><makeplans-booking account="example" service-id="84"></makeplans-booking>');
+        await wait();
+        assert(showing(none.shadowRoot, '[data-empty]') && none.shadowRoot.querySelector('[data-empty-text]').textContent === 'There are no upcoming events.' && none.shadowRoot.querySelector('[data-retry]').hidden, 'a service without events says so');
+        assert(stage.querySelector('makeplans-times').shadowRoot.textContent === 'There are no upcoming events.', 'and so do its links');
+
+        var plain = await mount('<makeplans-booking account="plain-a" service-id="80" descriptions="false" resource-id="1"></makeplans-booking>');
+        var root = plain.shadowRoot;
+        var keys = function() { return Array.from(root.querySelectorAll('[data-events] [data-event]')).map(function(row) { return row.getAttribute('data-key'); }).join(); };
+        assert(keys() === '801,803,804', 'resource-id lists the events of that resource: ' + keys());
+        assert(root.querySelector('[data-event-about]').hidden && root.querySelector('[data-event-resource]').textContent === '', 'without its name, and without descriptions with descriptions="false"');
+        plain.setAttribute('event-id', '802');
+        plain.removeAttribute('resource-id');
+        plain.removeAttribute('service-id');
+        await plain.load();
+        await wait();
+        assert(step(root) === 'details' && plain.store.slot.id === '802', 'event-id set while the page is open shows that event');
+
+        var widget = await mount('<makeplans-booking account="vipps-b" service-id="80"></makeplans-booking>');
+        await wait();
+        var opened = [];
+        var open = window.open;
+        window.open = function(address) { opened.push(address); };
+        try { widget.shadowRoot.querySelector('[data-events] [data-event]').click(); } finally { window.open = open; }
+        var to = opened[0] && new URL(opened[0]);
+        assert(step(widget.shadowRoot) === 'time' && to && to.pathname === '/bookings/new' && to.searchParams.get('booking[event_id]') === '801' && to.searchParams.get('booking[service_id]') === '80' && !to.searchParams.get('booking[booked_from]'), 'an account that confirms with Vipps has the sign-up finished on its booking site: ' + opened[0]);
+
+        var errors = [];
+        var error = console.error;
+        console.error = function(text) { errors.push(String(text)); };
+        try {
+          await mount(own(80, ''));
+          await wait();
+        } finally { console.error = error; }
+        assert(errors.some(function(text) { return /has no \[data-events\]/.test(text); }), 'a page whose own markup has no place for the events is told in the console');
       },
 
       'a service for several lets the visitor say how many': async function() {

@@ -59,7 +59,7 @@ class MakeplansTimes extends HTMLElement {
         if (!slot) el.className = 'mt-more';
       }
       el.textContent = text;
-      if (slot) el.setAttribute('data-booking-time', slot.raw.timestamp);
+      if (slot) el.setAttribute('data-booking-time', slot.id);
       el.setAttribute('data-booking-service-id', cfg.service);
       if (cfg.resource) el.setAttribute('data-booking-resource-id', cfg.resource);
       return el;
@@ -70,12 +70,15 @@ class MakeplansTimes extends HTMLElement {
     this.render = function() {
       if (!store.slots) return;
       var last = 0;
+      // Of a service with events: the next ones that can be signed up for, with their dates
+      var events = store.kind === 'event';
       var picked = store.slots.filter(function(slot) {
+        if (events) return bookingOpen(store, slot);
         if (slot.start - last < 3 * 3600000) return false;
         last = slot.start;
         return true;
       }).slice(0, count).map(function(slot) {
-        return link(slot, bookingFormat(slot.start, {weekday: 'short'}) + ' ' + bookingTime(slot.start));
+        return link(slot, bookingFormat(slot.start, events ? {weekday: 'short', day: 'numeric', month: 'short'} : {weekday: 'short'}) + ' ' + bookingTime(slot.start));
       });
       // The same times read differently in another zone
       var stamps = bookingZone + picked.map(function(el) { return el.getAttribute('data-booking-time'); }).join();
@@ -84,7 +87,7 @@ class MakeplansTimes extends HTMLElement {
       if (bar) bar.hidden = !picked.length;
       if (list) {
         if (picked.length) list.replaceChildren.apply(list, picked.concat(link(null, texts.more)));
-        else list.textContent = texts.full;
+        else list.textContent = events ? texts.no_events : texts.full;
         return;
       }
       self.querySelectorAll('span, [data-booking-time]').forEach(function(old) { old.remove(); });

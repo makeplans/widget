@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Makeplans widget: sign up for an event</title>
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <div class="page">
+    <a class="back" href="index.html">← All demos</a>
+    <h1>Sign up for an event</h1>
+    <p class="lead">A service with events (a class, a course, a guided tour) lists its events where another service has its times. The tag is the same: the service says which kind it is. The visitor chooses an event, says how many, and signs up as for any booking.</p>
+
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="17"></makeplans-booking>
+    </div>
+
+    <h2>A class that runs every week</h2>
+    <p>An event that is full, or closed for sign-up, says so. Places are counted when five or fewer are left.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="16"></makeplans-booking>
+    </div>
+
+    <h2>One event</h2>
+    <p><code>event-id</code> is for a page about one event. It starts on the form.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" event-id="173"></makeplans-booking>
+    </div>
+
+    <h2>The next events, as links</h2>
+    <p><code>&lt;makeplans-times&gt;</code> with such a service shows the next events that can be signed up for. Each opens the form at that event.</p>
+    <div class="example" data-show>
+      <makeplans-times account="example" service-id="16" count="3"></makeplans-times>
+      <makeplans-booking mode="popup" account="example" service-id="16"></makeplans-booking>
+    </div>
+
+    <h2>Among your other services</h2>
+    <p>Without <code>service-id</code> the services with events are in the list with the rest (under "Classes and events", here).</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example"></makeplans-booking>
+    </div>
+  </div>
+  <script src="show-code.js"></script>
+  <script src="dummy.js"></script>
+  <script src="../dist/makeplans-widget.js"></script>
+</body>
+</html>

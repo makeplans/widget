@@ -265,6 +265,44 @@ a {
     padding-block: .9rem;
   }
 }
+/* An event: when it is, with its name and place under, and what is left of it */
+.bk-events {
+  display: grid;
+  gap: .5rem;
+  margin-bottom: .9rem;
+}
+.bk-event-row .bk-part {
+  margin-top: .6rem;
+}
+.bk-event-row .bk-part[hidden] {
+  display: none;
+}
+.bk-event > span {
+  flex: 1;
+  display: grid;
+  gap: .15rem;
+  min-width: 0;
+}
+.bk-event > span small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.bk-event .bk-places:not(:empty) {
+  padding: .15rem .45rem;
+  border-radius: 99px;
+  background: var(--mb-soft);
+  color: var(--mb-text);
+}
+.bk-event:disabled {
+  cursor: default;
+  opacity: .6;
+}
+.bk-event:disabled svg {
+  visibility: hidden;
+}
+.bk-service-row:has(> .bk-event:disabled) {
+  border-color: var(--mb-line);
+}
 /* A service with a description is one card: the row that chooses it, a
    line that opens the description, and the description with a way on */
 .bk-service-row {
