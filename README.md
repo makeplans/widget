@@ -59,7 +59,9 @@ Put the tag where the form should be. Demo: `demo/inline.html`.
 The widget follows your page's language (`<html lang="…">`) and uses your
 page's font.
 
-To change which details it asks for:
+The form asks for the details your booking form in Makeplans asks for, with
+your labels and what you have made required. To ask for something else on a
+page:
 
 ```html
 <makeplans-booking account="youraccount" service-id="15" fields="name email phonenumber*"></makeplans-booking>
@@ -210,7 +212,7 @@ Categories inside categories are followed down to the one with the services.
 | `accent` | Your main colour, as `#rrggbb`. |
 | `template` | The layout. So far only `steps` (default). |
 | `logo` | The Makeplans logo at the foot of the card, linked to makeplans.com. `color` (default) has the red icon, `mono` is in one colour (the default with `theme="mono"`), `false` leaves it out. The logo is a file beside the script; where it can't be loaded (or with a bundler), the name is written as text. |
-| `fields` | Which fields to ask for. Default `name email phonenumber notes`; `*` makes one required. |
+| `fields` | Which fields to ask for; `*` makes one required. Without it the form asks for what your booking form in Makeplans asks for (name, email, phone and message if your account doesn't say). |
 | `days-ahead` | How many days ahead to offer times: today and this many days after it, as the days are in the time zone shown. Default 14. |
 | `hours` | Only offer times within these hours of the day, such as `7-21`, in the time zone shown. Useful when visitors are in other time zones. |
 | `timezone` | The time zone the page starts in, such as `Europe/Oslo`. Default: the visitor's own. See below. |
@@ -247,8 +249,31 @@ If your account is set to send a link by email instead, add
 `verification="link"`. The widget then tells the customer to click the link,
 and shows the booking as confirmed once they have.
 
+Once a booking is made, "Change or cancel" opens the booking's page on your
+booking site, where the customer can do what your account allows.
+
+If your account confirms bookings with BankID or Vipps, the customer chooses
+the time in the widget and finishes the booking on your booking site, which
+opens in a new tab.
+
 If the service needs payment, the widget links on to Makeplans' payment page.
 If bookings need your approval, it tells the customer the request is sent.
+
+If a service takes more than one person at a time (its capacity in Makeplans),
+the form asks how many, from the fewest the service allows, and shows the
+times with room for that many.
+
+If nothing is free in the days offered, the form says when the next free
+time is (up to 90 days on) and can show the times from that day.
+
+The price of the time chosen is shown before the customer books, for as many
+as it is for. If a service's price changes through the day or week (price
+rules in Makeplans), each time shows its own price on the days where they
+differ.
+
+If your account requires customers to accept your terms (a setting in
+Makeplans), the form gets a box to tick above the Book button, with a link to
+the terms on your booking site. There is nothing to set up on the page.
 
 ## Languages and accessibility
 
@@ -284,14 +309,18 @@ by cloning your `<template data-part>` elements, and reads its texts from your
 | `data-continue`, `data-back`, `data-submit`, `data-close`, `data-again` | Buttons. `data-again` starts a new booking after one is through. |
 | `data-when`, `data-zone`, `data-duration`, `data-email`, `data-resource` | Filled with the chosen time, the name of the time zone shown, the length of a time, the email typed and the name of the resource (with `resource-id`). |
 | `<select data-zone-select>` | Filled with the time zones to choose from. Optional: without it the times stay in the visitor's zone, or the one `timezone` names. |
+| `data-count`, `<select data-count-select>`, `data-count-label`, `data-count-text` | Optional, for a service that takes several: an element shown then, the select the visitor chooses how many in, and elements that say the number (the latter with the words in `data-label`). |
+| `data-total`, `data-slot-price` | Optional: what the time chosen costs, and (inside the `slot` template, with the time in `data-time`) what a time costs on a day where the times differ in price. |
+| `data-next` | Optional: a button shown when nothing is free in the days offered but a later day has free times; it shows them. The sentence naming the day is `data-text-next` on `data-empty-text`, with `{date}` where the day goes. |
 | `data-status` | Errors, with the texts in `data-taken` and `data-failed`. |
-| Form fields | Each in a `<label>` with a `<small data-error>`. `name`, `email` and `phonenumber` are the customer, `notes` goes on the booking, any other name is sent in `custom_data`. Any kind of field works (hidden, select, radio buttons, checkboxes), and a value or choice in your markup is where it starts. |
-| `data-pending`, `data-payment`, `data-approval`, `data-confirmed` | Shown while the booking awaits the customer's confirmation, payment, the account's approval, and once it is confirmed. An element can carry several. |
+| Form fields | Each in a `<label>` with a `<small data-error>`. `name`, `email` and `phonenumber` are the customer, `notes` goes on the booking, any other name is sent in `custom_data`. A checkbox named `terms_accepted` is for an account that requires its terms accepted: it is shown and required only then, with `data-terms` on the element to hide and `data-terms-link` on a link to the terms. Any kind of field works (hidden, select, radio buttons, checkboxes), and a value or choice in your markup is where it starts. |
+| `data-pending`, `data-payment`, `data-approval`, `data-confirmed`, `data-lapsed` | Shown while the booking awaits the customer's confirmation, payment, the account's approval, once it is confirmed, and when it was not confirmed in time or was declined or cancelled. An element can carry several. |
 | `data-pay` | A link that becomes Makeplans' payment page for the booking. |
 | `data-by="link"`, `data-by="code"` | Shown for that way of confirming. |
 | `data-via="email"`, `data-via="sms"` | Shown when Makeplans sent the code that way. `data-email` then holds the phone number for SMS. |
 | `data-code`, `data-verify`, `data-code-error` | The code field, its button and its error. |
 | `data-calendar` | A link that becomes the booking as a calendar file. |
+| `data-manage` | Optional: a link that becomes the booking's page on your booking site, where the customer can change or cancel it. Mark it `data-confirmed data-approval` to show it only then. |
 | `data-steps` | An `<ol>` whose items get `is-done` and `is-current`. Three items are the time, details and done steps; with a service or category step, mark each item `data-for="category"`, `"service"`, `"time"`, `"details"` or `"done"`, and a `<b>` in it gets its number. |
 | `data-step="service"`, `data-services`, `template[data-part="service"]` | Only without `service-id`: the step where the visitor chooses a service, where the list goes, and the button (`data-service`) each service is made from, with `data-title`, `data-length` and `data-price`. The template can also be an element with that button inside it and, beside it, `data-description` for the service's description, in a `<details data-about>` or any element marked `data-about`, which is hidden for a service without one. A button marked `data-choose` in there chooses the service too. |
 | `data-services-loading`, `data-services-empty`, `data-services-empty-text`, `data-services-retry` | Shown while the services load, and when there are none (`data-text-none`) or they can't be fetched (`data-text-error`). |
@@ -355,7 +384,9 @@ No dependencies but the client. The elements are tested in a browser: open
   layout, written with the theme variables. The build picks up every pair.
 - `src/texts.json`: the texts, by language. `{key}` in a template is a text.
 - `demo/`: one page per use case, on dummy data (`demo/dummy.js` lists the
-  cases it can show).
+  cases it can show). `demo/cases.html` shows the cases side by side: an
+  account with its own booking form, terms to accept, a service for several
+  with prices by the time, full days, and refused and lapsed bookings.
 
 The files in `src/` share one scope and name each other's functions directly;
 the build wraps them together.
@@ -364,10 +395,17 @@ the build wraps them together.
 
 - An account that confirms with a link has to say so (`verification="link"`);
   the API does not tell a link from a code.
-- The list of services shows a name, a length and the service's standard
-  price. A price that varies with the time (price rules) is not shown.
-- Only services booked as appointments can be chosen, not events, gift cards
-  or passes.
+- The list of services shows the service's standard price. A price that
+  varies with the time (price rules) is shown on the times and once a time is
+  chosen.
+- Only services booked as appointments by the time of day can be chosen, not
+  events, gift cards or passes, nor services booked by the day.
+- From your booking form, a hidden field is left out, and so is a field
+  inside an `{% if %}` in the form.
+- An account that confirms bookings with BankID or Vipps has the booking
+  finished on its booking site, not in the widget.
+- A booking is changed or cancelled on its page on your booking site; the
+  widget links to it.
 - The ready-made widget has no panel mode (a form that unfolds in place).
 - A template is markup and layout. One that picks a time differently (a month
   calendar, say) also needs its own code for drawing the days.

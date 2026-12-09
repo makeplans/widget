@@ -20,7 +20,10 @@
   <script>
     var sent = [];
     // What the stand-in API does differently for a service id
-    var cases = {2: 'taken', 3: 'payment', 40: 'lost', 41: 'down'};
+    var cases = {2: 'taken', 3: 'payment', 40: 'lost', 41: 'down', 63: 'mismatch', 64: 'badfield', 65: 'unreadable', 69: 'expiring', 74: 'coded-gone', 75: 'coded'};
+    // The times the stand-in has refused as taken, which it no longer offers
+    var gone = {};
+    var refusedOnce = {};
     var confirmedUnsaid = {};
 
     var flaked = {};
@@ -51,6 +54,10 @@
         var all = [[50, 'Cut', 30, 'appointment', '450.0', '<h2>About</h2><p style="color:red" onclick="window.leaked = true">Wash &amp; cut, with <b>styl</b>ing.</p><ul><li>Bring <a href="https://example.com/a" onmouseover="window.leaked = true">this</a></li><li><a href="javascript:window.leaked = true">not this</a></li></ul><script>window.leaked = true<\/script><img src="x" onerror="window.leaked = true"><iframe src="https://example.com"></iframe><div><img src="https://example.com/a.png" alt="Salon"></div>'], [51, 'Colour', 90, 'appointment', '1299.5'], [52, 'Class', 60, 'attendance'], [53, 'Beard', 15, 'appointment']].map(function(s) {
           return {service: {id: s[0], title: s[1], interval: s[2], booking_type: s[3], price: s[4] || null, description: s[5] || null}};
         });
+        // The accounts named cap… say in the list how many each service takes, and have one booked by the day
+        if (/^cap/.test(account)) return [200, all.slice(0, 2).map(function(s, i) {
+          return {service: Object.assign({booking_minimum: 1, booking_capacity: 3, max_slots: 1, has_day_booking: false, form_fields: null}, s.service)};
+        }).concat({service: {id: 54, title: 'Cabin', interval: 1, booking_type: 'appointment', has_day_booking: true, booking_minimum: 1, booking_capacity: 1}})];
         if (/^flaky/.test(account) && !flaked[account]) { flaked[account] = true; return [500, {}]; }
         if (/^none/.test(account)) return [200, [all[2]]];
         if (/^solo/.test(account)) return [200, [all[0]]];
@@ -58,7 +65,33 @@
         return [200, /\/categories\/7\//.test(url.pathname) ? [all[0], all[3]] : all.slice(0, 3)];
       }
       // Every account but those named nocur… says what its currency is
-      if (/\/client$/.test(url.pathname)) return /^nocur/.test(url.hostname) ? [404, {}] : [200, {client: {name: 'Salon', currency: 'NOK', time_zone: 'Europe/Oslo', locale: 'nb', country_code: 'NO'}}];
+      // and those named terms… require their terms accepted
+      if (/\/client$/.test(url.pathname)) {
+        if (/^nocur/.test(url.hostname)) return [404, {}];
+        var client = {name: 'Salon', currency: 'NOK', time_zone: 'Europe/Oslo', locale: 'nb', country_code: 'NO', require_terms_acceptance: /^terms/.test(url.hostname), verification_method: /^vipps/.test(url.hostname) ? 'vipps' : 'email'};
+        // Those named form… say which fields their booking form has
+        if (/^form/.test(url.hostname)) client.form_fields = [
+          {name: 'name', object: 'person', custom: false, type: 'text', label: 'Navn', required: true},
+          {name: 'phone_number', object: 'person', custom: false, type: 'tel', label: 'Telefon', required: true},
+          {name: 'email', object: 'person', custom: false, type: 'email', label: 'E-post', required: false},
+          {name: 'street', object: 'person', custom: false, type: 'text', label: 'Gateadresse', required: false},
+          {name: 'country_code', object: 'person', custom: false, type: 'select', label: 'Land', required: false},
+          {name: 'company', object: 'booking', custom: true, type: 'text', label: 'Company', required: true},
+          {name: 'level', object: 'person', custom: true, type: 'select', label: 'Level', required: false, options: [['Beginner', 'b'], ['Expert', 'e']]},
+          {name: 'opt_in_marketing', object: 'person', custom: false, type: 'checkbox', label: 'Send me news', required: false},
+          {name: 'source', object: 'booking', custom: true, type: 'hidden', label: null, required: false},
+          {name: 'count', object: 'booking', custom: false, type: 'select', label: 'How many', required: false},
+          {name: 'coupon_code', object: 'booking', custom: false, type: 'text', label: 'Coupon', required: false},
+          {name: 'notes', object: 'booking', custom: false, type: 'textarea', label: 'Notes (optional)', required: false},
+          {name: 'terms_accepted', object: 'booking', custom: false, type: 'checkbox', label: 'Terms', required: false}
+        ];
+        return [200, {client: client}];
+      }
+      // A service with a booking form of its own
+      if (/\/services\/76$/.test(url.pathname)) return [200, {service: {id: 76, title: 'Short', interval: 30, booking_type: 'appointment', booking_minimum: 1, booking_capacity: 1, form_fields: [
+        {name: 'email', object: 'person', custom: false, type: 'email', label: 'E-post', required: true},
+        {name: 'name', object: 'person', custom: false, type: 'text', label: 'Navn', required: true}
+      ]}}];
       // Only the accounts named cat… have categories to choose from
       if (/\/categories$/.test(url.pathname)) {
         var named = url.hostname.split('.')[0];
@@ -84,6 +117,34 @@
           return {timestamp: start.toISOString(), timestamp_end: new Date(+start + 30 * 60000).toISOString(), free: 1, available_resources: [1]};
         })];
       }
+      // A service with nothing free for 30 days and three times on the day after (72), and one with nothing at all (73)
+      var later = /\/services\/(72|73)\/(slots|next_available_date)$/.exec(url.pathname);
+      if (later) {
+        var free = new Date();
+        free.setDate(free.getDate() + 31);
+        var freeDay = free.getFullYear() + '-' + ('0' + (free.getMonth() + 1)).slice(-2) + '-' + ('0' + free.getDate()).slice(-2);
+        if (later[2] === 'next_available_date') return [200, [{available_date: later[1] === '72' ? freeDay : null}]];
+        if (later[1] === '73' || url.searchParams.get('from') > freeDay || url.searchParams.get('to') < freeDay) return [200, []];
+        return [200, [9, 10, 14].map(function(hour) {
+          var start = new Date(free.getFullYear(), free.getMonth(), free.getDate(), hour);
+          return {timestamp: start.toISOString(), timestamp_end: new Date(+start + 30 * 60000).toISOString(), free: 1, available_resources: [1]};
+        })];
+      }
+      // A service that costs 300, and 450 at its last time of the day
+      if (/\/services\/70$/.test(url.pathname)) return [200, {service: {id: 70, title: 'Court', interval: 30, booking_type: 'appointment', booking_minimum: 1, booking_capacity: 3, price: '300.0'}}];
+      // A service with one price
+      if (/\/services\/71$/.test(url.pathname)) return [200, {service: {id: 71, title: 'Court', interval: 30, booking_type: 'appointment', booking_minimum: 1, booking_capacity: 1, price: '300.0'}}];
+      // A service for two to four, with room for four, two and three at its three times
+      if (/\/services\/67$/.test(url.pathname)) return [200, {service: {id: 67, title: 'Table', interval: 30, booking_type: 'appointment', booking_minimum: 2, booking_capacity: 4}}];
+      if (service && service[1] === '67') {
+        var tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        var many = +url.searchParams.get('count') || 2;
+        return [200, [[9, 4], [10, 2], [14, 3]].filter(function(time) { return time[1] >= many && !gone['67' + time[0]]; }).map(function(time) {
+          var start = new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate(), time[0]);
+          return {timestamp: start.toISOString(), timestamp_end: new Date(+start + 30 * 60000).toISOString(), free: time[1], available_resources: [1]};
+        })];
+      }
       // Times around the next two changes of the clock in Oslo
       if (service && service[1] === '62') {
         return [200, [].concat.apply([], shifts.map(function(shift) { return shift.times; })).map(function(start) {
@@ -95,13 +156,27 @@
         day.setDate(day.getDate() + 1);
         return [200, [9, 10, 14].map(function(hour, i) {
           var start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour);
+          if (gone[service[1] + start.toISOString()]) return null;
+          if (service[1] === '70') return {timestamp: start.toISOString(), timestamp_end: new Date(+start + 30 * 60000).toISOString(), free: 3, available_resources: [1], price: i === 2 ? '450.0' : '300.0'};
           return {timestamp: start.toISOString(), timestamp_end: new Date(+start + 30 * 60000).toISOString(), free: 1, available_resources: i === 1 ? [1] : [1, 2]};
-        })];
+        }).filter(Boolean)];
       }
       if (/\/resources\/\d+/.test(url.pathname)) return [200, {resource: {title: 'Room two'}}];
       if (method === 'POST') {
-        if (cases[body.booking.service_id] === 'taken') return [400, {base: ['Not available at selected time.']}];
-        return [200, {booking: Object.assign({id: body.booking.service_id, state: 'awaiting_verification', token: 't', verification_method: 'email', expires_at: new Date(Date.now() + 600000).toISOString()}, body.booking)}];
+        var kind = cases[body.booking.service_id];
+        if (/^terms/.test(url.hostname) && body.booking.terms_accepted !== true) return [400, {terms_accepted: ['must be accepted']}];
+        if (kind === 'taken') { gone[body.booking.service_id + body.booking.booked_from] = true; return [400, {base: ['Not available at selected time.']}]; }
+        // Refused for other reasons than the time, which is still free
+        if (kind === 'mismatch') return [400, {base: ['Your details do not match the ones we have.']}];
+        if (kind === 'unreadable') return [400, {}];
+        // As the API answers once it gives a code with each message
+        if (kind === 'coded-gone') return [400, {base: ['Fully booked.'], details: {base: [{error: 'fully_booked'}]}}];
+        if (kind === 'coded') return [400, {base: ['Too many bookings.'], person: ['is invalid'], person_attributes: {phonenumber: ['can\'t be empty']}, details: {base: [{error: 'active_bookings_limit', count: 2}], person: [{error: 'invalid'}], person_attributes: {phonenumber: [{error: 'empty'}]}}}];
+        if (kind === 'badfield' && !refusedOnce[kind]) {
+          refusedOnce[kind] = true;
+          return [400, {person: ['is invalid'], person_attributes: {email: ['is not a real address'], city: ['can\'t be blank']}, terms_accepted: ['must be accepted']}];
+        }
+        return [200, {booking: Object.assign({id: body.booking.service_id, state: 'awaiting_verification', token: 't', verification_method: 'email', expires_at: new Date(Date.now() + (kind === 'expiring' ? 300 : 600000)).toISOString()}, body.booking)}];
       }
       if (method === 'PUT') {
         var id = +/\/bookings\/(\d+)/.exec(url.pathname)[1];
@@ -112,7 +187,7 @@
         return [200, {booking: cases[id] === 'payment' ? {id: id, state: 'awaiting_payment', payment_url: 'https://pay.example/1'} : {id: id, state: 'confirmed'}}];
       }
       var read = method === 'GET' && /\/bookings\/(\d+)$/.exec(url.pathname);
-      if (read && url.searchParams.get('token') === 't') return [200, {booking: {id: +read[1], state: confirmedUnsaid[read[1]] ? 'confirmed' : 'awaiting_verification'}}];
+      if (read && url.searchParams.get('token') === 't') return [200, {booking: {id: +read[1], state: confirmedUnsaid[read[1]] ? 'confirmed' : (cases[read[1]] === 'expiring' ? 'verification_expired' : 'awaiting_verification')}}];
       return [404, {}];
     }
 
@@ -223,6 +298,8 @@
         assert(showing(root, '[data-calendar]') && !showing(root, '[data-code]'), 'shows the booking as confirmed');
         assert(confirmed && confirmed.serviceId === 1, 'fires the confirmed event');
         assert(root.querySelector('[data-calendar]').href === 'https://example.makeplans.com/bookings/1/calendar.ics?token=t', 'links to the calendar file');
+        var manage = root.querySelector('[data-manage]');
+        assert(showing(root, '[data-manage]') && manage.href === 'https://example.makeplans.com/bookings/1?token=t' && manage.target === '_blank' && manage.textContent === 'Change or cancel', 'and to the booking\'s page, to change or cancel it: ' + manage.href);
         root.querySelector('[data-again]').click();
         assert(step(root) === 'time' && root.querySelectorAll('[data-slot]').length === 2, 'offers another booking without the time just booked');
       },
@@ -255,6 +332,246 @@
         await book(root);
         assert(step(root) === 'time', 'is back on the times');
         assert(showing(root, '[data-status]') && root.querySelectorAll('[data-slot]').length === 2, 'says so and drops the time');
+      },
+
+      'a booking refused for another reason than the time keeps the visitor on the form': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="63"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var status = function() { return root.querySelector('[data-status]'); };
+        await book(root);
+        assert(sent.some(function(call) { return call.method === 'GET' && /services\/63\/slots/.test(call.url) && sent.indexOf(call) > sent.indexOf(sent.filter(function(c) { return c.method === 'POST'; }).pop()); }), 'asks whether the time is still free');
+        assert(step(root) === 'details' && widget.store.slot && widget.store.slots.length === 3, 'stays on the details, with the time still chosen and offered');
+        assert(showing(root, '[data-status]') && status().textContent === 'Your details do not match the ones we have.', 'and says what the API said: ' + status().textContent);
+        assert(root.querySelector('[name="name"]').value === 'Kari Nordmann' && !root.querySelector('[data-submit]').disabled, 'with what was typed, to send again');
+
+        widget = await mount('<makeplans-booking account="example" service-id="64"></makeplans-booking>');
+        root = widget.shadowRoot;
+        await book(root);
+        var email = root.querySelector('[name="email"]');
+        var under = email.closest('label').querySelector('[data-error]');
+        assert(step(root) === 'details' && !under.hidden && under.textContent === 'Is not a real address' && email.getAttribute('aria-invalid') === 'true', 'a message about a field is under the field: ' + under.textContent);
+        assert(widget.shadowRoot.activeElement === email, 'which has the focus');
+        assert(status().textContent === 'City can\'t be blank Terms accepted must be accepted', 'and the others are above the form: ' + status().textContent);
+        type(root, 'email', 'kari@example.com');
+        root.querySelector('[data-submit]').click();
+        await wait();
+        assert(step(root) === 'done' && lastBooking().person_attributes.email === 'kari@example.com', 'sent again, it goes through');
+
+        widget = await mount('<makeplans-booking account="example" service-id="65"></makeplans-booking>');
+        root = widget.shadowRoot;
+        await book(root);
+        assert(step(root) === 'details' && status().textContent === status().getAttribute('data-failed'), 'refused without a reason, it says the booking was not sent');
+      },
+
+      'an account that requires its terms has them accepted by the visitor': async function() {
+        var plain = await mount('<makeplans-booking account="example" service-id="66"></makeplans-booking>');
+        await wait();
+        var box = plain.shadowRoot.querySelector('[name="terms_accepted"]');
+        assert(plain.shadowRoot.querySelector('[data-terms]').hidden && box.disabled, 'no box for an account that does not');
+        await book(plain.shadowRoot);
+        assert(step(plain.shadowRoot) === 'done' && !('terms_accepted' in lastBooking()), 'and nothing about terms is sent');
+
+        var widget = await mount('<makeplans-booking account="terms-a" service-id="66"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        await wait();
+        box = root.querySelector('[name="terms_accepted"]');
+        var posts = function() { return sent.filter(function(call) { return call.method === 'POST' && /terms-a/.test(call.url); }); };
+        assert(!root.querySelector('[data-terms]').hidden && !box.disabled && !box.checked && box.required, 'a box to tick, not ticked');
+        assert(root.querySelector('[data-terms-link]').href === 'https://terms-a.makeplans.com/terms', 'with a link to the account\'s terms: ' + root.querySelector('[data-terms-link]').href);
+        await book(root);
+        var under = box.closest('label').querySelector('[data-error]');
+        assert(step(root) === 'details' && !posts().length && !under.hidden && under.textContent === 'Please accept the terms to book.', 'not ticked, nothing is sent and it says why: ' + under.textContent);
+        box.click();
+        assert(box.checked && under.hidden, 'ticked by the visitor');
+        root.querySelector('[data-submit]').click();
+        await wait();
+        assert(step(root) === 'done' && posts().length === 1 && posts()[0].body.booking.terms_accepted === true && !('terms_accepted' in (posts()[0].body.booking.custom_data || {})), 'it is sent as accepted');
+        await code(root, '123456');
+        root.querySelector('[data-again]').click();
+        root.querySelector('[data-slot]').click();
+        root.querySelector('[data-continue]').click();
+        assert(step(root) === 'details' && !root.querySelector('[name="terms_accepted"]').checked, 'and the next booking starts with the box empty');
+      },
+
+      'a service for several lets the visitor say how many': async function() {
+        var one = await mount('<makeplans-booking account="example" service-id="68"></makeplans-booking>');
+        await wait();
+        assert(one.shadowRoot.querySelector('[data-count]').hidden, 'nothing to say for a service for one');
+        await book(one.shadowRoot);
+        assert(!('count' in lastBooking()), 'which is booked without a count');
+
+        var widget = await mount('<makeplans-booking account="example" service-id="67"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        await wait();
+        var select = root.querySelector('[data-count-select]');
+        var say = function(n) { select.value = n; select.dispatchEvent(new Event('change', {bubbles: true, composed: true})); return wait(); };
+        var asked = function() { return new URL(sent.filter(function(call) { return /services\/67\/slots/.test(call.url); }).pop().url).searchParams.get('count'); };
+        assert(!root.querySelector('[data-count]').hidden && Array.from(select.options).map(function(o) { return o.value; }).join() === '2,3,4' && select.value === '2', 'from the fewest to the most the service takes, starting with the fewest');
+        assert(root.querySelector('[data-count-label]').textContent === 'How many? 2' && asked() === null && widget.store.slots.length === 3, 'with the times for that many');
+        root.querySelectorAll('[data-slot]')[2].click();
+        await say(3);
+        assert(asked() === '3' && widget.store.slots.length === 2 && root.querySelectorAll('[data-slot]').length === 2, 'another number fetches the times with room for it: ' + asked() + ', ' + widget.store.slots.length);
+        assert(widget.store.slot && widget.store.slot.start.getHours() === 14 && root.querySelector('[data-slot][aria-checked="true"]'), 'and keeps the time chosen when it still has room');
+        await say(4);
+        assert(widget.store.slots.length === 1 && !widget.store.slot && root.querySelector('[data-continue]').disabled, 'or drops it when it has not');
+        await book(root);
+        assert(lastBooking().count === 4 && step(root) === 'done', 'and the booking is for that many');
+        assert(/How many\? 4/.test(root.querySelector('.mb-when').textContent), 'as the done step says: ' + root.querySelector('.mb-when').textContent);
+      },
+
+      'a booking that is not confirmed in time is said to have lapsed': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="69"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var shown = function(name) { return Array.from(root.querySelectorAll('[data-step="done"] [data-' + name + ']')).some(function(el) { return !el.hidden; }); };
+        await book(root);
+        assert(step(root) === 'done' && shown('pending') && !shown('lapsed'), 'first it waits for the code');
+        await wait(1200);
+        assert(sent.some(function(call) { return call.method === 'GET' && /bookings\/69\?/.test(call.url); }), 'when the time is up it asks how the booking stands');
+        assert(widget.store.booking.state === 'verification_expired' && shown('lapsed') && !shown('pending') && root.querySelector('h3 [data-confirmed]').hidden && root.querySelector('[data-calendar]').hidden && root.querySelector('[data-manage]').hidden, 'and says it was not completed, not that it is confirmed');
+        assert(root.querySelector('h3 [data-lapsed]').textContent === 'This booking was not completed.' && !showing(root, '[data-code]'), 'with no code to type');
+        var before = sent.filter(function(call) { return /services\/69\/slots/.test(call.url); }).length;
+        root.querySelector('[data-again]').click();
+        await wait();
+        assert(step(root) === 'time' && root.querySelectorAll('[data-slot]').length === 3, 'Book another time goes back to the times, the one it held among them');
+        assert(sent.filter(function(call) { return /services\/69\/slots/.test(call.url); }).length === before + 1, 'which are fetched afresh');
+      },
+
+      'a time shows what it costs': async function() {
+        var clean = function(el) { return el.textContent.replace(/\s/g, ' '); };
+        var flat = await mount('<makeplans-booking account="example" service-id="71"></makeplans-booking>');
+        await wait();
+        var root = flat.shadowRoot;
+        assert(Array.from(root.querySelectorAll('[data-slot-price]')).every(function(el) { return el.textContent === ''; }), 'no price on the times of a service with one price');
+        root.querySelector('[data-slot]').click();
+        root.querySelector('[data-continue]').click();
+        assert(clean(root.querySelector('form [data-total]')) === 'NOK 300', 'the service\'s price is with the time chosen: ' + clean(root.querySelector('form [data-total]')));
+
+        var widget = await mount('<makeplans-booking account="example" service-id="70"></makeplans-booking>');
+        await wait();
+        root = widget.shadowRoot;
+        var on = Array.from(root.querySelectorAll('[data-slot]')).map(function(el) { return clean(el.querySelector('[data-time]')) + ' ' + clean(el.querySelector('[data-slot-price]')); });
+        assert(on.join('|') === '9:00 AM NOK 300|10:00 AM NOK 300|2:00 PM NOK 450', 'each time has its price where they differ: ' + on.join('|'));
+        var select = root.querySelector('[data-count-select]');
+        select.value = 2;
+        select.dispatchEvent(new Event('change', {bubbles: true, composed: true}));
+        await wait();
+        root.querySelectorAll('[data-slot]')[2].click();
+        root.querySelector('[data-continue]').click();
+        assert(clean(root.querySelector('form [data-total]')) === 'NOK 900', 'chosen, it is the time\'s own price for as many as it is for: ' + clean(root.querySelector('form [data-total]')));
+      },
+
+      'with nothing free in the coming days it says when the next free time is': async function() {
+        var none = await mount('<makeplans-booking account="example" service-id="73"></makeplans-booking>');
+        await wait();
+        var text = none.shadowRoot.querySelector('[data-empty-text]');
+        assert(showing(none.shadowRoot, '[data-empty]') && text.textContent === text.getAttribute('data-text-full') && none.shadowRoot.querySelector('[data-next]').hidden, 'nothing free at all is said as before');
+
+        var widget = await mount('<makeplans-booking account="example" service-id="72"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        await wait();
+        var free = new Date();
+        free.setDate(free.getDate() + 31);
+        var named = new Intl.DateTimeFormat('en', {weekday: 'long', day: 'numeric', month: 'long'}).format(free);
+        var asked = new URL(sent.filter(function(call) { return /services\/72\/next_available_date/.test(call.url); }).pop().url).searchParams;
+        var after = new Date();
+        after.setDate(after.getDate() + 15);
+        assert(asked.get('from') === Makeplans.day(after), 'asks from the day after the days offered: ' + asked);
+        assert(showing(root, '[data-empty]') && root.querySelector('[data-empty-text]').textContent === 'The next free time is on ' + named + '.', 'names the day: ' + root.querySelector('[data-empty-text]').textContent);
+        assert(!root.querySelector('[data-next]').hidden && root.querySelector('[data-retry]').hidden, 'with a button to its times');
+        root.querySelector('[data-next]').click();
+        await wait();
+        assert(!showing(root, '[data-empty]') && root.querySelectorAll('[data-slot]').length === 3 && widget.store.slots[0].day === Makeplans.day(free), 'which shows them');
+        await book(root);
+        assert(step(root) === 'done' && new Date(lastBooking().booked_from).getDate() === free.getDate(), 'and they can be booked');
+      },
+
+      'a refusal with codes is read by its codes, without asking for the times again': async function() {
+        var asks = function(id) { return sent.filter(function(call) { return new RegExp('services/' + id + '/slots').test(call.url); }).length; };
+        var widget = await mount('<makeplans-booking account="example" service-id="74"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var before = asks(74);
+        await book(root);
+        assert(step(root) === 'time' && root.querySelectorAll('[data-slot]').length === 2 && root.querySelector('[data-status]').textContent === root.querySelector('[data-status]').getAttribute('data-taken'), 'fully_booked is a time that was taken');
+        assert(asks(74) === before, 'known from the code');
+
+        widget = await mount('<makeplans-booking account="example" service-id="75"></makeplans-booking>');
+        root = widget.shadowRoot;
+        before = asks(75);
+        await book(root);
+        var phone = root.querySelector('[name="phonenumber"]').closest('label').querySelector('[data-error]');
+        assert(step(root) === 'details' && asks(75) === before && widget.store.slots.length === 3, 'another code keeps the visitor on the form, and the time');
+        assert(root.querySelector('[data-status]').textContent === 'Too many bookings.' && phone.textContent === 'Can\'t be empty', 'with the messages, and nothing of the codes: ' + root.querySelector('[data-status]').textContent + ' / ' + phone.textContent);
+      },
+
+      'the form has the fields of the account\'s booking form': async function() {
+        var widget = await mount('<makeplans-booking account="form-a" service-id="77"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        await wait();
+        var names = function(r) { return Array.from(r.querySelectorAll('form [data-field] [name]')).map(function(f) { return f.name + (f.required ? '*' : ''); }).join(' '); };
+        assert(names(root) === 'name* phonenumber* email street country_code company* level opt_in_marketing coupon_code notes', 'in its order, with what it requires: ' + names(root));
+        var said = function(name) { return root.querySelector('[data-field="' + name + '"] span').textContent; };
+        assert(said('name') === 'Full name' && said('phone_number') === 'Phone' && said('notes') === 'Message (optional)', 'the usual fields in the page\'s language: ' + said('notes'));
+        assert(said('company') === 'Company' && said('street') === 'Gateadresse (optional)', 'the others as the account labels them: ' + said('street'));
+        var country = root.querySelector('[name="country_code"]');
+        assert(country.options.length > 200 && country.value === 'NO' && country.selectedOptions[0].text === 'Norway', 'a country is chosen by name, starting with the account\'s: ' + country.value);
+        assert(Array.from(root.querySelector('[name="level"]').options).map(function(o) { return o.value + '=' + o.text; }).join() === '=,b=Beginner,e=Expert', 'a select has the account\'s choices');
+        root.querySelector('[data-slot]').click();
+        root.querySelector('[data-continue]').click();
+        type(root, 'name', 'Kari Nordmann');
+        root.querySelector('[data-submit]').click();
+        await wait();
+        assert(step(root) === 'details' && !root.querySelector('[name="phonenumber"]').closest('label').querySelector('[data-error]').hidden, 'what the account requires is required');
+        type(root, 'phonenumber', '99999999');
+        type(root, 'street', 'Storgata 1');
+        type(root, 'company', 'Acme');
+        type(root, 'coupon_code', 'WINTER');
+        var level = root.querySelector('[name="level"]');
+        level.value = 'e';
+        level.dispatchEvent(new Event('input', {bubbles: true, composed: true}));
+        root.querySelector('[name="opt_in_marketing"]').click();
+        root.querySelector('[data-submit]').click();
+        await wait();
+        var b = lastBooking();
+        assert(step(root) === 'done', 'and the booking is sent');
+        // The email may be there from an earlier test: what is typed is shared by the widgets of a page
+        delete b.person_attributes.email;
+        assert(JSON.stringify(b.person_attributes) === JSON.stringify({locale: b.person_attributes.locale, name: 'Kari Nordmann', phone_number: '99999999', street: 'Storgata 1', country_code: 'NO', custom_data: {level: 'e'}, opt_in_marketing: true}), 'the customer\'s fields on the customer: ' + JSON.stringify(b.person_attributes));
+        assert(JSON.stringify(b.custom_data) === '{"company":"Acme"}' && b.coupon_code === 'WINTER' && !('notes' in b), 'the booking\'s on the booking: ' + JSON.stringify(b));
+
+        var own = await mount('<makeplans-booking account="form-a" service-id="76"></makeplans-booking>');
+        await wait();
+        assert(names(own.shadowRoot) === 'email* name*', 'a service with a form of its own has that one: ' + names(own.shadowRoot));
+        var chosen = await mount('<makeplans-booking account="form-a" service-id="77" fields="name email"></makeplans-booking>');
+        await wait();
+        assert(names(chosen.shadowRoot) === 'name* email*', 'and the fields attribute says for itself: ' + names(chosen.shadowRoot));
+      },
+
+      'the list of services says how many each takes, and leaves out those booked by the day': async function() {
+        var widget = await mount('<makeplans-booking account="cap-a"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        assert(Array.from(root.querySelectorAll('[data-services] [data-title]')).map(function(el) { return el.textContent; }).join() === 'Cut,Colour', 'only the services booked by the time of day');
+        root.querySelector('[data-service]').click();
+        await wait();
+        assert(!root.querySelector('[data-count]').hidden && root.querySelector('[data-count-select]').options.length === 3, 'the one chosen can be booked for as many as the list said');
+        assert(!sent.some(function(call) { return /cap-a.*\/services\/50$/.test(call.url); }), 'without asking for the service');
+      },
+
+      'an account that confirms with Vipps or BankID has the booking finished on its booking site': async function() {
+        var widget = await mount('<makeplans-booking account="vipps-a" service-id="78"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        await wait();
+        var opened = [];
+        var open = window.open;
+        window.open = function(address, target) { opened.push([address, target]); };
+        try {
+          root.querySelector('[data-slot]').click();
+          root.querySelector('[data-continue]').click();
+        } finally {
+          window.open = open;
+        }
+        var to = opened[0] && new URL(opened[0][0]);
+        assert(step(root) === 'time' && to && to.origin + to.pathname === 'https://vipps-a.makeplans.com/bookings/new' && opened[0][1] === '_blank', 'Continue opens the booking site in a new tab: ' + (opened[0] && opened[0][0]));
+        assert(to.searchParams.get('booking[service_id]') === '78' && to.searchParams.get('booking[booked_from]') === widget.store.slot.raw.timestamp, 'with the service and the time chosen');
       },
 
       'a booking that needs payment links to the payment page': async function() {

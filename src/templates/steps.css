@@ -75,6 +75,10 @@ a {
   font-weight: 400;
   color: var(--mb-muted);
 }
+.mb-when [data-total]:not(:empty)::before,
+.mb-when [data-count-text]:not(:empty)::before {
+  content: ' · ';
+}
 .mb-when [data-service-title]:not(:empty)::after,
 .mb-when [data-resource]:not(:empty)::after {
   content: ' ·';
@@ -473,6 +477,21 @@ a {
   cursor: pointer;
   transition: background .15s, color .15s, border-color .15s;
 }
+/* What a time costs, where the times of the day don't all cost the same */
+.bk-slot small {
+  display: block;
+  margin-top: .1rem;
+  font-size: .72rem;
+  font-weight: 400;
+  color: var(--mb-muted);
+}
+.bk-slot small:empty {
+  display: none;
+}
+.bk-slot[aria-checked="true"] small {
+  color: inherit;
+  opacity: .85;
+}
 .bk-slot:hover {
   border-color: var(--mb-accent);
 }
@@ -622,6 +641,7 @@ a {
   color: var(--mb-muted);
 }
 .bk-field input,
+.bk-field select,
 .bk-field textarea {
   box-sizing: border-box;
   display: block;
@@ -636,6 +656,7 @@ a {
   border-radius: var(--mb-radius-s);
 }
 .bk-field input:focus,
+.bk-field select:focus,
 .bk-field textarea:focus {
   outline: 2px solid var(--mb-accent);
   outline-offset: 1px;
@@ -646,6 +667,26 @@ a {
 .bk-field textarea {
   min-height: 3.6rem;
   resize: vertical;
+}
+/* The account's terms, for the visitor to accept */
+.bk-check {
+  margin-top: .9rem;
+  font-size: .88rem;
+  font-weight: 400;
+}
+.bk-check input {
+  display: inline-block;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  margin-inline-end: .45rem;
+  padding: 0;
+  vertical-align: -.18em;
+  accent-color: var(--mb-accent);
+}
+.bk-check a {
+  margin-inline-start: .3rem;
+  color: var(--mb-accent);
 }
 .bk-field small {
   display: block;
@@ -698,6 +739,21 @@ a {
   background: var(--mb-ok-bg);
   border-radius: 50%;
   animation: mb-pop .45s cubic-bezier(.2, 1.4, .4, 1);
+}
+/* Not a success: a booking that lapsed */
+.mb-check:has([data-lapsed]:not([hidden])) {
+  color: var(--mb-muted);
+  background: var(--mb-soft);
+}
+/* What can be done with a booking that is made */
+.mb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+}
+.mb-actions:not(:has(a:not([hidden]))) {
+  display: none;
 }
 
 .mb-link {

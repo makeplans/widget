@@ -64,6 +64,39 @@
 // GET /categories?parent_id=…. A service that is in no category is not
 // offered when the categories are.
 //
+// The form asks for what the account's booking form asks for: form_fields
+// in GET /client (or on the service, when it has a form of its own) lists
+// the fields, each with its label, type, whether it is required and where
+// its value goes in the booking. Not with the fields attribute, nor in a
+// page's own markup, which say for themselves. An account that confirms
+// bookings with BankID or Vipps (verification_method) has the time chosen
+// here and the booking finished on its booking site, in a new tab.
+//
+// A service that takes more than one (booking_capacity, from the list of
+// services or GET /services/:id) lets the visitor say how many, from booking_minimum up:
+// <select data-count-select> in an element marked data-count. The times are
+// then those with room for that many, and the booking is sent with count.
+//
+// When no time is free in the days offered, the API is asked for the next
+// day one is (next_available_date, up to 90 days on): the empty state then
+// names that day (data-text-next on data-empty-text, with {date}) and a
+// button marked data-next shows the times from it.
+//
+// What a time costs is shown once it is chosen (data-total: the time's own
+// price where the API gives one, else the service's, for as many as it is
+// for), and on the times themselves (data-slot-price) on a day where they
+// don't all cost the same.
+//
+// An account that requires its terms accepted gets a box to tick above the
+// button, with a link to the terms on its booking site (/terms): the account
+// says so in GET /client (require_terms_acceptance). The visitor ticks it;
+// it is sent as terms_accepted. Own markup: a checkbox named terms_accepted,
+// in a <label> with a <small data-error>, shown only for such an account.
+//
+// A booking the customer did not confirm in time, or that was declined or
+// cancelled, is said to be so (the parts marked data-lapsed), with the way
+// back to the times.
+//
 // After the customer has confirmed, a booking can still need payment
 // (the done step then links to Makeplans' payment page) or the account's
 // approval, depending on the account and service.
@@ -233,7 +266,13 @@ function bookingServices(cfg) {
   if (!bookingServiceLists[key]) {
     var client = bookingClient(cfg);
     bookingServiceLists[key] = (cfg.category ? client.categoryServices(cfg.category) : client.services()).then(function(services) {
-      return services.filter(function(service) { return !service.booking_type || service.booking_type === 'appointment'; });
+      // A list that says how many each service takes saves asking for the service
+      services.forEach(function(service) {
+        var one = cfg.api + ' ' + service.id;
+        if ('booking_capacity' in service && !bookingServiceInfos[one]) bookingServiceInfos[one] = Promise.resolve(service);
+      });
+      // Booked by the time of day: not events, and not services booked by the day
+      return services.filter(function(service) { return (!service.booking_type || service.booking_type === 'appointment') && !service.has_day_booking; });
     });
     bookingServiceLists[key].catch(function() { delete bookingServiceLists[key]; });
   }
@@ -314,6 +353,21 @@ function bookingRich(service) {
   return made.cloneNode(true);
 }
 
+// A service as GET /services/:id gives it, for how many it is booked for
+// (booking_minimum to booking_capacity). Resolves with null when it can't be
+// fetched: it is then booked for one, as a service for one is.
+var bookingServiceInfos = {};
+function bookingServiceInfo(cfg) {
+  var key = cfg.api + ' ' + cfg.service;
+  if (!bookingServiceInfos[key]) {
+    bookingServiceInfos[key] = bookingClient(cfg).service(cfg.service).catch(function() {
+      delete bookingServiceInfos[key];
+      return null;
+    });
+  }
+  return bookingServiceInfos[key];
+}
+
 // The account's top-level categories, or those inside the category
 // `parent`, for a widget that starts with categories. Only what the answer
 // has on that level counts, should a server ignore parent_id and answer
@@ -328,6 +382,15 @@ function bookingCategories(cfg, parent) {
     bookingCategoryLists[key].catch(function() { delete bookingCategoryLists[key]; });
   }
   return bookingCategoryLists[key];
+}
+
+// Where a booking stands, for the done step: pending (the customer has yet
+// to confirm it), payment, approval, confirmed, or lapsed: it expired before
+// it was confirmed, or was declined or cancelled, and holds no time.
+function bookingStanding(booking) {
+  if (!booking || !booking.state) return 'pending';
+  if (booking.state === 'awaiting_verification') return booking.expires_at && new Date(booking.expires_at) <= new Date() ? 'lapsed' : 'pending';
+  return {awaiting_payment: 'payment', awaiting_confirmation: 'approval', confirmed: 'confirmed'}[booking.state] || 'lapsed';
 }
 
 // One store for each service and resource. A widget whose visitor has yet to
@@ -350,7 +413,9 @@ function bookingStoreFor(cfg) {
     // zone shown: {start, end, day: 'YYYY-MM-DD', hour, raw: API slot}
     load: function(cfg) {
       var store = this;
-      var times = cfg.api + ' ' + cfg.service;
+      // The times there are depend on how many they are for. Before the
+      // visitor has said, the API gives those for the fewest the service takes.
+      var times = this.key();
       if (!this.request) {
         if (!bookingTimes[times]) {
           // The API reads from and to as days in the account's zone, and the
@@ -358,26 +423,52 @@ function bookingStoreFor(cfg) {
           // two from the day it is here, so two days more are asked for at
           // each end: a from before the account's today counts as its today,
           // and zoned() leaves out what is after the last day offered.
-          var from = new Date();
-          var to = new Date();
+          // From today, or from the day the visitor went on to when today's days were full
+          var from = this.from ? new Date(this.from + 'T12:00:00') : new Date();
+          var to = new Date(from);
           from.setDate(from.getDate() - 2);
           to.setDate(to.getDate() + cfg.daysAhead + 2);
-          bookingTimes[times] = bookingClient(cfg).slots(cfg.service, {from: from, to: to});
+          var range = {from: from, to: to};
+          if (this.count) range.count = this.count;
+          bookingTimes[times] = bookingClient(cfg).slots(cfg.service, range);
         }
         this.request = bookingTimes[times].then(function(items) {
           store.hours = cfg.hours;
           store.days = cfg.daysAhead;
+          var chosen = store.slot && store.slot.raw.timestamp;
           store.all = items.map(function(raw) {
             return {start: raw.start, end: raw.end, raw: raw};
           }).filter(function(slot) {
-            return slot.raw.free > 0 && (!cfg.resource || (slot.raw.available_resources || []).indexOf(cfg.resource) >= 0);
+            return slot.raw.free >= (store.count || 1) && (!cfg.resource || (slot.raw.available_resources || []).indexOf(cfg.resource) >= 0);
           }).sort(function(a, b) { return a.start - b.start; });
+          // Fetched again for another number: the time chosen stays chosen if it is still there
+          if (chosen) store.slot = store.all.filter(function(slot) { return slot.raw.timestamp === chosen; })[0] || null;
           store.zoned();
+          // Nothing free in these days: the API is asked for the next day
+          // there is something, from the day after them
+          if (!store.slots.length && store.next === undefined) {
+            store.next = null;
+            var after = {from: bookingDayAfter(store.from || Makeplans.day(new Date()), cfg.daysAhead + 1)};
+            if (store.count) after.count = store.count;
+            if (cfg.resource) after.selected_resources = [cfg.resource];
+            bookingClient(cfg).nextAvailableDate(cfg.service, after).then(function(date) {
+              if (store.request && /^\d{4}-\d\d-\d\d/.test(date || '') && !store.slots.length) store.set({next: String(date).slice(0, 10)});
+            }, function() {});
+          }
           return store.slots;
         });
         this.request.catch(function() {
           store.request = null;
           delete bookingTimes[times];
+        });
+        // How many the service is booked for, where it is for more than one
+        bookingServiceInfo(cfg).then(function(info) {
+          if (!info || store.max) return;
+          // What it costs, where the times don't say
+          store.min = Math.max(1, parseInt(info.booking_minimum, 10) || 1);
+          store.max = Math.max(store.min, parseInt(info.booking_capacity, 10) || 1);
+          store.price = info.price;
+          store.set({});
         });
         // The resource's name, for [data-resource]
         if (cfg.resource) bookingClient(cfg).resource(cfg.resource).then(function(resource) {
@@ -385,6 +476,33 @@ function bookingStoreFor(cfg) {
         }, function() {});
       }
       return this.request;
+    },
+
+    // What the times fetched are the times of
+    key: function() {
+      return [this.cfg.api, this.cfg.service, this.count || '', this.from || ''].join(' ');
+    },
+
+    // On to the next day with something free, and the days after it
+    jump: function() {
+      if (!this.next) return;
+      this.from = this.next;
+      this.reload();
+    },
+
+    // How many the booking is for: what the visitor chose, else the fewest
+    // the service takes
+    people: function() {
+      return this.count || this.min || 1;
+    },
+
+    // The visitor says how many: the times are fetched again, for that many
+    recount: function(count) {
+      var store = this;
+      count = Math.min(Math.max(parseInt(count, 10) || 1, this.min || 1), this.max || 1);
+      if (count === this.people()) return;
+      this.count = count;
+      this.reload();
     },
 
     // Works out `slots` from `all` for the zone shown: the day and hour of
@@ -395,7 +513,7 @@ function bookingStoreFor(cfg) {
       var hours = this.hours || [];
       if (!this.all) return;
       // Today and days-ahead days after it, as the days are in the zone shown
-      var last = bookingDayAfter(bookingParts(new Date()).day, this.days);
+      var last = bookingDayAfter(this.from || bookingParts(new Date()).day, this.days);
       this.slots = this.all.filter(function(slot) {
         Object.assign(slot, bookingParts(slot.start));
         return slot.day <= last && (hours.length < 2 || (slot.hour >= hours[0] && slot.hour < hours[1]));
@@ -410,8 +528,17 @@ function bookingStoreFor(cfg) {
       var store = this;
       var booking = this.booking;
       clearTimeout(this.timer);
+      clearTimeout(this.expiry);
+      if (!booking || bookingStanding(booking) !== 'pending' || booking.state !== 'awaiting_verification') return;
+      // When the time to confirm it runs out, the booking is asked for once
+      // more (it may have been confirmed elsewhere), and is then drawn as it stands
+      if (booking.expires_at) this.expiry = setTimeout(function() {
+        clearTimeout(store.timer);
+        bookingClient(cfg).booking(booking.id, booking.token).then(function(fresh) {
+          if (store.booking === booking) store.set({booking: Object.assign({}, booking, fresh)});
+        }, function() { store.set({}); });
+      }, Math.min(new Date(booking.expires_at) - new Date() + 500, 2147483647));
       if (cfg.verification !== 'link') return;
-      if (!booking || booking.state !== 'awaiting_verification' || new Date(booking.expires_at) < new Date()) return;
       this.timer = setTimeout(function() {
         if (document.hidden) return store.watch(cfg);
         bookingClient(cfg).booking(booking.id, booking.token).then(function(fresh) {
@@ -423,9 +550,26 @@ function bookingStoreFor(cfg) {
     // Back to choosing a time, once a booking is through: for the next one.
     // Not while it waits for the code or for payment, which would be lost.
     restart: function() {
-      if (!this.booking || ['confirmed', 'awaiting_confirmation'].indexOf(this.booking.state) < 0) return;
+      var standing = bookingStanding(this.booking);
+      if (!this.booking || ['confirmed', 'approval', 'lapsed'].indexOf(standing) < 0) return;
       this.confirmed = false;
       this.set({booked: false, booking: null, slot: null});
+      // The time a lapsed booking held is free again: the times are fetched afresh
+      if (standing === 'lapsed') this.reload();
+    },
+
+    // Fetches the times again, for every widget that shows them
+    reload: function() {
+      var store = this;
+      delete bookingTimes[this.key()];
+      this.request = null;
+      this.next = undefined;
+      this.views.slice().forEach(function(view) {
+        if (typeof view.load !== 'function') return store.load(store.cfg).then(view.render, function() {});
+        view.state = 'idle';
+        view.tallest = 0;
+        view.load();
+      });
     },
 
     set: function(patch) {
@@ -513,6 +657,74 @@ function bookingLogo(el, root) {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pick);
 }
 
+// The fields of the account's (or the service's) own booking form, as
+// form_fields in GET /client and on a service lists them, made into the
+// fields of the ready-made form. Name, email, phone and message are labelled
+// in the page's language; the others have the label the account gave them.
+var bookingOwnLabels = {name: 'name', email: 'email', phone_number: 'phone', notes: 'notes'};
+var bookingAutofill = {name: 'name', email: 'email', phone_number: 'tel', street: 'street-address', postal_code: 'postal-code', city: 'address-level2', state: 'address-level1', country_code: 'country', date_of_birth: 'bday'};
+var bookingCountries = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW';
+function bookingField(entry, texts) {
+  var name = entry && entry.name;
+  var own = !entry.custom;
+  // The terms and the number of people have their own places; a hidden field has nothing to ask
+  if (!name || entry.type === 'hidden' || (own && (name === 'terms_accepted' || name === 'count'))) return null;
+  var label = document.createElement('label');
+  var span = document.createElement('span');
+  var error = document.createElement('small');
+  var text = (own && texts[bookingOwnLabels[name]]) || entry.label || name;
+  var field;
+  var option = function(value, said) { return new Option(said === undefined ? value : said, value); };
+  if (own && name === 'country_code') {
+    var names = null;
+    try { names = new Intl.DisplayNames(bookingLocale, {type: 'region'}); } catch (e) {}
+    field = document.createElement('select');
+    field.append.apply(field, [option('', '')].concat(bookingCountries.split(' ').map(function(code) {
+      return option(code, (names && names.of(code)) || code);
+    }).sort(function(a, b) { return a.text.localeCompare(b.text, bookingLocale); })));
+  } else if (entry.type === 'select' && Array.isArray(entry.options)) {
+    field = document.createElement('select');
+    field.append.apply(field, [option('', '')].concat(entry.options.map(function(o) {
+      return Array.isArray(o) ? option(o[1], o[0]) : option(o);
+    })));
+  } else if (entry.type === 'textarea') {
+    field = document.createElement('textarea');
+    field.rows = 2;
+  } else {
+    field = document.createElement('input');
+    field.type = own && name === 'date_of_birth' ? 'date' : (['checkbox', 'email', 'tel', 'url', 'number'].indexOf(entry.type) >= 0 ? entry.type : 'text');
+    if (field.type === 'checkbox') field.value = '1';
+    if (field.type === 'email') {
+      field.pattern = '[^@\\s]+@[^@\\s]+\\.[^@\\s]+';
+      field.inputMode = 'email';
+      error.setAttribute('data-invalid', texts.email_invalid);
+    }
+  }
+  // The phone number keeps the name it has in a form without form_fields
+  field.name = own && name === 'phone_number' ? 'phonenumber' : name;
+  field.required = !!entry.required;
+  if (own && bookingAutofill[name]) field.autocomplete = bookingAutofill[name];
+  error.hidden = true;
+  error.setAttribute('data-error', '');
+  error.setAttribute('data-required', texts.required);
+  span.textContent = text;
+  label.className = 'bk-field';
+  label.setAttribute('data-field', name);
+  if (field.type === 'checkbox') {
+    label.className += ' bk-check';
+    label.append(field, span, error);
+  } else {
+    field.setAttribute('part', 'field');
+    if (!entry.required && text.indexOf('(') < 0) {
+      var em = document.createElement('em');
+      em.textContent = '(' + texts.optional + ')';
+      span.append(' ', em);
+    }
+    label.append(span, field, error);
+  }
+  return label;
+}
+
 // The styles of a shadow root as a stylesheet made in code: read once for all
 // the widgets on a page, and let through by a Content Security Policy that
 // stops <style> elements. Browsers without it get the <style>.
@@ -598,7 +810,7 @@ class MakeplansBooking extends HTMLElement {
       if (button.hasAttribute('data-day')) { self.day = button.getAttribute('data-key'); self.store.set({slot: null}); }
       else if (button.hasAttribute('data-slot')) self.choose(button.getAttribute('data-key'));
       else if (button.hasAttribute('data-page')) self.turn(+button.getAttribute('data-page'));
-      else if (button.hasAttribute('data-continue')) self.go('details');
+      else if (button.hasAttribute('data-continue')) { if (self.elsewhere) self.handoff(); else self.go('details'); }
       else if (button.hasAttribute('data-back')) self.go('time');
       else if (button.hasAttribute('data-service') || button.hasAttribute('data-choose')) self.pick(button.getAttribute('data-key'));
       else if (button.hasAttribute('data-category')) self.narrow(button.getAttribute('data-key'));
@@ -607,6 +819,7 @@ class MakeplansBooking extends HTMLElement {
       // The only service of a category was not chosen from a list: back to the categories
       else if (button.hasAttribute('data-change-service')) self.go(self.single ? 'category' : 'service');
       else if (button.hasAttribute('data-retry') || button.hasAttribute('data-services-retry')) self.load();
+      else if (button.hasAttribute('data-next')) self.store.jump();
       else if (button.hasAttribute('data-close')) self.close();
       else if (button.hasAttribute('data-verify')) self.verify();
       else if (button.hasAttribute('data-again')) { self.store.restart(); self.go('time'); }
@@ -625,6 +838,7 @@ class MakeplansBooking extends HTMLElement {
 
     this.root.addEventListener('change', function(event) {
       if (event.target.hasAttribute('data-zone-select')) bookingSetZone(event.target.value);
+      if (event.target.hasAttribute('data-count-select')) self.store.recount(event.target.value);
     });
 
     this.root.addEventListener('input', function(event) {
@@ -694,6 +908,9 @@ class MakeplansBooking extends HTMLElement {
     this.choosing = !cfg.service;
     this.services = null;
     this.currency = null; // the account's, for the prices in the list
+    this.terms = undefined; // whether the account has terms to accept, once it has said
+    this.ruled = null; // the account and service whose rules the form follows
+    this.elsewhere = false; // the booking is finished on the account's booking site
     this.listState = 'idle'; // idle, loading, ready, error
     this.listing = null;
     this.single = false; // there is one service: nothing to choose
@@ -836,6 +1053,7 @@ class MakeplansBooking extends HTMLElement {
   // service: resolves when what can be shown now is there
   load() {
     var self = this;
+    this.rules();
     if (this.sorting && !this.categories) return this.sort().then(function() { if (self.categories) return self.load(); });
     // The visitor has a category to choose before anything more is fetched
     if (this.sorted && !this.cfg.category && !this.cfg.service) return Promise.resolve();
@@ -854,6 +1072,65 @@ class MakeplansBooking extends HTMLElement {
       self.state = 'error';
       self.render();
     });
+  }
+
+  // What the account asks of a booking: whether its terms must be accepted.
+  // An account that can't be asked counts as asking nothing.
+  rules() {
+    var self = this;
+    var cfg = this.cfg;
+    return Promise.all([bookingAccount(cfg), cfg.service ? bookingServiceInfo(cfg) : null]).then(function(answers) {
+      var account = answers[0];
+      var service = answers[1];
+      if (self.cfg.api !== cfg.api || self.cfg.service !== cfg.service) return;
+      var first = self.terms === undefined;
+      self.currency = account && account.currency;
+      self.terms = !!(account && account.require_terms_acceptance);
+      if (first && self.terms && !self.root.querySelector('form [name="terms_accepted"]')) console.error('<makeplans-booking>: the account requires its terms accepted, and the form has no checkbox named terms_accepted.');
+      // Confirmed with BankID or Vipps, which is done on the account's booking site
+      self.elsewhere = !!account && ['id_porten', 'vipps'].indexOf(account.verification_method) >= 0;
+      // A service with a form of its own has that one, else the account's
+      var fields = service && Array.isArray(service.form_fields) ? service.form_fields : account && account.form_fields;
+      self.shape(Array.isArray(fields) ? fields : null, account);
+      self.ruled = cfg.api + ' ' + (cfg.service || '');
+      self.render();
+    });
+  }
+
+  // The ready-made form with the fields the account asks for. Not for a
+  // page with its own markup, nor one that says which fields with `fields`.
+  shape(entries, account) {
+    var self = this;
+    if (!entries || this.root === this || this.hasAttribute('fields')) return;
+    var sign = JSON.stringify(entries);
+    if (sign === this.shaped) return;
+    this.shaped = sign;
+    var texts = bookingTexts();
+    var form = this.root.querySelector('form');
+    var before = form.querySelector('[data-terms]') || form.querySelector('[data-submit]');
+    form.querySelectorAll('[data-field]').forEach(function(label) { label.remove(); });
+    this.places = {}; // where each field's value goes in the booking, by the field's name
+    entries.forEach(function(entry) {
+      var label = bookingField(entry, texts);
+      if (!label) return;
+      self.places[label.querySelector('[name]').name] = entry;
+      form.insertBefore(label, before);
+    });
+    // The account's own country is where a country starts
+    if (this.places.country_code && !this.store.fields.country_code && account && account.country_code) this.store.fields.country_code = String(account.country_code).toUpperCase();
+  }
+
+  // The time chosen, to book on the account's booking site: for an account
+  // that confirms bookings in a way the widget can't
+  handoff() {
+    var slot = this.store.slot;
+    var query = new URLSearchParams();
+    query.set('booking[service_id]', this.cfg.service);
+    query.set('booking[booked_from]', slot.raw.timestamp);
+    query.set('booking[booked_to]', slot.raw.timestamp_end);
+    if (this.cfg.resource) query.set('booking[resource_id]', this.cfg.resource);
+    if (this.store.people() > 1) query.set('booking[count]', this.store.people());
+    window.open(bookingClient(this.cfg).base + '/bookings/new?' + query, '_blank', 'noopener');
   }
 
   // Shows another resource of the service (null: any), as a link with
@@ -1067,8 +1344,11 @@ class MakeplansBooking extends HTMLElement {
     this.part('loading').hidden = this.state !== 'loading' && this.state !== 'idle';
     this.part('picker').hidden = this.state !== 'ready' || full;
     this.part('empty').hidden = this.state !== 'error' && !full;
-    this.part('empty-text').textContent = this.part('empty-text').getAttribute(full ? 'data-text-full' : 'data-text-error');
+    // Full, with free times further on: says when, with a button to go there
+    var next = full && this.store.next && this.part('empty-text').getAttribute('data-text-next');
+    this.part('empty-text').textContent = next ? next.replace('{date}', bookingDay(this.store.next, {weekday: 'long', day: 'numeric', month: 'long'})) : this.part('empty-text').getAttribute(full ? 'data-text-full' : 'data-text-error');
     this.part('retry').hidden = full;
+    this.part('next').hidden = !next;
     // In another zone the days are other days, and the tallest another height
     if (this.shownZone !== bookingZone) {
       this.shownZone = bookingZone;
@@ -1092,8 +1372,8 @@ class MakeplansBooking extends HTMLElement {
     // The done step shows the parts marked for the booking's state; a part
     // can be marked for several
     var booking = this.store.booking;
-    var now = {awaiting_verification: 'pending', awaiting_payment: 'payment', awaiting_confirmation: 'approval'}[booking ? booking.state : 'awaiting_verification'] || 'confirmed';
-    this.root.querySelectorAll('[data-pending], [data-payment], [data-approval], [data-confirmed]').forEach(function(el) {
+    var now = bookingStanding(booking);
+    this.root.querySelectorAll('[data-pending], [data-payment], [data-approval], [data-confirmed], [data-lapsed]').forEach(function(el) {
       el.hidden = !el.hasAttribute('data-' + now);
     });
     if (now === 'payment') this.part('pay').href = booking.payment_url;
@@ -1107,6 +1387,9 @@ class MakeplansBooking extends HTMLElement {
     this.root.querySelectorAll('[data-email]').forEach(function(el) { el.textContent = self.store.fields[via === 'sms' ? 'phonenumber' : 'email'] || ''; });
     // "Add to calendar" is the booking as a calendar file from Makeplans
     if (this.store.booking) this.part('calendar').href = bookingClient(this.cfg).calendarUrl(this.store.booking.id, this.store.booking.token);
+    // "Change or cancel" is the booking's own page on the account's booking
+    // site, where the customer can do what the account allows
+    if (this.store.booking) this.part('manage').href = bookingClient(this.cfg).base + '/bookings/' + encodeURIComponent(this.store.booking.id) + '?token=' + encodeURIComponent(this.store.booking.token);
 
     if (slot) {
       var when = this.when(slot);
@@ -1117,6 +1400,43 @@ class MakeplansBooking extends HTMLElement {
       if (bookingChoice(field)) field.checked = field.value === value;
       else if (field !== self.active()) field.value = value;
     });
+    // How many, for a service that takes more than one: chosen with the
+    // times, and said again with the time chosen
+    var store = this.store;
+    var many = store.max > 1;
+    var counter = this.root.querySelector('[data-count-select]');
+    this.part('count').hidden = !many || !counter;
+    if (many && counter) {
+      var span = store.min + '-' + store.max;
+      if (counter.getAttribute('data-span') !== span) {
+        counter.setAttribute('data-span', span);
+        counter.replaceChildren.apply(counter, Array.from({length: Math.min(store.max - store.min + 1, 100)}, function(none, i) {
+          return new Option(new Intl.NumberFormat(bookingLocale).format(store.min + i), store.min + i);
+        }));
+      }
+      counter.value = store.people();
+      this.part('count-label').textContent = counter.getAttribute('aria-label') + ' ' + new Intl.NumberFormat(bookingLocale).format(store.people());
+    }
+    this.root.querySelectorAll('[data-count-text]').forEach(function(el) {
+      el.textContent = many && store.people() > 1 ? el.getAttribute('data-label') + ' ' + new Intl.NumberFormat(bookingLocale).format(store.people()) : '';
+    });
+    // What the time chosen costs, for as many as it is for: the time's own
+    // price where it has one, else the service's
+    var each = slot && slot.raw.price != null ? slot.raw.price : store.price;
+    // Like the time itself, it stays as it was once the booking is made and the time no longer offered
+    if (slot) {
+      var total = bookingPrice(Number(each) * store.people(), this.currency);
+      this.root.querySelectorAll('[data-total]').forEach(function(el) { el.textContent = total; });
+    }
+    // The account's terms: a box to tick, only for an account that requires
+    // it, with a link to the terms on its booking site
+    var accept = this.root.querySelector('form [name="terms_accepted"]');
+    if (accept) {
+      (accept.closest('[data-terms]') || accept.closest('label') || accept).hidden = !this.terms;
+      accept.disabled = !this.terms;
+      accept.required = !!this.terms;
+      this.root.querySelectorAll('[data-terms-link]').forEach(function(link) { link.href = bookingClient(self.cfg).base + '/terms'; });
+    }
     var submit = this.part('submit');
     submit.disabled = !!this.sending;
     submit.textContent = submit.getAttribute(this.sending ? 'data-sending' : 'data-label');
@@ -1172,6 +1492,10 @@ class MakeplansBooking extends HTMLElement {
     ].filter(function(group) { return group.slots.length; });
     var list = this.part('slots');
     var first = slot || slots[0];
+    // A time's price (the API gives one for a service whose price changes
+    // through the day or week) is on its button where the day has several
+    var prices = slots.map(function(s) { return bookingPrice(s.raw.price, self.currency); });
+    var varies = prices.some(function(price) { return price !== prices[0]; });
     this.fill(list, 'group', groups, function(node, group) {
       node.querySelector('[data-label]').textContent = list.getAttribute(group.label);
       self.fill(node.querySelector('[data-times]'), 'slot', group.slots, function(button, s) {
@@ -1179,7 +1503,11 @@ class MakeplansBooking extends HTMLElement {
         button.setAttribute('aria-checked', s === slot);
         if (button.hasAttribute('part')) button.part.toggle('selected', s === slot);
         button.tabIndex = s === first ? 0 : -1;
-        button.textContent = bookingTime(s.start);
+        // The page's own template can be the bare button
+        var time = button.querySelector('[data-time]');
+        var cost = button.querySelector('[data-slot-price]');
+        (time || button).textContent = bookingTime(s.start);
+        if (cost) cost.textContent = varies ? bookingPrice(s.raw.price, self.currency) : '';
       });
     });
   }
@@ -1233,6 +1561,9 @@ class MakeplansBooking extends HTMLElement {
     var self = this;
     var slot = this.store.slot;
     var fields = this.store.fields;
+    // Not before the account and the service have said what they ask of a booking
+    var asked = this.cfg.api + ' ' + (this.cfg.service || '');
+    if (this.ruled !== asked) return this.rules().then(function() { if (self.ruled === asked) self.submit(); });
     var wrong = Array.from(this.root.querySelectorAll('form [name]')).filter(function(field) {
       var error = field.closest('label').querySelector('[data-error]');
       var message = field.validity.valueMissing ? error.getAttribute('data-required') : (field.validity.valid ? '' : error.getAttribute('data-invalid'));
@@ -1251,12 +1582,23 @@ class MakeplansBooking extends HTMLElement {
       person_attributes: {locale: this.cfg.locale}
     };
     if (this.cfg.resource) body.resource_id = this.cfg.resource;
+    if (this.store.people() > 1) body.count = this.store.people();
     // Only what this form asks for: the fields are shared by every widget on the page
     this.root.querySelectorAll('form [name]').forEach(function(field) {
       var name = field.name;
       if (!fields[name]) return;
+      // A field of the account's own form goes where the account says
+      var entry = self.places && self.places[name];
+      if (entry) {
+        var into = entry.object === 'person' ? body.person_attributes : body;
+        if (entry.custom) into = into.custom_data = into.custom_data || {};
+        into[entry.name] = !entry.custom && entry.type === 'checkbox' ? true : fields[name];
+        return;
+      }
       if (name === 'notes') body.notes = fields[name];
       else if (['name', 'email', 'phonenumber'].indexOf(name) >= 0) body.person_attributes[name] = fields[name];
+      // Ticked by the visitor: a box that is not ticked has no value, and the form is not sent
+      else if (name === 'terms_accepted') { if (!field.disabled) body.terms_accepted = true; }
       else (body.custom_data = body.custom_data || {})[name] = fields[name];
     });
     bookingClient(this.cfg).book(body).then(function(booking) {
@@ -1264,22 +1606,90 @@ class MakeplansBooking extends HTMLElement {
       // By SMS it is always a code
       if (booking.verification_method === 'sms') self.cfg.verification = 'code';
       self.part('code').value = '';
+      // Accepted for this booking, not for the next
+      delete fields.terms_accepted;
       self.store.set({booked: true, booking: booking});
       bookingTaken(self.store, slot, booking.resource_id || self.cfg.resource);
       self.store.watch(self.cfg);
       self.focusStep();
       self.dispatchEvent(new CustomEvent('makeplans-booking:booked', {bubbles: true}));
     }, function(error) {
-      self.sending = false;
-      self.message = self.part('status').getAttribute(error.taken ? 'data-taken' : 'data-failed');
-      if (error.taken) {
-        self.step = 'time';
-        self.store.set({slot: null, all: self.store.all.filter(function(s) { return s !== slot; }), slots: self.store.slots.filter(function(s) { return s !== slot; })});
-        self.focusStep();
-      } else {
-        self.render();
+      var failed = self.part('status').getAttribute('data-failed');
+      // No answer, or not one about the booking: the visitor can send it again
+      if (error.status !== 400) {
+        self.sending = false;
+        self.message = failed;
+        return self.render();
       }
+      // Refused, and for more than a time that has gone (a phone number the
+      // API can't read, details that don't match the customer's earlier
+      // ones, a limit on bookings). The API says which with a code for each
+      // message (details); one that doesn't is asked whether the time is still free.
+      var codes = error.errors.details;
+      var messages = Object.assign({}, error.errors);
+      delete messages.details;
+      var coded = function(list, code) { return [].concat(list || []).some(function(detail) { return detail && detail.error === code; }); };
+      var gone = codes && (coded(codes.base, 'fully_booked') || coded(codes.resource_id, 'time_not_available') || coded(codes.event_id, 'time_not_available'));
+      return (codes ? Promise.resolve(!gone) : self.free(slot)).then(function(free) {
+        self.sending = false;
+        if (!free) {
+          self.message = self.part('status').getAttribute('data-taken');
+          self.step = 'time';
+          self.store.set({slot: null, all: self.store.all.filter(function(s) { return s !== slot; }), slots: self.store.slots.filter(function(s) { return s !== slot; })});
+          return self.focusStep();
+        }
+        // Still free: the visitor stays with what they typed, and is told
+        // what the API said, under the field it is about where there is one
+        var said = self.refused(messages);
+        self.message = said.rest || (said.fields.length ? '' : failed);
+        self.render();
+        if (said.fields.length) said.fields[0].focus();
+      });
     });
+  }
+
+  // Whether `slot` can still be booked, asked of the API afresh. Yes when
+  // the API doesn't answer: the time is not called taken on a guess.
+  free(slot) {
+    var cfg = this.cfg;
+    var people = this.store.people();
+    var range = {from: new Date(+slot.start - 2 * 86400000), to: new Date(+slot.start + 2 * 86400000)};
+    if (people > 1) range.count = people;
+    return bookingClient(cfg).slots(cfg.service, range).then(function(items) {
+      return items.some(function(raw) {
+        return +raw.start === +slot.start && raw.free >= people && (!cfg.resource || (raw.available_resources || []).indexOf(cfg.resource) >= 0);
+      });
+    }, function() { return true; });
+  }
+
+  // Shows what the API said of a refused booking: a message about a field
+  // of the form goes under that field. Gives those fields, and the other
+  // messages as one text.
+  refused(errors) {
+    var self = this;
+    var fields = [];
+    var rest = [];
+    var say = function(text) { text = String(text); return text.charAt(0).toUpperCase() + text.slice(1); };
+    var place = function(name, messages) {
+      var field = self.root.querySelector('form [name="' + name + '"]');
+      messages = [].concat(messages || []).filter(Boolean);
+      if (!messages.length) return true;
+      if (!field || field.disabled || !field.closest('label') || !field.closest('label').querySelector('[data-error]')) return false;
+      self.invalid(field, messages.map(say).join(' '));
+      fields.push(field);
+      return true;
+    };
+    var person = errors.person_attributes || {};
+    Object.keys(person).forEach(function(name) {
+      if (!place(name, person[name])) rest.push(say(name.replace(/_/g, ' ') + ' ' + [].concat(person[name]).join(', ')));
+    });
+    Object.keys(errors).forEach(function(name) {
+      // "person is invalid" says no more than the messages about the person do
+      if (name === 'person_attributes' || (name === 'person' && Object.keys(person).length)) return;
+      if (name === 'base') rest.push.apply(rest, [].concat(errors.base).map(say));
+      else if (!place(name, errors[name])) rest.push(say(name.replace(/_/g, ' ') + ' ' + [].concat(errors[name]).join(', ')));
+    });
+    return {fields: fields, rest: rest.join(' ')};
   }
 
   // Confirms the booking with the code the customer typed

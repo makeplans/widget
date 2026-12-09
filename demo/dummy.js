@@ -5,11 +5,17 @@
 // ?via=sms answers as an account that sends the code by SMS.
 //
 // ?state= forces a case:  full | error    no free times | times can't be fetched
+//                         later           no free times for three weeks, then some
 //                         noservices      no services to choose from
 //                         taken | failed  the booking is refused as taken | fails
 //                         unverified      the link is never clicked
+//                         expired         the booking is not confirmed within ten seconds
 //                         payment | approval  the booking then needs payment | approval
 //                         slow            answers after 1.5 s
+//                         terms           the account requires its terms accepted
+//                         form            the account has a booking form of its own
+//                         refused         the booking is refused once, for the email and a limit
+//                         vipps           the account confirms with Vipps, on its booking site
 // ?account=youraccount&service-id=10 uses the real API instead (the
 // page's address must then be the account's embed URL).
 (function() {
@@ -25,9 +31,27 @@
   ].map(function(s) {
     return {service: {id: s[0], title: s[1], interval: s[2], booking_type: 'appointment', price: s[3], description: s[4]}};
   });
+  // An account's own booking form, for ?state=form
+  var form = [
+    {name: 'name', object: 'person', custom: false, type: 'text', label: 'Name', required: true},
+    {name: 'email', object: 'person', custom: false, type: 'email', label: 'Email', required: true},
+    {name: 'phone_number', object: 'person', custom: false, type: 'tel', label: 'Phone', required: true},
+    {name: 'postal_code', object: 'person', custom: false, type: 'text', label: 'Postcode', required: false},
+    {name: 'experience', object: 'booking', custom: true, type: 'select', label: 'Have you been to a sauna before?', required: true, options: ['Yes', 'No']},
+    {name: 'opt_in_marketing', object: 'person', custom: false, type: 'checkbox', label: 'Send me news and offers', required: false},
+    {name: 'notes', object: 'booking', custom: false, type: 'textarea', label: 'Message', required: false}
+  ];
+  // How many each service seats, where it is more than one
+  var seats = {11: 6, 12: 8};
+  // "Private sauna" costs more in the afternoon; the others give no price per time
+  function evening(service, time) {
+    return service === 12 ? (time >= '13:00' ? 1090 : 890) : undefined;
+  }
   // The services of each category that has no categories inside
   var inside = {2: [14, 15], 3: [11, 13], 4: [12]};
   var booking = null;
+  var gone = {}; // the times refused as taken
+  var refused = false;
   var reads = 0;
 
   // Stable per text, so the same day always gets the same times
@@ -49,7 +73,7 @@
       hours.filter(function(time) { return hash(date + time + (known ? service : '')) % 3 !== 0; }).forEach(function(time) {
         // In the viewer's own time zone, so the demo shows office hours anywhere
         var start = new Date(date + 'T' + time + ':00');
-        all.push({timestamp: start.toISOString(), timestamp_end: new Date(+start + length * 60000).toISOString(), free: 1, available_resources: [1, 2, 3].filter(function(id) { return hash(date + time + id) % 2 === 0; }), maximum_capacity: 1});
+        all.push({timestamp: start.toISOString(), timestamp_end: new Date(+start + length * 60000).toISOString(), free: 1 + hash(date + time + 'free') % (seats[service] || 1), available_resources: [1, 2, 3].filter(function(id) { return hash(date + time + id) % 2 === 0; }), maximum_capacity: seats[service] || 1, price: evening(service, time)});
       });
     }
     return all;
@@ -66,7 +90,13 @@
       var category = /^\/categories\/(\d+)\//.exec(url.pathname);
       return [200, category ? services.filter(function(s) { return (inside[category[1]] || []).indexOf(s.service.id) >= 0; }) : services];
     }
-    if (url.pathname === '/client') return [200, {client: {name: 'Example', currency: 'NOK', time_zone: 'Europe/Oslo', locale: 'nb', country_code: 'NO'}}];
+    // One service by its id: the first two seat several
+    var one = /^\/services\/(\d+)$/.exec(url.pathname);
+    if (one) {
+      var found = services.filter(function(s) { return s.service.id === +one[1]; })[0] || {service: {id: +one[1], title: 'Sauna session', interval: 30, booking_type: 'appointment'}};
+      return [200, {service: Object.assign({booking_minimum: 1, booking_capacity: seats[one[1]] || 1}, found.service)}];
+    }
+    if (url.pathname === '/client') return [200, {client: {name: 'Example', currency: 'NOK', time_zone: 'Europe/Oslo', locale: 'nb', country_code: 'NO', require_terms_acceptance: forced === 'terms', verification_method: forced === 'vipps' ? 'vipps' : 'email', form_fields: forced === 'form' ? form : undefined}}];
     if (url.pathname === '/categories') {
       // Sauna has two categories inside it; Treatments has its services
       var parent = +url.searchParams.get('parent_id') || null;
@@ -74,21 +104,36 @@
         return {category: {id: c[0], title: c[1], parent_id: c[2]}};
       })];
     }
+    // ?state=later: nothing is free for three weeks. The next free day is the
+    // first after that with times, and no time before it is offered.
+    var soon = new Date();
+    soon.setDate(soon.getDate() + 21);
+    var service = +url.pathname.split('/')[2];
+    var free = function(slot) { return slot.available_resources.length; };
+    while (forced === 'later' && !slots(Makeplans.day(soon), Makeplans.day(soon), service).some(free)) soon.setDate(soon.getDate() + 1);
+    if (/\/next_available_date$/.test(url.pathname)) return [200, [{available_date: forced === 'later' ? Makeplans.day(soon) : null}]];
     if (/\/slots$/.test(url.pathname)) {
+      if (forced === 'later' && url.searchParams.get('to') < Makeplans.day(soon)) return [200, []];
+      if (forced === 'later' && url.searchParams.get('from') < Makeplans.day(soon)) url.searchParams.set('from', Makeplans.day(soon));
       if (forced === 'error') return [500, {error: {description: 'dummy'}}];
-      return [200, forced === 'full' ? [] : slots(url.searchParams.get('from'), url.searchParams.get('to'), +url.pathname.split('/')[2]).filter(function(slot) { return slot.available_resources.length; })];
+      return [200, forced === 'full' ? [] : slots(url.searchParams.get('from'), url.searchParams.get('to'), +url.pathname.split('/')[2]).filter(function(slot) { return slot.available_resources.length && !gone[slot.timestamp] && slot.free >= (+url.searchParams.get('count') || 1); })];
     }
     var resource = /^\/resources\/(\d+)$/.exec(url.pathname);
     if (resource) return [200, {resource: {id: +resource[1], title: ['Birch', 'Lakeside', 'Smoke'][resource[1] - 1] + ' sauna'}}];
     if (method === 'POST' && url.pathname === '/bookings') {
-      if (forced === 'taken') return [400, {base: ['Not available at selected time.']}];
+      if (forced === 'taken') { gone[body.booking.booked_from] = true; return [400, {base: ['Not available at selected time.']}]; }
       if (forced === 'failed') return [500, {error: {description: 'dummy'}}];
+      if (forced === 'refused' && !refused) {
+        refused = true;
+        return [400, {base: ['You already have two bookings this week.'], person_attributes: {email: ['is used by another customer']}, details: {base: [{error: 'active_bookings_limit', count: 2}], person_attributes: {email: [{error: 'taken'}]}}}];
+      }
       reads = 0;
-      booking = Object.assign({id: 1, verification_method: params.get('via') || 'email', state: 'awaiting_verification', token: 'dummy', expires_at: new Date(Date.now() + 20 * 60000).toISOString()}, body.booking);
+      booking = Object.assign({id: 1, verification_method: params.get('via') || 'email', state: 'awaiting_verification', token: 'dummy', expires_at: new Date(Date.now() + (forced === 'expired' ? 10000 : 20 * 60000)).toISOString()}, body.booking);
       return [200, {booking: booking}];
     }
     if (booking && method === 'GET' && url.pathname === '/bookings/1') {
-      if (++reads >= 2 && forced !== 'unverified' && verification !== 'code') confirm();
+      if (forced === 'expired') { if (new Date(booking.expires_at) <= new Date()) booking.state = 'verification_expired'; }
+      else if (++reads >= 2 && forced !== 'unverified' && verification !== 'code') confirm();
       return [200, {booking: booking}];
     }
     if (booking && method === 'PUT' && url.pathname === '/bookings/1/verify') {

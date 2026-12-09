@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Makeplans widget: what a booking can run into</title>
+  <link rel="stylesheet" href="demo.css">
+  <style>
+    .page { max-width: 62rem; }
+    .case { display: grid; grid-template-columns: minmax(0, 1fr) 27rem; gap: 1.5rem; align-items: start; padding: 1.5rem 0; border-top: 1px solid #dcdfe5; }
+    .case h2 { margin: 0 0 .4rem; }
+    .case p { margin: 0 0 .6rem; }
+    .case .try { padding: .6rem .8rem; background: #fff; border-radius: 8px; }
+    .case iframe { width: 100%; height: 40rem; border: 0; border-radius: 12px; background: #f4f5f7; }
+    @media (max-width: 52rem) { .case { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <a class="back" href="index.html">← All demos</a>
+    <h1>What a booking can run into</h1>
+    <p class="lead">Each frame is the same tag, <code>&lt;makeplans-booking account="…"&gt;</code>, against dummy data that answers as a different account or situation would. Nothing here is set on the page: the widget reads it from the account.</p>
+
+    <section class="case">
+      <div>
+        <h2>Your own booking form</h2>
+        <p>The form asks for what the account&#x27;s booking form in Makeplans asks for: its fields, its labels, what it requires. Nothing is set on the page.</p>
+        <p class="try"><b>Try:</b> The frame starts on the form. Fill it in and press Book: the code is 123456.</p>
+        <p><a href="case.html?service=1&amp;state=form&amp;step=details" target="_blank">Open by itself</a></p>
+      </div>
+      <iframe src="case.html?service=1&amp;state=form&amp;step=details" title="Your own booking form" loading="lazy"></iframe>
+    </section>
+    <section class="case">
+      <div>
+        <h2>Terms to accept</h2>
+        <p>An account that requires its terms accepted gets a box the visitor must tick, with a link to the terms.</p>
+        <p class="try"><b>Try:</b> The frame starts on the form. Press Book without ticking the box.</p>
+        <p><a href="case.html?service=1&amp;state=terms&amp;step=details" target="_blank">Open by itself</a></p>
+      </div>
+      <iframe src="case.html?service=1&amp;state=terms&amp;step=details" title="Terms to accept" loading="lazy"></iframe>
+    </section>
+    <section class="case">
+      <div>
+        <h2>How many, and what it costs</h2>
+        <p>A service that takes several asks how many and shows the times with room for them. Here the afternoon costs more, so each time has its price.</p>
+        <p class="try"><b>Try:</b> Change &quot;How many?&quot;, pick a time, press Continue: the price is for that many.</p>
+        <p><a href="case.html?service=12" target="_blank">Open by itself</a></p>
+      </div>
+      <iframe src="case.html?service=12" title="How many, and what it costs" loading="lazy"></iframe>
+    </section>
+    <section class="case">
+      <div>
+        <h2>Nothing free for a while</h2>
+        <p>When the coming days are full, the form says when the next free time is and can go there.</p>
+        <p class="try"><b>Try:</b> Press &quot;Show times&quot;.</p>
+        <p><a href="case.html?service=1&amp;state=later" target="_blank">Open by itself</a></p>
+      </div>
+      <iframe src="case.html?service=1&amp;state=later" title="Nothing free for a while" loading="lazy"></iframe>
+    </section>
+    <section class="case">
+      <div>
+        <h2>A booking that is refused</h2>
+        <p>The visitor stays on the form with what they typed. A message about a field is under the field, the rest above the form.</p>
+        <p class="try"><b>Try:</b> Book with any name and email. Book again and it goes through.</p>
+        <p><a href="case.html?service=1&amp;state=refused" target="_blank">Open by itself</a></p>
+      </div>
+      <iframe src="case.html?service=1&amp;state=refused" title="A booking that is refused" loading="lazy"></iframe>
+    </section>
+    <section class="case">
+      <div>
+        <h2>A time that was just taken</h2>
+        <p>Only when the time is really gone is the visitor sent back to pick another.</p>
+        <p class="try"><b>Try:</b> Book with any name and email.</p>
+        <p><a href="case.html?service=1&amp;state=taken" target="_blank">Open by itself</a></p>
+      </div>
+      <iframe src="case.html?service=1&amp;state=taken" title="A time that was just taken" loading="lazy"></iframe>
+    </section>
+    <section class="case">
+      <div>
+        <h2>Not confirmed in time</h2>
+        <p>A booking whose code is never typed is said to have lapsed, with the way back to the times.</p>
+        <p class="try"><b>Try:</b> Book, then wait ten seconds without typing the code.</p>
+        <p><a href="case.html?service=1&amp;state=expired" target="_blank">Open by itself</a></p>
+      </div>
+      <iframe src="case.html?service=1&amp;state=expired" title="Not confirmed in time" loading="lazy"></iframe>
+    </section>
+    <section class="case">
+      <div>
+        <h2>Confirmed: change or cancel</h2>
+        <p>Once confirmed, the customer can add the booking to a calendar or open its page to change or cancel it.</p>
+        <p class="try"><b>Try:</b> Book, then type the code 123456.</p>
+        <p><a href="case.html?service=1" target="_blank">Open by itself</a></p>
+      </div>
+      <iframe src="case.html?service=1" title="Confirmed: change or cancel" loading="lazy"></iframe>
+    </section>
+    <section class="case">
+      <div>
+        <h2>Categories, services and their descriptions</h2>
+        <p>Sauna has categories inside it. A service with a description has &quot;More information&quot;, however long the description is.</p>
+        <p class="try"><b>Try:</b> Choose Sauna, then Private, or Treatments.</p>
+        <p><a href="case.html?" target="_blank">Open by itself</a></p>
+      </div>
+      <iframe src="case.html?" title="Categories, services and their descriptions" loading="lazy"></iframe>
+    </section>
+    <section class="case">
+      <div>
+        <h2>Confirmed with Vipps or BankID</h2>
+        <p>The widget can&#x27;t do these itself: the time is chosen here and the booking finished on the account&#x27;s booking site.</p>
+        <p class="try"><b>Try:</b> Pick a time and press Continue: a new tab opens (the example account has no site, so it shows nothing).</p>
+        <p><a href="case.html?service=1&amp;state=vipps" target="_blank">Open by itself</a></p>
+      </div>
+      <iframe src="case.html?service=1&amp;state=vipps" title="Confirmed with Vipps or BankID" loading="lazy"></iframe>
+    </section>
+  </div>
+  <script>
+    // Each frame is as tall as what is in it
+    window.addEventListener('message', function(event) {
+      var height = event.data && event.data.caseHeight;
+      if (!height) return;
+      document.querySelectorAll('iframe').forEach(function(frame) {
+        if (frame.contentWindow === event.source) frame.style.height = height + 'px';
+      });
+    });
+  </script>
+</body>
+</html>

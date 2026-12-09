@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Makeplans widget: one case</title>
+  <style>html { overflow: hidden; } body { margin: 0; padding: 12px 12px 28px; font-family: system-ui, sans-serif; background: #f4f5f7; }</style>
+</head>
+<body>
+  <!-- One widget for cases.html to show in a frame: ?service=12 names the
+       service (none: the visitor chooses), ?state= the case (see dummy.js) -->
+  <script>
+    var widget = document.createElement('makeplans-booking');
+    widget.setAttribute('account', 'example');
+    var service = new URLSearchParams(location.search).get('service');
+    if (service) widget.setAttribute('service-id', service);
+    document.body.prepend(widget);
+    // Tells the page that frames this one how tall it is, so the frame fits
+    // the form as it grows (an error under a field, a description opened)
+    if (window.parent !== window) new ResizeObserver(function() {
+      window.parent.postMessage({caseHeight: document.documentElement.scrollHeight}, '*');
+    }).observe(document.body);
+  </script>
+  <script src="dummy.js"></script>
+  <script src="../dist/makeplans-widget.js"></script>
+  <script>
+    // ?step=details: the first time is chosen, so the frame starts on the form
+    if (new URLSearchParams(location.search).get('step') === 'details') window.addEventListener('load', function() {
+      widget.load().then(function() {
+        var root = widget.shadowRoot;
+        if (!root.querySelector('[data-slot]')) return;
+        root.querySelector('[data-slot]').click();
+        root.querySelector('[data-continue]').click();
+      });
+    });
+  </script>
+</body>
+</html>
