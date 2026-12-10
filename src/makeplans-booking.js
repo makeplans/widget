@@ -172,6 +172,38 @@ function bookingDayAfter(day, days) {
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
+// The days of an event that lasts whole days: {from, to}, both day keys and
+// `to` its last day. Null for one with times. The API writes an event's start
+// and end as the clock shows them where the account is, and a whole day is
+// from midnight to midnight there, so this is read from what is written: the
+// days are the same ones wherever the visitor is and whichever zone is shown.
+function bookingWholeDays(raw) {
+  var midnight = /^(\d{4}-\d\d-\d\d)T00:00(:00(\.0+)?)?(Z|[+-]\d\d(:?\d\d)?)?$/;
+  var start = midnight.exec(raw.starts_at || '');
+  var end = midnight.exec(raw.ends_at || '');
+  if (!start || !end || end[1] <= start[1]) return null;
+  return {from: start[1], to: bookingDayAfter(end[1], -1)};
+}
+// From one date to another as text that, where it is too long for its line,
+// breaks after the dash between the two and not inside either: the spaces
+// are no-break spaces, but for the one after what stands between them
+function bookingRange(format, from, to) {
+  if (!format.formatRange) return format.format(from);
+  if (!format.formatRangeToParts) return format.formatRange(from, to);
+  var parts = format.formatRangeToParts(from, to);
+  return parts.map(function(part, i) {
+    var text = part.value.replace(/ /g, '\u00a0');
+    var between = part.source === 'shared' && i && parts[i - 1].source === 'startRange' && parts[i + 1] && parts[i + 1].source === 'endRange';
+    return between ? text.replace(/\u00a0$/, ' ') : text;
+  }).join('');
+}
+// Those days as text: one day, or the first to the last
+function bookingDays(days, options) {
+  var format = bookingIntl(bookingLocale, options, 'UTC');
+  var from = new Date(days.from + 'T12:00:00Z');
+  if (days.from === days.to) return format.format(from);
+  return bookingRange(format, from, new Date(days.to + 'T12:00:00Z'));
+}
 // The day ('YYYY-MM-DD') and hour (0-23) of a date in the zone shown
 function bookingParts(date) {
   var parts = {};
@@ -553,7 +585,7 @@ function bookingStoreFor(cfg) {
       this.request = bookingEvents[key].then(function(items) {
         var chosen = store.slot && store.slot.id;
         store.all = items.map(function(raw) {
-          return {start: new Date(raw.starts_at), end: new Date(raw.ends_at), id: String(raw.id), raw: raw};
+          return {start: new Date(raw.starts_at), end: new Date(raw.ends_at), id: String(raw.id), raw: raw, days: bookingWholeDays(raw)};
         }).filter(function(slot) {
           return slot.start > new Date() && (!cfg.resource || (slot.raw.resource && slot.raw.resource.id === cfg.resource));
         }).sort(function(a, b) { return a.start - b.start; });
@@ -625,6 +657,8 @@ function bookingStoreFor(cfg) {
       var last = events ? '' : bookingDayAfter(this.from || bookingParts(new Date()).day, this.days);
       this.slots = this.all.filter(function(slot) {
         Object.assign(slot, bookingParts(slot.start));
+        // An event of whole days is on its own days in every zone
+        if (slot.days) slot.day = slot.days.from;
         return events || (slot.day <= last && (hours.length < 2 || (slot.hour >= hours[0] && slot.hour < hours[1])));
       });
       if (this.slot && this.slots.indexOf(this.slot) < 0) this.slot = null;
@@ -1730,9 +1764,12 @@ class MakeplansBooking extends HTMLElement {
     });
   }
 
+  // When a time or an event is: its day and times, or for an event that
+  // lasts whole days, the day or the first and last of them
   when(slot) {
+    if (slot.days) return bookingDays(slot.days, {weekday: 'short', day: 'numeric', month: 'short'});
     var format = bookingIntl(bookingLocale, {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}, bookingZone);
-    return format.formatRange ? format.formatRange(slot.start, slot.end) : format.format(slot.start);
+    return bookingRange(format, slot.start, slot.end);
   }
 
   // The zone the times are shown in, by name ("Central European Time")

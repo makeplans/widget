@@ -78,6 +78,7 @@ class MakeplansTimes extends HTMLElement {
         last = slot.start;
         return true;
       }).slice(0, count).map(function(slot) {
+        if (slot.days) return link(slot, bookingDays(slot.days, {weekday: 'short', day: 'numeric', month: 'short'}));
         return link(slot, bookingFormat(slot.start, events ? {weekday: 'short', day: 'numeric', month: 'short'} : {weekday: 'short'}) + ' ' + bookingTime(slot.start));
       });
       // The same times read differently in another zone

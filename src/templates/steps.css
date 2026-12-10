@@ -277,15 +277,45 @@ a {
 .bk-event-row .bk-part[hidden] {
   display: none;
 }
-.bk-event > span {
-  flex: 1;
+/* When it is has the whole width; its name and place are under it, with
+   what it costs beside those and what is left of it under the price */
+.bk-event {
   display: grid;
-  gap: .15rem;
-  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: .15rem .6rem;
+}
+.bk-event > span {
+  display: contents;
+}
+.bk-event > span b {
+  grid-column: 1 / 4;
 }
 .bk-event > span small {
+  grid-column: 1;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+.bk-event > [data-price] {
+  grid-column: 2 / 4;
+  grid-row: 2;
+  justify-self: end;
+}
+.bk-event > .bk-places {
+  grid-column: 2 / 4;
+  grid-row: 3;
+  justify-self: end;
+}
+/* Beside both lines when it has a name and a place, and nothing is said of the places */
+.bk-event:has([data-event-title]:not(:empty)):has([data-event-resource]:not(:empty)):has(.bk-places:empty) > [data-price] {
+  grid-row: 2 / span 2;
+}
+.bk-event > svg {
+  grid-column: 4;
+  grid-row: 1 / span 2;
+}
+.bk-event:has([data-event-title]:not(:empty)):has([data-event-resource]:not(:empty)) > svg {
+  grid-row: 1 / span 3;
 }
 .bk-event .bk-places:not(:empty) {
   padding: .15rem .45rem;

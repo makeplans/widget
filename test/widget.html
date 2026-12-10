@@ -26,9 +26,9 @@
     // Services with events to sign up for: 80 with a handful, 81 with two
     // that refuse a sign-up, 82 with many, 83 with events as the API gave
     // them before it said an event's price, limits and whether it is open,
-    // 84 with none
+    // 84 with none, 85 with events that last whole days
     var eventServices = {};
-    [[80, 'Yoga'], [81, 'Course'], [82, 'Run'], [83, 'Tour'], [84, 'Talk']].forEach(function(s) {
+    [[80, 'Yoga'], [81, 'Course'], [82, 'Run'], [83, 'Tour'], [84, 'Talk'], [85, 'Camp']].forEach(function(s) {
       eventServices[s[0]] = {id: s[0], title: s[1], interval: 60, booking_type: 'attendance', price: '200.0', booking_minimum: 1, booking_capacity: 4, has_day_booking: false, form_fields: null};
     });
     var eventAt = function(days, hour) {
@@ -41,7 +41,21 @@
       var start = eventAt(days, 18);
       return Object.assign({id: id, title: eventServices[service].title, starts_at: start.toISOString(), ends_at: new Date(+start + 3600000).toISOString(), capacity: 10, availability: 8, nr_of_attendances: 2, description: null, bookable: true, price: null, booking_minimum: null, booking_capacity: null, resource: {id: 1, title: 'Studio'}, service: {id: service, title: eventServices[service].title}}, more);
     };
+    // The day key `days` from today, and an event of whole days as the API
+    // writes it: from midnight to midnight where the account is, here far
+    // from any browser (+13:00), the end being the midnight after its last day
+    var dayKey = function(days) {
+      var date = new Date();
+      date.setDate(date.getDate() + days);
+      return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+    };
+    var wholeDays = function(id, from, days, more) {
+      return eventOf(id, 85, from, Object.assign({starts_at: dayKey(from) + 'T00:00:00+13:00', ends_at: dayKey(from + days) + 'T00:00:00+13:00'}, more));
+    };
     var eventList = [
+      wholeDays(851, 5, 1, {}), // one day
+      wholeDays(852, 8, 3, {title: 'Winter camp'}), // three days
+      eventOf(853, 85, 12, {starts_at: dayKey(12) + 'T00:00:00+13:00', ends_at: dayKey(12) + 'T02:00:00+13:00'}), // from midnight, but with times
       eventOf(805, 80, -1, {}), // yesterday's
       eventOf(803, 80, 40, {availability: 0, bookable: false}), // full
       eventOf(804, 80, 41, {bookable: false}), // sign-up closed
@@ -140,7 +154,7 @@
       }
       var eventsOf = /\/services\/(\d+)\/events$/.exec(url.pathname);
       var oneEvent = /\/events\/(\d+)$/.exec(url.pathname);
-      var eventService = /\/services\/(8[0-4])$/.exec(url.pathname);
+      var eventService = /\/services\/(8[0-5])$/.exec(url.pathname);
       if (eventService) return [200, {service: eventServices[eventService[1]]}];
       if (eventsOf) return [200, eventList.filter(function(event) { return event.service.id === +eventsOf[1]; }).map(function(event) { return {event: Object.assign({}, event)}; })];
       if (oneEvent) {
@@ -497,6 +511,34 @@
         assert(step(root) === 'time' && rows()[1].disabled && text(rows()[1], 'places') === 'Full', 'and the event has the places that are left: none');
       },
 
+      'an event that lasts whole days is written by its days, the same in every zone': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="85"></makeplans-booking>' +
+          '<makeplans-times account="example" service-id="85" count="3"></makeplans-times>');
+        var root = widget.shadowRoot;
+        await wait();
+        var whens = function() { return Array.from(root.querySelectorAll('[data-events] [data-event-when]')).map(function(el) { return el.textContent.replace(/\s/g, ' '); }); };
+        var days = new Intl.DateTimeFormat('en', {weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'});
+        var noon = function(n) { return new Date(dayKey(n) + 'T12:00:00Z'); };
+        var one = days.format(noon(5)).replace(/\s/g, ' ');
+        var three = days.formatRange(noon(8), noon(10)).replace(/\s/g, ' ');
+        assert(whens().length === 3 && whens()[0] === one, 'one day is that day, without times: ' + whens()[0]);
+        assert(whens()[1] === three, 'several days are the first to the last: ' + whens()[1]);
+        var written = root.querySelectorAll('[data-events] [data-event-when]')[1].textContent;
+        assert(written.split(' ').length === 2 && /[–-]$/.test(written.split(' ')[0]), 'which can break between the two days only: ' + JSON.stringify(written));
+        assert(/:00/.test(whens()[2]), 'one that only starts at midnight keeps its times: ' + whens()[2]);
+        assert(widget.store.slots[0].day === dayKey(5) && widget.store.slots[1].day === dayKey(8), 'on the account\'s days, though it is another day there now');
+        var links = Array.from(stage.querySelector('makeplans-times').shadowRoot.querySelectorAll('[data-booking-time]')).map(function(el) { return el.textContent.replace(/\s/g, ' '); });
+        assert(links[0] === one && links[1] === three, 'and so are the links to them: ' + links.join(' | '));
+        zone(root, home === 'Pacific/Kiritimati' ? 'Pacific/Pago_Pago' : 'Pacific/Kiritimati');
+        await wait();
+        assert(whens()[0] === one && whens()[1] === three && widget.store.slots[0].day === dayKey(5), 'the days are the same in another zone: ' + whens().join(' | '));
+        zone(root, home);
+        await wait();
+        root.querySelectorAll('[data-events] [data-event]')[1].click();
+        await wait();
+        assert(step(root) === 'details' && root.querySelector('[data-step="details"] [data-when]').textContent.replace(/\s/g, ' ') === 'Winter camp, ' + three, 'and the form names the days: ' + root.querySelector('[data-step="details"] [data-when]').textContent);
+      },
+
       'an event in another zone is on the day and at the hour of that zone': async function() {
         var widget = await mount('<makeplans-booking account="example" service-id="80"></makeplans-booking>');
         var root = widget.shadowRoot;
@@ -506,7 +548,7 @@
         await wait();
         assert(widget.store.slots[0].day === inZone(first.start, away).day && widget.store.slots.length === 4, 'the same events, on that zone\'s days');
         var shown = new Intl.DateTimeFormat('en', {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: away}).formatRange(first.start, first.end);
-        assert(root.querySelector('[data-event-when]').textContent === shown, 'written as they are there: ' + root.querySelector('[data-event-when]').textContent);
+        assert(root.querySelector('[data-event-when]').textContent.replace(/\s/g, ' ') === shown.replace(/\s/g, ' '), 'written as they are there: ' + root.querySelector('[data-event-when]').textContent);
         zone(root, home);
         await wait();
       },

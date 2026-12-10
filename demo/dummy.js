@@ -2,7 +2,8 @@
 // gives the widget a client whose fetch answers as the public API would.
 // The confirmation code is 123456; with ?verification=link the booking is
 // confirmed after a few seconds, as if the link in the email was clicked.
-// Services 16 and 17 have events to sign up for, not times (events 160-173).
+// Services 16, 17 and 18 have events to sign up for, not times (events
+// 160-183); those of 18 last whole days.
 // ?via=sms answers as an account that sends the code by SMS.
 //
 // ?state= forces a case:  full | error    no free times | times can't be fetched
@@ -36,10 +37,12 @@
   // Two services with events to sign up for, in place of times
   services.push(
     {service: {id: 16, title: 'Sauna yoga', interval: 60, booking_type: 'attendance', price: 250, description: '<p>An hour of slow yoga in a warm sauna, for all levels.</p>'}},
-    {service: {id: 17, title: 'Aufguss evening', interval: 120, booking_type: 'attendance', price: 390, description: null}}
+    {service: {id: 17, title: 'Aufguss evening', interval: 120, booking_type: 'attendance', price: 390, description: null}},
+    {service: {id: 18, title: 'Retreats', interval: 1440, booking_type: 'attendance', price: null, description: '<p>Whole days by the lake: sauna, cold water, food and rest.</p>'}}
   );
   // Sauna yoga is every Tuesday and Saturday morning for six weeks; the
-  // Aufguss evenings are three, each with a name and a price of its own
+  // Aufguss evenings are three, each with a name and a price of its own; the
+  // retreats last whole days, one of them a single day and two of them several
   var events = [];
   (function() {
     var add = function(id, service, days, time, minutes, more) {
@@ -57,6 +60,19 @@
       add(160 + n, 16, days, '07:30', 60, {availability: n === 1 ? 0 : (n === 2 ? 3 : 12 - hash('yoga' + n) % 5), bookable: n !== 1 && n !== 4, price: 250, booking_capacity: 4});
       n++;
     }
+    // Whole days, as the API writes them: from midnight to the midnight after the last day
+    var retreat = function(id, days, length, more) {
+      var key = function(n) {
+        var date = new Date();
+        date.setDate(date.getDate() + n);
+        return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+      };
+      add(id, 18, days, '00:00', 0, Object.assign({starts_at: key(days) + 'T00:00:00+01:00', ends_at: key(days + length) + 'T00:00:00+01:00', capacity: 16, booking_capacity: 4, resource: {id: 4, title: 'Lake house'}}, more));
+    };
+    retreat(181, 12, 1, {title: 'Sauna day', price: 890, availability: 9, description: '<p>A day of sauna rounds and cold dips, with lunch.</p>'});
+    // The weekend is a Friday to a Sunday: the first Friday three weeks or more from today
+    retreat(182, 21 + (5 - new Date().getDay() + 7) % 7, 3, {title: 'Winter weekend retreat', price: 3900, availability: 4, description: '<p>Friday to Sunday, with all meals and a bed in the lake house.</p>'});
+    retreat(183, 58, 5, {title: 'Five days of silence', price: 6400, availability: 16});
     add(171, 17, 9, '19:00', 120, {title: 'Aufguss evening: birch and honey', price: 390, capacity: 20, availability: 14, booking_capacity: 6, description: '<p>Three rounds led by our sauna master, with birch whisks and honey.</p><ul><li>Doors open at 18:30</li><li>Bring two towels</li></ul>'});
     add(172, 17, 23, '19:00', 120, {title: 'Aufguss evening: citrus', price: 390, capacity: 20, availability: 4, booking_capacity: 6, description: '<p>Three rounds with lemon, orange and ice.</p>'});
     add(173, 17, 37, '18:00', 180, {title: 'Midwinter Aufguss, with supper', price: 690, capacity: 20, availability: 20, booking_capacity: 6, resource: {id: 3, title: 'Smoke sauna'}, description: '<p>A longer evening: four rounds, then soup and bread by the fire.</p>'});
@@ -78,7 +94,7 @@
     return service === 12 ? (time >= '13:00' ? 1090 : 890) : undefined;
   }
   // The services of each category that has no categories inside
-  var inside = {2: [14, 15], 3: [11, 13], 4: [12], 5: [16, 17]};
+  var inside = {2: [14, 15], 3: [11, 13], 4: [12], 5: [16, 17, 18]};
   var booking = null;
   var gone = {}; // the times refused as taken
   var refused = false;

@@ -214,6 +214,11 @@ or closed for sign-up says so and can't be chosen. The visitor chooses an
 event, says how many (if it takes more than one per sign-up), and signs up as
 for any booking: the same form, terms, code, payment and approval.
 
+An event that lasts whole days (from midnight to midnight in your account's
+time zone) is written by its day, or by its first and last day when it lasts
+several, without times. Those days are yours: they stay the same when the
+visitor is in, or chooses, another time zone.
+
 Without `service-id` such services are in the list with your other services.
 
 **One event.** For a page about a single event, name it. The form then starts
