@@ -91,7 +91,7 @@
 //
 // What a time costs is shown once it is chosen (data-total: the time's own
 // price where the API gives one, else the service's, for as many as it is
-// for), and on the times themselves (data-slot-price) on a day where they
+// for; an event's own price only), and on the times themselves (data-slot-price) on a day where they
 // don't all cost the same.
 //
 // An account that requires its terms accepted gets a box to tick above the
@@ -1591,8 +1591,9 @@ class MakeplansBooking extends HTMLElement {
       el.textContent = (many || eventful) && store.people() > 1 ? el.getAttribute('data-label') + ' ' + new Intl.NumberFormat(bookingLocale).format(store.people()) : '';
     });
     // What the time chosen costs, for as many as it is for: the time's own
-    // price where it has one, else the service's
-    var each = slot && slot.raw.price != null ? slot.raw.price : store.price;
+    // price where it has one, else the service's. An event costs only what
+    // the event itself says: a booking for it never takes the service's price
+    var each = slot && slot.raw.price != null ? slot.raw.price : (eventful ? null : store.price);
     // Like the time itself, it stays as it was once the booking is made and the time no longer offered
     if (slot) {
       var total = bookingPrice(Number(each) * store.people(), this.currency);
@@ -1646,7 +1647,7 @@ class MakeplansBooking extends HTMLElement {
       set('when', self.when(slot));
       set('title', raw.title && (!raw.service || raw.title !== raw.service.title) ? raw.title : '');
       set('resource', raw.resource && !self.cfg.resource ? raw.resource.title : '');
-      set('price', bookingPrice(raw.price != null ? raw.price : store.price, self.currency));
+      set('price', bookingPrice(raw.price, self.currency));
       // Full, closed for sign-up, or how many places are left when they are few
       if (places) places.textContent = !can ? places.getAttribute(left != null && left < store.seats(slot).min ? 'data-full' : 'data-closed') : (left != null && left <= 5 ? (places.getAttribute('data-left') || '').replace('{count}', new Intl.NumberFormat(bookingLocale).format(left)) : '');
       if (description) description.replaceChildren.apply(description, described ? [bookingRich(raw)] : []);

@@ -54,7 +54,7 @@
       date.setDate(date.getDate() + days);
       if (date.getDay() !== 2 && date.getDay() !== 6) continue;
       // The second is full, the third nearly; the fifth takes sign-ups later
-      add(160 + n, 16, days, '07:30', 60, {availability: n === 1 ? 0 : (n === 2 ? 3 : 12 - hash('yoga' + n) % 5), bookable: n !== 1 && n !== 4, booking_capacity: 4});
+      add(160 + n, 16, days, '07:30', 60, {availability: n === 1 ? 0 : (n === 2 ? 3 : 12 - hash('yoga' + n) % 5), bookable: n !== 1 && n !== 4, price: 250, booking_capacity: 4});
       n++;
     }
     add(171, 17, 9, '19:00', 120, {title: 'Aufguss evening: birch and honey', price: 390, capacity: 20, availability: 14, booking_capacity: 6, description: '<p>Three rounds led by our sauna master, with birch whisks and honey.</p><ul><li>Doors open at 18:30</li><li>Bring two towels</li></ul>'});

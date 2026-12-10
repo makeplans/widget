@@ -464,7 +464,7 @@
         assert(text(rows()[0], 'when') === date.replace(/\s/g, ' '), 'each with when it is: ' + text(rows()[0], 'when'));
         assert(text(rows()[0], 'title') === '' && text(rows()[1], 'title') === 'Yoga for beginners', 'its name when it has one of its own');
         assert(text(rows()[0], 'resource') === 'Studio' && text(rows()[1], 'resource') === 'Loft', 'where it is');
-        assert(text(rows()[0], 'price') === 'NOK 200' && text(rows()[1], 'price') === 'NOK 250', 'what it costs, its own price before the service\'s: ' + text(rows()[0], 'price') + ', ' + text(rows()[1], 'price'));
+        assert(text(rows()[0], 'price') === '' && text(rows()[1], 'price') === 'NOK 250', 'what it costs, its own price and never the service\'s: ' + text(rows()[0], 'price') + ', ' + text(rows()[1], 'price'));
         assert(text(rows()[0], 'places') === '' && text(rows()[1], 'places') === 'Places left: 2', 'how many places are left when they are few: ' + text(rows()[1], 'places'));
         assert(rows()[2].disabled && text(rows()[2], 'places') === 'Full' && rows()[3].disabled && text(rows()[3], 'places') === 'Sign-up closed', 'and one that is full or closed says so and can\'t be chosen');
         var months = Array.from(root.querySelectorAll('[data-event-month]')).filter(function(el) { return !el.hidden; });
@@ -537,7 +537,7 @@
         assert(step(root) === 'details' && widget.store.slot.id === '801', 'starts on the form');
         assert(/^Yoga, /.test(root.querySelector('[data-step="details"] [data-when]').textContent), 'which names the event: ' + root.querySelector('[data-step="details"] [data-when]').textContent);
         assert(!sent.some(function(call) { return /\/services$/.test(new URL(call.url).pathname) && /example\./.test(call.url) && false; }), 'without listing services');
-        assert(root.querySelector('[data-step="details"] [data-total]').textContent.replace(/\s/g, ' ') === 'NOK 200', 'with the price of its service: ' + root.querySelector('[data-step="details"] [data-total]').textContent);
+        assert(root.querySelector('[data-step="details"] [data-total]').textContent.replace(/\s/g, ' ') === '', 'without the price of its service, having none of its own: ' + root.querySelector('[data-step="details"] [data-total]').textContent);
         type(root, 'name', 'Kari Nordmann');
         type(root, 'email', 'kari@example.org');
         root.querySelector('[data-submit]').click();
@@ -606,7 +606,7 @@
           await wait(80);
         };
         assert(rows().length === 3 && !rows()[0].disabled && rows()[1].disabled && rows()[1].querySelector('[data-event-places]').textContent === 'Full', 'an event with no places is full, though the API doesn\'t say it is closed');
-        assert(rows()[0].querySelector('[data-event-price]').textContent.replace(/\s/g, ' ') === 'NOK 200', 'the price is the service\'s');
+        assert(rows()[0].querySelector('[data-event-price]').textContent.replace(/\s/g, ' ') === '', 'no price is shown, as the service\'s is not what an event costs');
         rows()[2].click();
         assert(Array.from(root.querySelector('[data-seats-select]').options).map(function(o) { return o.value; }).join() === '1,2,3,4', 'and so is how many a sign-up can be for');
         assert(root.querySelector('[data-submit]').textContent === 'Sign up', 'the button says what it does: ' + root.querySelector('[data-submit]').textContent);
