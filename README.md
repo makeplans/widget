@@ -38,7 +38,7 @@ yourself, run `npm install` once (it builds the widget), then open
 3. **Add the script** once on the page, anywhere:
 
    ```html
-   <script src="https://unpkg.com/@makeplans/widget@0.3" defer></script>
+   <script src="https://unpkg.com/@makeplans/widget@0.4" defer></script>
    ```
 
    Or host the file yourself: it is `dist/makeplans-widget.js` in the npm
