@@ -1,18 +1,31 @@
-/* Shared by the demo pages. Nothing here styles the widget. */
-body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; color: #222; background: #f4f5f7; }
-.page { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
-.back { font-size: .9rem; color: #555; }
-h1 { margin: .5rem 0; font-size: 1.7rem; line-height: 1.2; }
-h2 { margin: 2.5rem 0 .5rem; font-size: 1.15rem; }
+/* Shared by the demo pages, in Makeplans' look (frame.css brings the fonts,
+   tokens and top bar). Nothing here styles the widget. */
+@import url("frame.css");
+
+* { box-sizing: border-box; }
+body { margin: 0; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-text); color: var(--color-ink); background: var(--color-cream); }
+::selection { color: var(--color-paper); background: var(--color-oslo-brick); }
+a { color: var(--color-oslo-brick); text-underline-offset: .18em; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--color-oslo-brick); outline-offset: 2px; }
+.page { max-width: 46rem; margin: 0 auto; padding: 1.75rem max(16px, env(safe-area-inset-right, 0px)) 2.5rem max(16px, env(safe-area-inset-left, 0px)); }
+h1 { margin: 0 .5rem; font: var(--type-headline-weight) var(--type-headline-size)/var(--type-headline-line-height) var(--font-display); letter-spacing: var(--type-headline-tracking); color: var(--color-oslo-brick); text-wrap: balance; }
+h2 { margin: 2.5rem 0 .5rem; font: var(--type-title-weight) var(--type-title-size)/var(--type-title-line-height) var(--font-display); text-wrap: balance; }
 p { margin: .5rem 0; }
-.lead { color: #555; }
-code { padding: .1em .3em; font-size: .9em; background: #e6e8ec; border-radius: 4px; }
-pre { margin: 1rem 0; padding: 1rem; overflow-x: auto; font-size: .85rem; line-height: 1.5; color: #e8eaf0; background: #1c1f26; border-radius: 10px; }
-pre code { padding: 0; background: none; }
+.lead { font-size: var(--type-lead-size); color: var(--color-ink-muted); }
+code { padding: .1em .35em; font: .86em var(--font-code); background: #efe7df; border-radius: 4px; }
+pre { margin: 1rem 0; padding: 1.1rem 1.2rem; overflow-x: auto; font: .84rem/1.6 var(--font-code); color: var(--color-code-text); background: var(--color-code-bg); border-radius: var(--radius-md); box-shadow: var(--shadow-lift); }
+pre code { padding: 0; font: inherit; background: none; }
 .example { margin: 1rem 0; }
-.btn { display: inline-block; padding: .7rem 1.2rem; font-weight: 600; color: #fff; text-decoration: none; background: #222; border-radius: 8px; }
-.note { padding: .7rem 1rem; font-size: .9rem; background: #fff7d6; border-radius: 8px; }
-ul.cases { padding: 0; list-style: none; }
-ul.cases li { margin: .8rem 0; padding: 1rem 1.2rem; background: #fff; border-radius: 10px; }
-ul.cases a { font-weight: 600; color: #1a3fc4; }
-ul.cases span { display: block; color: #555; }
+.btn { display: inline-block; padding: .7rem 1.2rem; font-weight: 700; color: var(--color-on-brick); text-decoration: none; background: var(--color-oslo-brick-pressed); border-radius: var(--radius-md); }
+.btn:hover { transform: translateY(-1px); }
+.note { padding: .8rem 1rem; font-size: .92rem; background: var(--color-paper); border: 1px solid var(--color-line); border-radius: var(--radius-md); }
+ul.cases { margin: 1.5rem 0; padding: 0; list-style: none; }
+ul.cases li { margin: 0; padding: .9rem .2rem 1rem; border-top: 1px solid var(--color-line); }
+ul.cases li:last-child { border-bottom: 1px solid var(--color-line); }
+ul.cases a { font-weight: 700; text-decoration: none; }
+.chev { vertical-align: -.05em; }
+ul.cases .chev { margin-inline-start: .25rem; }
+ul.cases a:hover { text-decoration: underline; }
+ul.cases span { display: block; margin-top: .2rem; font-size: .95rem; color: var(--color-ink-muted); }
+h2.group { margin-bottom: .25rem; }
+h2.group + p { margin: 0; color: var(--color-ink-muted); }
