@@ -323,6 +323,250 @@ a {
   background: var(--mb-soft);
   color: var(--mb-text);
 }
+/* A week of events: seven days beside each other, each with its events.
+   The card is wide for it, and as it was for the form. */
+.mb-card[data-wide] {
+  max-width: 1100px;
+}
+.bk-week {
+  margin-bottom: .9rem;
+}
+.bk-weeknav {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin-bottom: .7rem;
+}
+.bk-weeknav > b {
+  flex: 1;
+  font-weight: 600;
+}
+.bk-weeknav .mb-small:disabled {
+  opacity: .45;
+  cursor: default;
+}
+.bk-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--mb-line);
+  border-radius: var(--mb-radius-s);
+  overflow: hidden;
+}
+.bk-weekday {
+  min-width: 0;
+  padding: 0 .3rem .5rem;
+  border-inline-start: 1px solid var(--mb-line);
+}
+.bk-weekday:first-child {
+  border-inline-start: 0;
+}
+.bk-weekhead {
+  display: grid;
+  margin: 0 -.3rem .4rem;
+  padding: .45rem .3rem;
+  text-align: center;
+  background: var(--mb-soft);
+}
+.bk-weekhead small {
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--mb-muted);
+}
+.bk-weekhead b {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.bk-weekday[data-today] .bk-weekhead b {
+  color: var(--mb-accent);
+}
+/* A day with nothing */
+.bk-weekday[data-none] > [data-cells]::before {
+  content: "–";
+  display: block;
+  margin-top: .5rem;
+  font-size: .8rem;
+  text-align: center;
+  color: var(--mb-muted);
+}
+.bk-cell {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: .3rem;
+  padding: .4rem .45rem;
+  text-align: start;
+  color: var(--mb-text);
+  background: var(--mb-bg);
+  border: 1.5px solid var(--mb-line);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.bk-cell:hover,
+.bk-cell[aria-current="true"] {
+  border-color: var(--mb-accent);
+}
+.bk-cell[aria-current="true"] {
+  background: var(--mb-soft);
+}
+.bk-cell b,
+.bk-cell span {
+  display: block;
+  font-size: .82rem;
+  overflow-wrap: anywhere;
+}
+.bk-cell b {
+  font-weight: 600;
+}
+.bk-cell small {
+  display: inline-block;
+  margin-top: .25rem;
+  padding: .05rem .4rem;
+  font-size: .7rem;
+  border-radius: 8px;
+  background: var(--mb-soft);
+}
+.bk-cell small:empty {
+  display: none;
+}
+.bk-cell[aria-current="true"] small {
+  background: var(--mb-bg);
+}
+.bk-cell:disabled {
+  cursor: default;
+  opacity: .55;
+  border-color: var(--mb-line);
+}
+.bk-weeknone {
+  margin: .7rem 0 0;
+  font-size: .9rem;
+  text-align: center;
+  color: var(--mb-muted);
+}
+/* The event chosen, under the week */
+.bk-weekchosen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .2rem 1.2rem;
+  align-items: start;
+  margin-top: .9rem;
+  padding: 1rem;
+  border: 1.5px solid var(--mb-accent);
+  border-radius: var(--mb-radius-s);
+}
+.bk-weekchosen[hidden] {
+  display: none;
+}
+.bk-weekchosen > * {
+  grid-column: 1;
+}
+.bk-weekchosen > b {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.bk-weekchosen > p {
+  margin: 0;
+  font-size: .88rem;
+  color: var(--mb-muted);
+}
+.bk-weekchosen > p span:not(:empty) + span:not(:empty)::before {
+  content: " · ";
+}
+.bk-weekchosen > .bk-rich {
+  margin-top: .4rem;
+  font-size: .9rem;
+}
+.bk-weekchosen > .bk-rich:empty {
+  display: none;
+}
+.bk-weekgo {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  display: grid;
+  gap: .5rem;
+  justify-items: end;
+}
+.bk-weekgo span {
+  font-weight: 600;
+}
+.bk-weekgo .mb-go {
+  width: auto;
+  margin: 0;
+  padding-inline: 1.3rem;
+}
+@container (max-width: 760px) {
+  .bk-cell {
+    padding: .35rem .3rem;
+  }
+  .bk-cell span {
+    font-size: .74rem;
+  }
+}
+/* No room for seven: the days under each other, those with nothing left out */
+@container (max-width: 640px) {
+  .bk-weekdays {
+    display: block;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .bk-weekday {
+    padding: 0;
+    border: 0;
+  }
+  .bk-weekday[data-none] {
+    display: none;
+  }
+  .bk-weekhead {
+    display: block;
+    margin: .8rem 0 .35rem;
+    padding: 0;
+    text-align: start;
+    background: none;
+  }
+  .bk-weekday:first-child .bk-weekhead {
+    margin-top: 0;
+  }
+  .bk-weekhead b {
+    margin-inline-start: .3rem;
+    font-size: .72rem;
+    letter-spacing: .06em;
+    color: var(--mb-muted);
+  }
+  .bk-cell {
+    display: grid;
+    grid-template-columns: minmax(3.4rem, max-content) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .4rem;
+    padding: .65rem .7rem;
+    border-radius: var(--mb-radius-s);
+  }
+  .bk-cell b,
+  .bk-cell span {
+    font-size: .9rem;
+  }
+  .bk-cell b {
+    white-space: nowrap;
+  }
+  .bk-cell small {
+    margin: 0;
+  }
+  .bk-weekchosen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bk-weekgo {
+    grid-column: 1;
+    grid-row: auto;
+    justify-items: stretch;
+    margin-top: .6rem;
+  }
+  .bk-weekgo .mb-go {
+    width: 100%;
+  }
+}
 .bk-event:disabled {
   cursor: default;
   opacity: .6;
@@ -590,6 +834,7 @@ a {
 .bk-day:focus-visible,
 .bk-slot:focus-visible,
 .bk-service:focus-visible,
+.bk-cell:focus-visible,
 .bk-arrow:focus-visible,
 .mb-go:focus-visible,
 .mb-small:focus-visible,
@@ -867,8 +1112,9 @@ a {
 dialog.mb-host {
   box-sizing: border-box;
   width: min(430px, calc(100vw - 1.5rem));
-  max-height: calc(100vh - 1.5rem);
-  /* From the top, not centred, so it doesn't move when a step is taller */
+  /* From the top, not centred, so it doesn't move when a step is taller;
+     no taller than the screen has room for under that */
+  max-height: calc(100vh - max(.75rem, 8vh) - .75rem);
   margin-top: max(.75rem, 8vh);
   padding: 0;
   overflow: auto;
@@ -877,6 +1123,9 @@ dialog.mb-host {
   background: none;
   border: 0;
   border-radius: var(--mb-radius);
+}
+dialog.mb-host:has(.mb-card[data-wide]) {
+  width: min(1100px, calc(100vw - 1.5rem));
 }
 dialog.mb-host::backdrop {
   background: var(--mb-backdrop);

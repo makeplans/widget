@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Makeplans widget: a week of events</title>
+  <link rel="stylesheet" href="demo.css">
+  <style>.page { max-width: 72rem; }</style>
+</head>
+<body>
+  <div class="page">
+    <a class="back" href="index.html">← All demos</a>
+    <h1>A week of events</h1>
+    <p class="lead">A service whose events are shown as a week calendar on your booking site is shown as one here: every day of the week with its events, so the visitor sees all that happens at a glance. The tag is the same; the service says how its events are shown. Give it the width: the widget takes up to 1100px for the week, and is its usual size for the form.</p>
+
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="19"></makeplans-booking>
+    </div>
+
+    <h2>In a narrow place</h2>
+    <p>The widget follows the room it has, not the screen. Without room for seven days beside each other, as on a phone, the days are under each other, and a day with nothing is left out.</p>
+    <div class="example" data-show style="max-width: 24rem; margin-inline: auto">
+      <makeplans-booking account="example" service-id="19"></makeplans-booking>
+    </div>
+
+    <h2>Decided by the page</h2>
+    <p><code>events="week"</code> shows the week whatever the service is set to in Makeplans, and <code>events="list"</code> the list. This service is set to a list.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="16" events="week"></makeplans-booking>
+    </div>
+
+    <h2>In a popup</h2>
+    <p>The popup is as wide as the week needs, and its usual size once an event is chosen and the form shows.</p>
+    <div class="example" data-show>
+      <a class="btn" href="#" data-booking-open="popup" data-booking-service-id="19">See this week's classes</a>
+      <makeplans-booking mode="popup" account="example" service-id="19"></makeplans-booking>
+    </div>
+  </div>
+  <script src="show-code.js"></script>
+  <script src="dummy.js"></script>
+  <script src="../dist/makeplans-widget.js"></script>
+</body>
+</html>

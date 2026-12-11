@@ -26,11 +26,13 @@
     // Services with events to sign up for: 80 with a handful, 81 with two
     // that refuse a sign-up, 82 with many, 83 with events as the API gave
     // them before it said an event's price, limits and whether it is open,
-    // 84 with none, 85 with events that last whole days
+    // 84 with none, 85 with events that last whole days, 86 with its events
+    // shown as a week calendar
     var eventServices = {};
-    [[80, 'Yoga'], [81, 'Course'], [82, 'Run'], [83, 'Tour'], [84, 'Talk'], [85, 'Camp']].forEach(function(s) {
+    [[80, 'Yoga'], [81, 'Course'], [82, 'Run'], [83, 'Tour'], [84, 'Talk'], [85, 'Camp'], [86, 'Classes']].forEach(function(s) {
       eventServices[s[0]] = {id: s[0], title: s[1], interval: 60, booking_type: 'attendance', price: '200.0', booking_minimum: 1, booking_capacity: 4, has_day_booking: false, form_fields: null};
     });
+    eventServices[86].event_template = 'week_calendar';
     var eventAt = function(days, hour) {
       var start = new Date();
       start.setDate(start.getDate() + days);
@@ -53,6 +55,10 @@
       return eventOf(id, 85, from, Object.assign({starts_at: dayKey(from) + 'T00:00:00+13:00', ends_at: dayKey(from + days) + 'T00:00:00+13:00'}, more));
     };
     var eventList = [
+      eventOf(861, 86, 1, {title: 'Yin', price: '220.0', description: '<p>Long, quiet poses.</p>'}),
+      eventOf(862, 86, 1, {title: 'Flow', availability: 0, bookable: false}), // full
+      eventOf(863, 86, 15, {title: 'Late', availability: 3}),
+      Object.assign(wholeDays(864, 15, 3, {title: 'Camp week'}), {service: {id: 86, title: 'Classes'}}),
       wholeDays(851, 5, 1, {}), // one day
       wholeDays(852, 8, 3, {title: 'Winter camp'}), // three days
       eventOf(853, 85, 12, {starts_at: dayKey(12) + 'T00:00:00+13:00', ends_at: dayKey(12) + 'T02:00:00+13:00'}), // from midnight, but with times
@@ -154,7 +160,7 @@
       }
       var eventsOf = /\/services\/(\d+)\/events$/.exec(url.pathname);
       var oneEvent = /\/events\/(\d+)$/.exec(url.pathname);
-      var eventService = /\/services\/(8[0-5])$/.exec(url.pathname);
+      var eventService = /\/services\/(8[0-6])$/.exec(url.pathname);
       if (eventService) return [200, {service: eventServices[eventService[1]]}];
       if (eventsOf) return [200, eventList.filter(function(event) { return event.service.id === +eventsOf[1]; }).map(function(event) { return {event: Object.assign({}, event)}; })];
       if (oneEvent) {
@@ -537,6 +543,100 @@
         root.querySelectorAll('[data-events] [data-event]')[1].click();
         await wait();
         assert(step(root) === 'details' && root.querySelector('[data-step="details"] [data-when]').textContent.replace(/\s/g, ' ') === 'Winter camp, ' + three, 'and the form names the days: ' + root.querySelector('[data-step="details"] [data-when]').textContent);
+      },
+
+      'a service that shows its events as a week has seven days beside each other': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="86"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        await wait();
+        var columns = function() { return Array.from(root.querySelectorAll('[data-week-days] > *')); };
+        var cells = function(column) { return Array.from((column || root).querySelectorAll('[data-cell]')); };
+        var keys = function(column) { return cells(column).map(function(cell) { return cell.getAttribute('data-key'); }).join(); };
+        var column = function(day) { return columns()[Math.round((new Date(day + 'T12:00:00Z') - new Date(widget.week + 'T12:00:00Z')) / 86400000)]; };
+        var chosen = root.querySelector('[data-week-chosen]');
+        assert(!root.querySelector('[data-week]').hidden && root.querySelector('[data-events]').hidden && root.querySelector('[data-more-events]').hidden, 'the week is where the list would be');
+        assert(root.querySelector('.mb-card').hasAttribute('data-wide'), 'in a card with the width for it');
+        assert(columns().length === 7 && +columns()[0].querySelector('[data-col-date]').textContent === +widget.week.slice(8), 'seven days from the first of the week: ' + columns().length);
+        assert(keys(column(dayKey(1))) === '861,862' && cells().length === widget.store.slots.filter(function(slot) { return slot.day >= widget.week && slot.day < dayKey(15) && column(slot.day); }).length, 'each event in its day, in the week of the first: ' + keys());
+        var first = cells(column(dayKey(1)));
+        assert(first[0].querySelector('[data-cell-time]').textContent === new Intl.DateTimeFormat('en', {hour: 'numeric', minute: '2-digit'}).format(widget.store.slots[0].start) && first[0].querySelector('[data-cell-title]').textContent === 'Yin', 'with its time and name: ' + first[0].textContent);
+        assert(first[1].disabled && first[1].querySelector('[data-cell-places]').textContent === 'Full', 'one that is full says so and can\'t be chosen');
+        assert(columns().filter(function(col) { return col.hasAttribute('data-none'); }).length === 6 && columns().filter(function(col) { return col.hasAttribute('data-today'); }).length <= 1, 'a day with nothing is marked so');
+        assert(chosen.hidden, 'nothing is chosen to begin with');
+        first[0].click();
+        assert(step(root) === 'time' && !chosen.hidden && cells(column(dayKey(1)))[0].getAttribute('aria-current') === 'true', 'a press chooses the event, and stays on the week');
+        assert(chosen.querySelector('[data-chosen-title]').textContent === 'Yin' && chosen.querySelector('[data-chosen-price]').textContent.replace(/\s/g, ' ') === 'NOK 220' && chosen.querySelector('[data-chosen-description]').innerHTML === '<p>Long, quiet poses.</p>' && chosen.querySelector('[data-chosen-resource]').textContent === 'Studio', 'it is written out under the week: ' + chosen.textContent);
+        // On to the week of the next events, a week at a time
+        var title = root.querySelector('[data-week-title]').textContent;
+        var back = root.querySelector('[data-week-turn="-1"]');
+        var on = root.querySelector('[data-week-turn="1"]');
+        var turns = 0;
+        while (!on.disabled && turns < 6 && !column(dayKey(15))) { on.click(); turns++; }
+        assert(turns >= 1 && turns <= 3 && column(dayKey(15)) && root.querySelector('[data-week-title]').textContent !== title, 'the next weeks follow, one at a time: ' + turns);
+        assert(chosen.hidden && !widget.store.slot, 'and the event chosen is let go of');
+        assert(/863/.test(keys(column(dayKey(15)))) && column(dayKey(15)).querySelector('[data-key="863"] [data-cell-places]').textContent === 'Places left: 3', 'with their events, and the places left when few');
+        var camp = cells().filter(function(cell) { return cell.getAttribute('data-key') === '864'; });
+        var days = [15, 16, 17].filter(function(n) { return column(dayKey(n)); }).length;
+        assert(camp.length === days && camp[0].querySelector('[data-cell-time]').textContent === 'All day' && cells(column(dayKey(15)))[0] === camp[0], 'one of whole days is in each of its days, first, as "All day": ' + camp.length + ' of ' + days);
+        if (!on.disabled) { on.click(); }
+        assert(on.disabled, 'no further than the week of the last event');
+        root.querySelector('[data-week-now]').click();
+        assert(back.disabled && root.querySelector('[data-week-now]').disabled && columns().some(function(col) { return col.hasAttribute('data-today'); }), '"This week" is the week of today, and there is none before it');
+        while (!column(dayKey(15))) on.click();
+        column(dayKey(15)).querySelector('[data-key="863"]').click();
+        root.querySelector('[data-sign-up]').click();
+        assert(step(root) === 'details' && !root.querySelector('.mb-card').hasAttribute('data-wide'), '"Sign up" goes to the form, which is as wide as ever');
+        type(root, 'name', 'Kari Nordmann');
+        type(root, 'email', 'kari@example.org');
+        root.querySelector('[data-submit]').click();
+        await wait();
+        var made = sent.filter(function(call) { return call.method === 'POST' && call.body && call.body.booking && call.body.booking.event_id === 863; });
+        assert(made.length === 1, 'and the sign-up is for that event: ' + made.length);
+      },
+
+      'a page can ask for the week or the list, whatever the service says': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="80" events="week"></makeplans-booking>' +
+          '<makeplans-booking account="asked" service-id="86" events="list"></makeplans-booking>' +
+          '<makeplans-booking account="example" event-id="861" events="week"></makeplans-booking>');
+        // Those further down the page load when they come into view
+        await Promise.all(Array.from(stage.querySelectorAll('makeplans-booking')).map(function(el) { return el.load(); }));
+        await wait();
+        var roots = Array.from(stage.querySelectorAll('makeplans-booking')).map(function(el) { return el.shadowRoot; });
+        var weekly = function(root) { return !root.querySelector('[data-week]').hidden && root.querySelector('[data-events]').hidden && root.querySelector('.mb-card').hasAttribute('data-wide'); };
+        var listed = function(root) { return root.querySelector('[data-week]').hidden && !root.querySelector('[data-events]').hidden && !root.querySelector('.mb-card').hasAttribute('data-wide'); };
+        assert(weekly(roots[0]) && roots[0].querySelectorAll('[data-week-days] > *').length === 7 && roots[0].querySelectorAll('[data-cell]').length >= 1, 'events="week" shows a week for a service set to a list');
+        assert(listed(roots[1]) && roots[1].querySelectorAll('[data-events] [data-event]').length === 4, 'events="list" lists those of a service set to a week: ' + [roots[1].querySelector('[data-week]').hidden, roots[1].querySelector('[data-events]').hidden, roots[1].querySelector('.mb-card').hasAttribute('data-wide'), roots[1].querySelectorAll('[data-events] [data-event]').length, step(roots[1])].join());
+        assert(roots[2].querySelector('[data-week]').hidden, 'one event is not a week');
+        widget.setAttribute('events', 'list');
+        assert(listed(roots[0]), 'changed on the element, it changes at once');
+        widget.removeAttribute('events');
+        stage.querySelectorAll('makeplans-booking')[1].removeAttribute('events');
+        assert(listed(roots[0]) && weekly(roots[1]), 'and without it the service decides');
+      },
+
+      'a week of events in a page\'s own markup, and without a place for it': async function() {
+        var own = function(week) {
+          return '<makeplans-booking account="example-own" service-id="86">' +
+            '<div data-step="time"><div data-events></div>' + week + '<div data-days></div><div data-slots></div></div>' +
+            '<form data-step="details" hidden novalidate><input name="name"><input name="email" type="email"><button data-submit data-label="Book">Book</button></form>' +
+            '<div data-step="done" hidden><p data-pending><input data-code><button type="button" data-verify data-label="OK">OK</button></p></div>' +
+            '<template data-part="event"><button type="button" data-event><b data-event-when></b></button></template>' +
+            '<template data-part="weekday"><section><h4 data-col-weekday></h4></section></template>' +
+            '<template data-part="cell"><button type="button" data-cell><span data-cell-title></span></button></template>' +
+            '</makeplans-booking>';
+        };
+        var listed = await mount(own(''));
+        await wait();
+        assert(listed.querySelectorAll('[data-events] > [data-event]').length === 4, 'without a place for the week the events are listed: ' + listed.querySelectorAll('[data-events] > [data-event]').length);
+        var widget = await mount(own('<div data-week><b data-week-title></b><div data-week-days></div><div data-week-chosen hidden><b data-chosen-title></b><button type="button" data-sign-up>Go</button></div></div>'));
+        await wait();
+        assert(widget.querySelectorAll('[data-week-days] > section').length === 7 && widget.querySelectorAll('[data-events] > *').length === 0, 'with one, the page\'s own days: ' + widget.querySelectorAll('[data-week-days] > section').length);
+        var cell = widget.querySelector('[data-week-days] [data-cell]:not(:disabled)');
+        assert(cell.textContent === 'Yin' && cell.parentNode.matches('section'), 'and its own cells, in the day itself where it has no place for them');
+        cell.click();
+        assert(widget.querySelector('[data-chosen-title]').textContent === 'Yin' && !widget.querySelector('[data-week-chosen]').hidden, 'the event chosen is written where the page has it');
+        widget.querySelector('[data-sign-up]').click();
+        assert(step(widget) === 'details', 'and its button goes on');
       },
 
       'an event in another zone is on the day and at the hour of that zone': async function() {

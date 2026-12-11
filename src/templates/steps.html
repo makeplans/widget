@@ -57,6 +57,23 @@
     </div>
     <div class="bk-events" data-events hidden></div>
     <p><button type="button" class="mb-small" data-more-events hidden>{show_more}</button></p>
+    <div class="bk-week" data-week hidden>
+      <div class="bk-weeknav">
+        <b data-week-title aria-live="polite"></b>
+        <button type="button" class="mb-small" data-week-now>{this_week}</button>
+        <button type="button" class="bk-arrow" data-week-turn="-1" aria-label="{prev_week}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="bk-arrow" data-week-turn="1" aria-label="{next_week}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="bk-weekdays" data-week-days data-all-day="{all_day}"></div>
+      <p class="bk-weeknone" data-week-none hidden>{no_events_week}</p>
+      <div class="bk-weekchosen" data-week-chosen hidden>
+        <b data-chosen-title></b>
+        <p data-chosen-when></p>
+        <p><span data-chosen-resource></span><span data-chosen-places data-left="{places_left}"></span></p>
+        <div class="bk-rich" part="description" data-chosen-description></div>
+        <div class="bk-weekgo"><span data-chosen-price></span><button type="button" class="mb-go" part="button" data-sign-up>{sign_up}</button></div>
+      </div>
+    </div>
     <div data-picker hidden>
       <p class="bk-part" data-month></p>
       <div class="bk-daynav">
@@ -134,6 +151,8 @@
 <template data-part="category"><button type="button" class="bk-service" part="category" data-category><b data-title></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></template>
 <template data-part="service"><div class="bk-service-row" part="service"><button type="button" class="bk-service" data-service><b data-title></b><small data-length></small><small data-price></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><details class="bk-about" data-about hidden><summary><span>{more_info}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary><div class="bk-about-body"><div class="bk-rich" part="description" data-description></div><button type="button" class="mb-small" data-choose>{pick}</button></div></details></div></template>
 <template data-part="event"><div class="bk-event-row"><p class="bk-part" data-event-month></p><div class="bk-service-row" part="event"><button type="button" class="bk-service bk-event" data-event><span><b data-event-when></b><small data-event-title></small><small data-event-resource></small></span><small class="bk-places" data-event-places data-left="{places_left}" data-full="{event_full}" data-closed="{event_closed}"></small><small data-price data-event-price></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><details class="bk-about" data-event-about hidden><summary><span>{more_info}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary><div class="bk-about-body"><div class="bk-rich" part="description" data-event-description></div><button type="button" class="mb-small" data-choose-event>{sign_up}</button></div></details></div></div></template>
+<template data-part="weekday"><div class="bk-weekday"><p class="bk-weekhead" data-col-name><small data-col-weekday aria-hidden="true"></small><b data-col-date aria-hidden="true"></b></p><div data-cells></div></div></template>
+<template data-part="cell"><button type="button" class="bk-cell" part="event" data-cell><b data-cell-time></b><span data-cell-title></span><small data-cell-places data-left="{places_left}" data-full="{event_full}" data-closed="{event_closed}"></small></button></template>
 <template data-part="day"><button type="button" class="bk-day" part="day" role="radio" data-day><small data-weekday></small><b data-date></b></button></template>
 <template data-part="group"><div class="bk-group"><p class="bk-part" data-label></p><div class="bk-slots" data-times></div></div></template>
 <template data-part="slot"><button type="button" class="bk-slot" part="slot" role="radio" data-slot><span data-time></span><small data-slot-price></small></button></template>

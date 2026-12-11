@@ -61,6 +61,12 @@
 // where <select data-seats-select> asks how many when the event takes more
 // than one. The booking is made with event_id, and all after it is the same.
 // event-id on the element is for one event, and starts on the details step.
+// A service that shows its events as a week (event_template week_calendar)
+// has them in [data-week], where the markup has it: seven days made from
+// template[data-part="weekday"], each event a template[data-part="cell"].
+// Choosing one writes it out in [data-week-chosen], whose [data-sign-up]
+// goes to the details step. events="week" or events="list" on the element
+// decides it for the page, whatever the service says.
 //
 // An account with categories gets a step before that one, where the markup
 // has it: [data-step="category"] lists the categories, and choosing one
@@ -204,6 +210,24 @@ function bookingDays(days, options) {
   if (days.from === days.to) return format.format(from);
   return bookingRange(format, from, new Date(days.to + 'T12:00:00Z'));
 }
+// The first day of the week holding the day `day`, as a week starts in the
+// page's language (Monday where the browser can't say)
+function bookingWeekOf(day) {
+  var first = 1;
+  try {
+    var locale = new Intl.Locale(bookingLocale);
+    var info = locale.getWeekInfo ? locale.getWeekInfo() : locale.weekInfo;
+    if (info && info.firstDay) first = info.firstDay % 7;
+  } catch (e) {}
+  return bookingDayAfter(day, -((new Date(day + 'T12:00:00Z').getUTCDay() - first + 7) % 7));
+}
+// The days an event is on: its day, or each of its days when it lasts whole days
+function bookingDaysOf(slot) {
+  if (!slot.days) return [slot.day];
+  var days = [];
+  for (var day = slot.days.from; day <= slot.days.to && days.length < 62; day = bookingDayAfter(day, 1)) days.push(day);
+  return days;
+}
 // The day ('YYYY-MM-DD') and hour (0-23) of a date in the zone shown
 function bookingParts(date) {
   var parts = {};
@@ -302,6 +326,9 @@ function bookingClient(cfg) {
 // category) and shared by its widgets.
 var bookingServiceLists = {};
 var bookingServiceKinds = {}; // booking_type by account and service, as the lists said
+// Whether a service's events are shown as a week calendar, by account and
+// service: the service says (event_template), in a list or by itself
+var bookingServiceWeeks = {};
 function bookingServices(cfg) {
   var key = cfg.api + ' ' + (cfg.category || '');
   if (!bookingServiceLists[key]) {
@@ -312,6 +339,7 @@ function bookingServices(cfg) {
         var one = cfg.api + ' ' + service.id;
         if ('booking_capacity' in service && !bookingServiceInfos[one]) bookingServiceInfos[one] = Promise.resolve(service);
         if (service.booking_type) bookingServiceKinds[one] = service.booking_type;
+        if ('event_template' in service) bookingServiceWeeks[one] = service.event_template === 'week_calendar';
       });
       // Booked by the time of day, or with events to sign up for: not
       // services booked by the day, nor gift cards and the like
@@ -495,6 +523,7 @@ function bookingStoreFor(cfg) {
         this.fetch(cfg).catch(function() {});
         this.request = bookingServiceInfo(cfg).then(function(info) {
           store.kind = info && info.booking_type === 'attendance' ? 'event' : 'time';
+          if (info && 'event_template' in info) bookingServiceWeeks[cfg.api + ' ' + cfg.service] = info.event_template === 'week_calendar';
           store.request = null;
           return store.load(cfg);
         });
@@ -579,6 +608,8 @@ function bookingStoreFor(cfg) {
       var store = this;
       var key = bookingEventsKey(cfg);
       this.kind = 'event';
+      // As a week calendar, where the service says so. Not the one event of an element with event-id
+      this.weekly = !cfg.event && !!bookingServiceWeeks[cfg.api + ' ' + cfg.service];
       if (!bookingEvents[key]) {
         bookingEvents[key] = cfg.event ? bookingClient(cfg).event(cfg.event).then(function(event) { return [event]; }) : bookingClient(cfg).events(cfg.service);
       }
@@ -921,7 +952,7 @@ function bookingThemed(el) {
 class MakeplansBooking extends HTMLElement {
   // A change to one of these, once the widget has started, shows the times of
   // what it now names
-  static observedAttributes = ['account', 'service-id', 'event-id', 'category-id', 'categories', 'resource-id', 'timezone'];
+  static observedAttributes = ['account', 'service-id', 'event-id', 'category-id', 'categories', 'resource-id', 'timezone', 'events'];
 
   connectedCallback() {
     if (!this.isConnected) return;
@@ -959,6 +990,16 @@ class MakeplansBooking extends HTMLElement {
         if (self.elsewhere) self.handoff(); else self.go('details');
       }
       else if (button.hasAttribute('data-more-events')) { self.rows += 20; self.render(); }
+      // In a week of events one is chosen to read about, and signed up for from there
+      else if (button.hasAttribute('data-cell')) {
+        self.choose(button.getAttribute('data-key'));
+        // It is written out under the week, which can be below what is on screen
+        var chosen = self.part('week-chosen');
+        if (chosen.scrollIntoView) chosen.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+      }
+      else if (button.hasAttribute('data-sign-up')) { if (self.elsewhere) self.handoff(); else self.go('details'); }
+      else if (button.hasAttribute('data-week-turn')) { self.week = bookingDayAfter(self.week, 7 * button.getAttribute('data-week-turn')); self.store.set({slot: null}); }
+      else if (button.hasAttribute('data-week-now')) { self.week = bookingWeekOf(bookingParts(new Date()).day); self.store.set({slot: null}); }
       else if (button.hasAttribute('data-page')) self.turn(+button.getAttribute('data-page'));
       else if (button.hasAttribute('data-continue')) { if (self.elsewhere) self.handoff(); else self.go('details'); }
       else if (button.hasAttribute('data-back')) self.go('time');
@@ -1038,6 +1079,8 @@ class MakeplansBooking extends HTMLElement {
       if (bookingZoneName(value)) bookingStartZone = bookingZoneName(value);
       return bookingSetZone(value);
     }
+    // How the events are shown is this element's own; the events are the same
+    if (name === 'events') return this.render();
     var cfg = bookingConfig(this);
     var loaded = this.state !== 'idle' || this.listState !== 'idle';
     // Another resource of the service the visitor chose is still that service
@@ -1088,6 +1131,7 @@ class MakeplansBooking extends HTMLElement {
       this.day = null;
       this.tallest = 0;
       this.rows = 20; // how many events are listed
+      this.week = null; // the first day of the week of events shown
       this.begun = false; // an element for one event has gone to its form
     }
     this.cfg = cfg;
@@ -1526,8 +1570,16 @@ class MakeplansBooking extends HTMLElement {
     var full = this.state === 'ready' && !days.length;
     this.part('loading').hidden = this.state !== 'loading' && this.state !== 'idle';
     this.part('picker').hidden = this.state !== 'ready' || full || eventful;
-    this.part('events').hidden = this.state !== 'ready' || full || !eventful;
-    this.part('more-events').hidden = this.state !== 'ready' || !eventful || (this.store.slots || []).length <= this.rows;
+    // As a week, where the service shows its events so, or the page asks for
+    // it (events="week", or "list" for a list whatever the service says),
+    // and the markup has a place for it. Not the one event of an element with event-id.
+    var asked = this.getAttribute('events');
+    var weekly = eventful && !this.cfg.event && (asked === 'week' || (asked !== 'list' && !!this.store.weekly)) && !!this.root.querySelector('[data-week]');
+    this.part('events').hidden = this.state !== 'ready' || full || !eventful || weekly;
+    this.part('more-events').hidden = this.state !== 'ready' || !eventful || weekly || (this.store.slots || []).length <= this.rows;
+    this.part('week').hidden = this.state !== 'ready' || full || !weekly;
+    // A week needs the width; the form and what follows are as wide as ever
+    this.root.querySelectorAll('.mb-card').forEach(function(card) { card.toggleAttribute('data-wide', weekly && step === 'time'); });
     if (this.part('duration').parentNode) this.part('duration').parentNode.hidden = eventful;
     this.part('empty').hidden = this.state !== 'error' && !full;
     // Full, with free times further on: says when, with a button to go there
@@ -1547,7 +1599,8 @@ class MakeplansBooking extends HTMLElement {
     var any = this.store.slots && this.store.slots[0];
     if (any) this.part('duration').textContent = new Intl.NumberFormat(bookingLocale, {style: 'unit', unit: 'minute'}).format(Math.round((any.end - any.start) / 60000));
 
-    if (this.state === 'ready' && !full && eventful) this.renderEvents();
+    if (this.state === 'ready' && !full && weekly) this.renderWeek(slot);
+    else if (this.state === 'ready' && !full && eventful) this.renderEvents();
     else if (this.state === 'ready' && !full) {
       // A time chosen in another widget decides the day shown here
       if (slot && slot !== this.seen) this.day = slot.day;
@@ -1692,6 +1745,87 @@ class MakeplansBooking extends HTMLElement {
       }
       if (slot === store.slot) button.setAttribute('aria-current', 'true');
     });
+  }
+
+  // A week of events: seven days beside each other, each with its events,
+  // and the event chosen written out under them
+  renderWeek(slot) {
+    var self = this;
+    var store = this.store;
+    var on = {};
+    store.slots.forEach(function(s) {
+      bookingDaysOf(s).forEach(function(day) { (on[day] = on[day] || []).push(s); });
+    });
+    var held = Object.keys(on).sort();
+    var today = bookingParts(new Date()).day;
+    // From this week to the week of the last event; it starts on the first with any
+    var first = [bookingWeekOf(today), bookingWeekOf(held[0])].sort()[0];
+    var last = bookingWeekOf(held[held.length - 1]);
+    // An event chosen elsewhere (a link to it, another widget) decides the week
+    if (slot && slot !== this.seen) this.week = bookingWeekOf(slot.days ? slot.days.from : slot.day);
+    if (!this.week || this.week < first || this.week > last) this.week = bookingWeekOf(held.filter(function(day) { return day >= today; })[0] || held[0]);
+    this.seen = slot;
+    var week = this.week;
+    var days = [0, 1, 2, 3, 4, 5, 6].map(function(n) { return bookingDayAfter(week, n); });
+    this.part('week-title').textContent = bookingDays({from: days[0], to: days[6]}, {day: 'numeric', month: 'long', year: 'numeric'});
+    this.root.querySelectorAll('[data-week-turn]').forEach(function(button) {
+      button.disabled = button.getAttribute('data-week-turn') < 0 ? week <= first : week >= last;
+    });
+    this.part('week-now').disabled = week === bookingWeekOf(today);
+    this.part('week-none').hidden = days.some(function(day) { return on[day]; });
+
+    var list = this.part('week-days');
+    this.fill(list, 'weekday', days, function(column, day) {
+      // Whole days first, then by the time
+      var events = (on[day] || []).slice().sort(function(a, b) { return (b.days ? 1 : 0) - (a.days ? 1 : 0) || a.start - b.start; });
+      var set = function(node, name, text) {
+        var el = node.querySelector('[data-' + name + ']');
+        if (el) el.textContent = text || '';
+      };
+      column.toggleAttribute('data-today', day === today);
+      column.toggleAttribute('data-none', !events.length);
+      set(column, 'col-weekday', bookingDay(day, {weekday: 'short'}));
+      set(column, 'col-date', +day.slice(8));
+      var name = column.querySelector('[data-col-name]');
+      if (name) name.setAttribute('aria-label', bookingDay(day, {weekday: 'long', day: 'numeric', month: 'long'}));
+      self.fill(column.querySelector('[data-cells]') || column, 'cell', events, function(node, s) {
+        var button = node.matches('[data-cell]') ? node : node.querySelector('[data-cell]') || node;
+        var raw = s.raw;
+        var can = bookingOpen(store, s);
+        var left = raw.availability;
+        var places = node.querySelector('[data-cell-places]');
+        var title = raw.title || (raw.service && raw.service.title) || '';
+        button.setAttribute('data-key', s.id);
+        button.disabled = !can;
+        button.setAttribute('aria-label', self.when(s) + ', ' + title);
+        if (s === slot) button.setAttribute('aria-current', 'true');
+        set(node, 'cell-time', s.days ? list.getAttribute('data-all-day') : bookingTime(s.start));
+        set(node, 'cell-title', title);
+        if (places) places.textContent = !can ? places.getAttribute(left != null && left < store.seats(s).min ? 'data-full' : 'data-closed') : (left != null && left <= 5 ? (places.getAttribute('data-left') || '').replace('{count}', new Intl.NumberFormat(bookingLocale).format(left)) : '');
+      });
+    });
+
+    // The event chosen: all there is to know of it, and the way on
+    var chosen = this.part('week-chosen');
+    chosen.hidden = !slot;
+    if (!slot) return;
+    var raw = slot.raw;
+    var left = raw.availability;
+    var places = chosen.querySelector('[data-chosen-places]');
+    var description = chosen.querySelector('[data-chosen-description]');
+    var put = function(name, text) {
+      var el = chosen.querySelector('[data-chosen-' + name + ']');
+      if (el) el.textContent = text || '';
+    };
+    put('title', raw.title || (raw.service && raw.service.title) || '');
+    put('when', this.when(slot));
+    put('resource', raw.resource && !this.cfg.resource ? raw.resource.title : '');
+    put('price', bookingPrice(raw.price, this.currency));
+    if (places) places.textContent = left != null && left <= 5 ? (places.getAttribute('data-left') || '').replace('{count}', new Intl.NumberFormat(bookingLocale).format(left)) : '';
+    if (description && description.getAttribute('data-for') !== slot.id) {
+      description.setAttribute('data-for', slot.id);
+      description.replaceChildren.apply(description, this.getAttribute('descriptions') !== 'false' ? [bookingRich(raw)] : []);
+    }
   }
 
   renderPicker(days, slot) {

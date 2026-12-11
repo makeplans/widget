@@ -221,6 +221,18 @@ visitor is in, or chooses, another time zone.
 
 Without `service-id` such services are in the list with your other services.
 
+**A week of events.** A service whose events are shown as a week calendar on
+your booking site (its template in Makeplans) is shown as one in the widget:
+the seven days of the week beside each other, each with its events, and
+buttons for the weeks before and after. The visitor chooses an event to read
+about it under the week, and signs up from there. Nothing is set on the page,
+unless you want it otherwise than your booking site has it: `events="week"`
+shows the week whatever the service is set to, and `events="list"` the list.
+Give the widget the width: it takes up to 1100px for the week, and is its
+usual size for the form. It follows the room it has, not the screen: with
+less than 640px the days are under each other, and a day with nothing is left
+out.
+
 **One event.** For a page about a single event, name it. The form then starts
 on the visitor's details:
 
@@ -246,6 +258,7 @@ There is no waitlist in the widget: a full event can't be chosen.
 | `event-id` | The id of one event to sign up for. Needs no `service-id`. |
 | `category-id` | Without `service-id`: only the services of this category. |
 | `categories` | Without `service-id`: `false` lists every service at once, also for an account with categories. |
+| `events` | For a service with events: `week` shows them as a week calendar, `list` as a list. Without it the service's own setting decides. |
 | `descriptions` | Without `service-id`: `false` lists the services without their descriptions. |
 | `resource-id` | Only this resource of the service. Without it, any free resource. |
 | `mode` | `inline` (default) sits in the page. `popup` is a dialog, opened by anything with `data-booking-open`. |
@@ -261,7 +274,7 @@ There is no waitlist in the widget: a full event can't be chosen.
 | `verification` | Only for accounts set to confirm bookings with a link in an email: `link`. See below. |
 | `count` | On `<makeplans-times>`: how many times to show. Default 3. |
 
-`account`, `service-id`, `event-id`, `category-id`, `categories`, `resource-id` and `timezone` on
+`account`, `service-id`, `event-id`, `category-id`, `categories`, `resource-id`, `events` and `timezone` on
 `<makeplans-booking>`
 can be changed while the page is open: the widget then shows the times of what
 they name. The other attributes are read once, when the widget starts.
@@ -365,6 +378,7 @@ by cloning your `<template data-part>` elements, and reads its texts from your
 | `data-steps` | An `<ol>` whose items get `is-done` and `is-current`. Three items are the time, details and done steps; with a service or category step, mark each item `data-for="category"`, `"service"`, `"time"`, `"details"` or `"done"`, and a `<b>` in it gets its number. |
 | `data-step="service"`, `data-services`, `template[data-part="service"]` | Only without `service-id`: the step where the visitor chooses a service, where the list goes, and the button (`data-service`) each service is made from, with `data-title`, `data-length` and `data-price`. The template can also be an element with that button inside it and, beside it, `data-description` for the service's description, in a `<details data-about>` or any element marked `data-about`, which is hidden for a service without one. A button marked `data-choose` in there chooses the service too. |
 | `data-events`, `template[data-part="event"]` | Only for a service with events: in the time step, where the list goes, and what each event is made from: a button marked `data-event`, or an element with it inside. In it, all optional: `data-event-when`, `data-event-title`, `data-event-resource`, `data-event-price`, `data-event-month` (a heading, shown on the first event of each month), `data-event-places` (with `data-left="{count} left"`, `data-full` and `data-closed` holding the texts), and `data-event-description` in an element marked `data-event-about`, where a button marked `data-choose-event` chooses the event too. `data-days` and `data-slots` are then hidden; put them in an element marked `data-picker`. |
+| `data-week`, `template[data-part="weekday"]`, `template[data-part="cell"]` | Optional, for a service that shows its events as a week; without `data-week` they are listed. In `data-week`: `data-week-days` (where the seven days go, with `data-all-day` holding the text for an event of whole days), `data-week-title`, buttons marked `data-week-turn="-1"`, `data-week-turn="1"` and `data-week-now`, `data-week-none` (shown in a week with nothing), and `data-week-chosen` for the event chosen, with `data-chosen-title`, `data-chosen-when`, `data-chosen-resource`, `data-chosen-places` (with `data-left`), `data-chosen-price`, `data-chosen-description` and a button marked `data-sign-up`. A day is made from the `weekday` part (`data-col-weekday`, `data-col-date`, and `data-cells` where its events go; it gets `data-today` and `data-none`), an event from the `cell` part: a button marked `data-cell`, with `data-cell-time`, `data-cell-title` and `data-cell-places` (with `data-left`, `data-full`, `data-closed`). The themed widget marks its card `data-wide` while the week shows. |
 | `data-more-events`, `data-seats`, `data-seats-select` | Optional: a button that lists twenty more events, and in the details step a `<select>` (and an element around it, shown with it) for how many the sign-up is for. |
 | `data-text-time`, `data-text-event` | Optional, on a heading or a step's name: its text for a service with times, and for one with events. |
 | `data-services-loading`, `data-services-empty`, `data-services-empty-text`, `data-services-retry` | Shown while the services load, and when there are none (`data-text-none`) or they can't be fetched (`data-text-error`). |
@@ -431,7 +445,8 @@ No dependencies but the client. The elements are tested in a browser: open
   cases it can show). `demo/cases.html` shows the cases side by side: an
   account with its own booking form, terms to accept, a service for several
   with prices by the time, full days, and refused and lapsed bookings.
-  `demo/events.html` has the services with events.
+  `demo/events.html` has the services with events, `demo/week.html` a week
+  of them.
 
 The files in `src/` share one scope and name each other's functions directly;
 the build wraps them together.
@@ -445,8 +460,9 @@ the build wraps them together.
   chosen.
 - Services booked by the time of day and services with events can be chosen,
   not gift cards or passes, nor services booked by the day.
-- Events are a list, soonest first; there is no calendar of them, and no
-  waitlist. A course over several occasions is listed as the API gives it:
+- Events are a list, soonest first, or a week calendar for a service set to
+  show them so. There is no calendar of all an account's events together,
+  and no waitlist. A course over several occasions is listed as the API gives it:
   one event for each occasion.
 - From your booking form, a hidden field is left out, and so is a field
   inside an `{% if %}` in the form.
