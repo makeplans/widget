@@ -9,7 +9,7 @@
 //    and times by cloning the <template data-part> elements. The page styles
 //    it. A part the page leaves out is skipped.
 // 2. Empty. The widget then draws itself in a shadow root, in the page's
-//    language (texts.json), and two attributes choose how:
+//    language (src/texts/), and two attributes choose how:
 //    template: the markup and layout, one of src/templates/. So far only
 //      "steps" (default).
 //    theme: the colours and styling, one of the blocks in themes.css: light
@@ -31,7 +31,10 @@
 // only offer times within these hours of the day, in the time zone shown),
 // timezone (the zone the page starts in, such as "Europe/Oslo"; default the
 // visitor's own) and locale (the customer's language for emails from
-// Makeplans, default the page's when the API has it).
+// Makeplans, default the widget's when the API has it).
+//
+// The language is not an attribute of the widget's: it is the lang of the
+// page, or of what the element is in, or its own (bookingLanguage).
 //
 // Times are shown in one time zone for the whole page: the visitor's own
 // until they choose another in a <select data-zone-select>, which the widget
@@ -141,13 +144,43 @@ function bookingConfig(el) {
     resource: parseInt(el.getAttribute('resource-id'), 10) || null,
     daysAhead: parseInt(el.getAttribute('days-ahead'), 10) || 14,
     hours: (el.getAttribute('hours') || '').split('-').map(Number),
-    locale: el.getAttribute('locale') || Makeplans.locale(bookingLocale),
+    locale: el.getAttribute('locale') || Makeplans.locale(bookingLanguage(el)),
     verification: el.getAttribute('verification') || 'code'
   };
 }
 
-// Dates and times are written in the page's language. Intl and the API know Norwegian as nb.
-var bookingLocale = (document.documentElement.lang === 'no' ? 'nb' : document.documentElement.lang) || undefined;
+// A language tag as Intl takes it ('en-GB'), undefined for one that is not a
+// tag at all ('en_GB'), which Intl would refuse. Intl and the API know
+// Norwegian as nb.
+function bookingTag(tag) {
+  try { tag = Intl.getCanonicalLocales(String(tag || '').trim())[0]; } catch (e) { return undefined; }
+  return tag ? tag.replace(/^no(?=-|$)/, 'nb') : undefined;
+}
+// The language an element is in, as HTML has it: the nearest lang above it,
+// its own included, also from inside another element's shadow root. A page
+// that names none is taken to be in the visitor's own language. Texts, dates,
+// times and numbers are all written in this one.
+function bookingLanguage(el) {
+  var tag;
+  for (var node = el; node && !tag; node = node.parentNode || node.host) {
+    if (node.getAttribute) tag = bookingTag(node.getAttribute('lang'));
+  }
+  return tag || bookingTag(navigator.language);
+}
+// The language of the texts for `language`: its own where src/texts/ has it,
+// else English
+function bookingSpoken(language) {
+  var lang = String(language || 'en').toLowerCase().split('-')[0];
+  if (lang === 'nn') lang = 'nb';
+  return typeof bookingTheme !== 'undefined' && bookingTheme.texts[lang] ? lang : 'en';
+}
+// Says of `el`, which holds the widget's texts, which language they are in
+// and which way they read: the page around it may be in another
+function bookingSpeak(el, language) {
+  var lang = bookingSpoken(language);
+  el.lang = lang;
+  el.dir = lang === 'ar' || lang === 'he' ? 'rtl' : 'ltr';
+}
 
 // The time zone every widget on the page shows its times in, by IANA name:
 // the visitor's own until the page (timezone="…") or the visitor says otherwise
@@ -162,15 +195,15 @@ function bookingIntl(locale, options, zone) {
   var key = [locale, zone, JSON.stringify(options)].join(' ');
   return bookingFormats[key] || (bookingFormats[key] = new Intl.DateTimeFormat(locale, Object.assign({timeZone: zone}, options)));
 }
-function bookingFormat(date, options) {
-  return bookingIntl(bookingLocale, options, bookingZone).format(date);
+function bookingFormat(language, date, options) {
+  return bookingIntl(language, options, bookingZone).format(date);
 }
-function bookingTime(date) {
-  return bookingFormat(date, {hour: 'numeric', minute: '2-digit'});
+function bookingTime(language, date) {
+  return bookingFormat(language, date, {hour: 'numeric', minute: '2-digit'});
 }
 // A day by its key ('YYYY-MM-DD'), which is the same day in every zone
-function bookingDay(day, options) {
-  return bookingIntl(bookingLocale, options, 'UTC').format(new Date(day + 'T12:00:00Z'));
+function bookingDay(language, day, options) {
+  return bookingIntl(language, options, 'UTC').format(new Date(day + 'T12:00:00Z'));
 }
 // The day key that is `days` after the day `day`
 function bookingDayAfter(day, days) {
@@ -204,18 +237,18 @@ function bookingRange(format, from, to) {
   }).join('');
 }
 // Those days as text: one day, or the first to the last
-function bookingDays(days, options) {
-  var format = bookingIntl(bookingLocale, options, 'UTC');
+function bookingDays(language, days, options) {
+  var format = bookingIntl(language, options, 'UTC');
   var from = new Date(days.from + 'T12:00:00Z');
   if (days.from === days.to) return format.format(from);
   return bookingRange(format, from, new Date(days.to + 'T12:00:00Z'));
 }
 // The first day of the week holding the day `day`, as a week starts in the
-// page's language (Monday where the browser can't say)
-function bookingWeekOf(day) {
+// language `language` (Monday where the browser can't say)
+function bookingWeekOf(language, day) {
   var first = 1;
   try {
-    var locale = new Intl.Locale(bookingLocale);
+    var locale = new Intl.Locale(language);
     var info = locale.getWeekInfo ? locale.getWeekInfo() : locale.weekInfo;
     if (info && info.firstDay) first = info.firstDay % 7;
   } catch (e) {}
@@ -367,14 +400,14 @@ function bookingAccount(cfg) {
   return bookingAccounts[cfg.api];
 }
 
-// A price in `currency` as the page's language writes it, without decimals
-// when it has none. Empty without a price or a currency.
-function bookingPrice(price, currency) {
+// A price in `currency` as `language` writes it, without decimals when it
+// has none. Empty without a price or a currency.
+function bookingPrice(language, price, currency) {
   price = Number(price);
   if (!(price > 0) || !currency) return '';
   var options = {style: 'currency', currency: currency};
   if (price % 1 === 0) options.minimumFractionDigits = options.maximumFractionDigits = 0;
-  try { return new Intl.NumberFormat(bookingLocale, options).format(price); } catch (error) { return ''; }
+  try { return new Intl.NumberFormat(language, options).format(price); } catch (error) { return ''; }
 }
 
 // A description as the account wrote it in Makeplans: a line or a whole page,
@@ -785,10 +818,9 @@ function bookingTaken(store, slot, resource) {
 // part names a page can style with ::part(): card, steps, heading, day,
 // slot, category, service, button, field, status, resource and logo; the
 // chosen day, time, category and service are also part "selected".
-// The ready-made widget's texts in the page's language, English where one is missing
-function bookingTexts() {
-  var lang = (bookingLocale || navigator.language || 'en').toLowerCase().split('-')[0];
-  return Object.assign({}, bookingTheme.texts.en, bookingTheme.texts[lang === 'no' || lang === 'nn' ? 'nb' : lang]);
+// The ready-made widget's texts in `language`, English where one is missing
+function bookingTexts(language) {
+  return Object.assign({}, bookingTheme.texts.en, bookingTheme.texts[bookingSpoken(language)]);
 }
 
 // accent="#rrggbb" as the theme's main colour. Text on it is white or near
@@ -835,11 +867,11 @@ function bookingLogo(el, root) {
 // The fields of the account's (or the service's) own booking form, as
 // form_fields in GET /client and on a service lists them, made into the
 // fields of the ready-made form. Name, email, phone and message are labelled
-// in the page's language; the others have the label the account gave them.
+// in the widget's language; the others have the label the account gave them.
 var bookingOwnLabels = {name: 'name', email: 'email', phone_number: 'phone', notes: 'notes'};
 var bookingAutofill = {name: 'name', email: 'email', phone_number: 'tel', street: 'street-address', postal_code: 'postal-code', city: 'address-level2', state: 'address-level1', country_code: 'country', date_of_birth: 'bday'};
 var bookingCountries = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW';
-function bookingField(entry, texts) {
+function bookingField(entry, texts, language) {
   var name = entry && entry.name;
   var own = !entry.custom;
   // The terms and the number of people have their own places; a hidden field has nothing to ask
@@ -852,11 +884,11 @@ function bookingField(entry, texts) {
   var option = function(value, said) { return new Option(said === undefined ? value : said, value); };
   if (own && name === 'country_code') {
     var names = null;
-    try { names = new Intl.DisplayNames(bookingLocale, {type: 'region'}); } catch (e) {}
+    try { names = new Intl.DisplayNames(language, {type: 'region'}); } catch (e) {}
     field = document.createElement('select');
     field.append.apply(field, [option('', '')].concat(bookingCountries.split(' ').map(function(code) {
       return option(code, (names && names.of(code)) || code);
-    }).sort(function(a, b) { return a.text.localeCompare(b.text, bookingLocale); })));
+    }).sort(function(a, b) { return a.text.localeCompare(b.text, language); })));
   } else if (entry.type === 'select' && Array.isArray(entry.options)) {
     field = document.createElement('select');
     field.append.apply(field, [option('', '')].concat(entry.options.map(function(o) {
@@ -911,7 +943,7 @@ function bookingStyles(root, css) {
 }
 
 function bookingThemed(el) {
-  var texts = bookingTexts();
+  var texts = bookingTexts(el.language);
   var escape = function(text) {
     return text.replace(/[&<>"]/g, function(c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; });
   };
@@ -920,6 +952,7 @@ function bookingThemed(el) {
   var root = el.attachShadow({mode: 'open'});
   root.innerHTML = html;
   bookingStyles(root, bookingTheme.themes + template.css);
+  bookingSpeak(root.querySelector('.mb-card'), el.language);
 
   var asked = {name: true, email: true};
   (el.getAttribute('fields') || 'name email phonenumber notes').split(/[\s,]+/).forEach(function(name) {
@@ -936,6 +969,7 @@ function bookingThemed(el) {
     var dialog = document.createElement('dialog');
     dialog.className = 'mb-host';
     dialog.setAttribute('aria-label', texts.title);
+    bookingSpeak(dialog, el.language);
     dialog.appendChild(root.querySelector('.mb-card'));
     dialog.firstChild.insertAdjacentHTML('beforeend', '<button type="button" class="mb-close" data-close aria-label="' + escape(texts.close) +
       '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>');
@@ -966,6 +1000,8 @@ class MakeplansBooking extends HTMLElement {
     if (document.readyState === 'loading') return document.addEventListener('DOMContentLoaded', this.connectedCallback.bind(this), {once: true});
     var self = this;
     this.root = this;
+    // Read once, here: the texts are written into the card now
+    this.language = bookingLanguage(this);
     if (!this.querySelector('[data-step]')) {
       if (typeof bookingTheme === 'undefined') return console.error('<makeplans-booking> has no markup, and this build of the widget has no theme.');
       this.root = bookingThemed(this);
@@ -999,7 +1035,7 @@ class MakeplansBooking extends HTMLElement {
       }
       else if (button.hasAttribute('data-sign-up')) { if (self.elsewhere) self.handoff(); else self.go('details'); }
       else if (button.hasAttribute('data-week-turn')) { self.week = bookingDayAfter(self.week, 7 * button.getAttribute('data-week-turn')); self.store.set({slot: null}); }
-      else if (button.hasAttribute('data-week-now')) { self.week = bookingWeekOf(bookingParts(new Date()).day); self.store.set({slot: null}); }
+      else if (button.hasAttribute('data-week-now')) { self.week = bookingWeekOf(self.language, bookingParts(new Date()).day); self.store.set({slot: null}); }
       else if (button.hasAttribute('data-page')) self.turn(+button.getAttribute('data-page'));
       else if (button.hasAttribute('data-continue')) { if (self.elsewhere) self.handoff(); else self.go('details'); }
       else if (button.hasAttribute('data-back')) self.go('time');
@@ -1023,7 +1059,7 @@ class MakeplansBooking extends HTMLElement {
       var step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[event.key];
       if (!step || event.target.getAttribute('role') !== 'radio') return;
       var radios = Array.from(event.target.closest('[data-days], [data-slots]').querySelectorAll('[role=radio]'));
-      var next = radios[radios.indexOf(event.target) + (document.dir === 'rtl' ? -step : step)];
+      var next = radios[radios.indexOf(event.target) + (getComputedStyle(event.target).direction === 'rtl' ? -step : step)];
       if (next) { event.preventDefault(); next.focus(); next.click(); }
     });
 
@@ -1320,13 +1356,13 @@ class MakeplansBooking extends HTMLElement {
     var sign = JSON.stringify(entries);
     if (sign === this.shaped) return;
     this.shaped = sign;
-    var texts = bookingTexts();
+    var texts = bookingTexts(self.language);
     var form = this.root.querySelector('form');
     var before = form.querySelector('[data-terms]') || form.querySelector('[data-submit]');
     form.querySelectorAll('[data-field]').forEach(function(label) { label.remove(); });
     this.places = {}; // where each field's value goes in the booking, by the field's name
     entries.forEach(function(entry) {
-      var label = bookingField(entry, texts);
+      var label = bookingField(entry, texts, self.language);
       if (!label) return;
       self.places[label.querySelector('[name]').name] = entry;
       form.insertBefore(label, before);
@@ -1504,8 +1540,8 @@ class MakeplansBooking extends HTMLElement {
       button.setAttribute('data-key', service.id);
       if (choose) choose.setAttribute('data-key', service.id);
       node.querySelector('[data-title]').textContent = service.title;
-      if (minutes) minutes.textContent = service.interval ? new Intl.NumberFormat(bookingLocale, {style: 'unit', unit: 'minute'}).format(service.interval) : '';
-      if (price) price.textContent = bookingPrice(service.price, self.currency);
+      if (minutes) minutes.textContent = service.interval ? new Intl.NumberFormat(self.language, {style: 'unit', unit: 'minute'}).format(service.interval) : '';
+      if (price) price.textContent = bookingPrice(self.language, service.price, self.currency);
       if (description) description.replaceChildren.apply(description, shown ? [bookingRich(service)] : []);
       if (about) {
         about.hidden = !description || !description.childNodes.length;
@@ -1584,7 +1620,7 @@ class MakeplansBooking extends HTMLElement {
     this.part('empty').hidden = this.state !== 'error' && !full;
     // Full, with free times further on: says when, with a button to go there
     var next = full && this.store.next && this.part('empty-text').getAttribute('data-text-next');
-    this.part('empty-text').textContent = next ? next.replace('{date}', bookingDay(this.store.next, {weekday: 'long', day: 'numeric', month: 'long'})) : this.part('empty-text').getAttribute(full ? (eventful && this.part('empty-text').hasAttribute('data-text-none') ? 'data-text-none' : 'data-text-full') : 'data-text-error');
+    this.part('empty-text').textContent = next ? next.replace('{date}', bookingDay(self.language, this.store.next, {weekday: 'long', day: 'numeric', month: 'long'})) : this.part('empty-text').getAttribute(full ? (eventful && this.part('empty-text').hasAttribute('data-text-none') ? 'data-text-none' : 'data-text-full') : 'data-text-error');
     this.part('retry').hidden = full;
     this.part('next').hidden = !next;
     // In another zone the days are other days, and the tallest another height
@@ -1597,7 +1633,7 @@ class MakeplansBooking extends HTMLElement {
     this.part('zone').textContent = this.zone();
     this.zones();
     var any = this.store.slots && this.store.slots[0];
-    if (any) this.part('duration').textContent = new Intl.NumberFormat(bookingLocale, {style: 'unit', unit: 'minute'}).format(Math.round((any.end - any.start) / 60000));
+    if (any) this.part('duration').textContent = new Intl.NumberFormat(self.language, {style: 'unit', unit: 'minute'}).format(Math.round((any.end - any.start) / 60000));
 
     if (this.state === 'ready' && !full && weekly) this.renderWeek(slot);
     else if (this.state === 'ready' && !full && eventful) this.renderEvents();
@@ -1656,7 +1692,7 @@ class MakeplansBooking extends HTMLElement {
       if (seats.getAttribute('data-span') !== range.min + '-' + range.max) {
         seats.setAttribute('data-span', range.min + '-' + range.max);
         seats.replaceChildren.apply(seats, Array.from({length: Math.min(range.max - range.min + 1, 100)}, function(none, i) {
-          return new Option(new Intl.NumberFormat(bookingLocale).format(range.min + i), range.min + i);
+          return new Option(new Intl.NumberFormat(self.language).format(range.min + i), range.min + i);
         }));
       }
       seats.value = store.people();
@@ -1668,14 +1704,14 @@ class MakeplansBooking extends HTMLElement {
       if (counter.getAttribute('data-span') !== span) {
         counter.setAttribute('data-span', span);
         counter.replaceChildren.apply(counter, Array.from({length: Math.min(store.max - store.min + 1, 100)}, function(none, i) {
-          return new Option(new Intl.NumberFormat(bookingLocale).format(store.min + i), store.min + i);
+          return new Option(new Intl.NumberFormat(self.language).format(store.min + i), store.min + i);
         }));
       }
       counter.value = store.people();
-      this.part('count-label').textContent = counter.getAttribute('aria-label') + ' ' + new Intl.NumberFormat(bookingLocale).format(store.people());
+      this.part('count-label').textContent = counter.getAttribute('aria-label') + ' ' + new Intl.NumberFormat(self.language).format(store.people());
     }
     this.root.querySelectorAll('[data-count-text]').forEach(function(el) {
-      el.textContent = (many || eventful) && store.people() > 1 ? el.getAttribute('data-label') + ' ' + new Intl.NumberFormat(bookingLocale).format(store.people()) : '';
+      el.textContent = (many || eventful) && store.people() > 1 ? el.getAttribute('data-label') + ' ' + new Intl.NumberFormat(self.language).format(store.people()) : '';
     });
     // What the time chosen costs, for as many as it is for: the time's own
     // price where it has one, else the service's. An event costs only what
@@ -1683,7 +1719,7 @@ class MakeplansBooking extends HTMLElement {
     var each = slot && slot.raw.price != null ? slot.raw.price : (eventful ? null : store.price);
     // Like the time itself, it stays as it was once the booking is made and the time no longer offered
     if (slot) {
-      var total = bookingPrice(Number(each) * store.people(), this.currency);
+      var total = bookingPrice(self.language, Number(each) * store.people(), this.currency);
       this.root.querySelectorAll('[data-total]').forEach(function(el) { el.textContent = total; });
     }
     // The account's terms: a box to tick, only for an account that requires
@@ -1725,7 +1761,7 @@ class MakeplansBooking extends HTMLElement {
       var choose = node.querySelector('[data-choose-event]'); // at the end of the description
       var description = node.querySelector('[data-event-description]');
       var about = node.querySelector('[data-event-about]');
-      var heading = set('month', bookingDay(slot.day, {month: 'long', year: 'numeric'}));
+      var heading = set('month', bookingDay(self.language, slot.day, {month: 'long', year: 'numeric'}));
       if (heading) heading.hidden = slot.day.slice(0, 7) === month;
       month = slot.day.slice(0, 7);
       button.setAttribute('data-key', slot.id);
@@ -1734,9 +1770,9 @@ class MakeplansBooking extends HTMLElement {
       set('when', self.when(slot));
       set('title', raw.title && (!raw.service || raw.title !== raw.service.title) ? raw.title : '');
       set('resource', raw.resource && !self.cfg.resource ? raw.resource.title : '');
-      set('price', bookingPrice(raw.price, self.currency));
+      set('price', bookingPrice(self.language, raw.price, self.currency));
       // Full, closed for sign-up, or how many places are left when they are few
-      if (places) places.textContent = !can ? places.getAttribute(left != null && left < store.seats(slot).min ? 'data-full' : 'data-closed') : (left != null && left <= 5 ? (places.getAttribute('data-left') || '').replace('{count}', new Intl.NumberFormat(bookingLocale).format(left)) : '');
+      if (places) places.textContent = !can ? places.getAttribute(left != null && left < store.seats(slot).min ? 'data-full' : 'data-closed') : (left != null && left <= 5 ? (places.getAttribute('data-left') || '').replace('{count}', new Intl.NumberFormat(self.language).format(left)) : '');
       if (description) description.replaceChildren.apply(description, described ? [bookingRich(raw)] : []);
       if (about) {
         about.hidden = !description || !description.childNodes.length;
@@ -1759,19 +1795,19 @@ class MakeplansBooking extends HTMLElement {
     var held = Object.keys(on).sort();
     var today = bookingParts(new Date()).day;
     // From this week to the week of the last event; it starts on the first with any
-    var first = [bookingWeekOf(today), bookingWeekOf(held[0])].sort()[0];
-    var last = bookingWeekOf(held[held.length - 1]);
+    var first = [bookingWeekOf(self.language, today), bookingWeekOf(self.language, held[0])].sort()[0];
+    var last = bookingWeekOf(self.language, held[held.length - 1]);
     // An event chosen elsewhere (a link to it, another widget) decides the week
-    if (slot && slot !== this.seen) this.week = bookingWeekOf(slot.days ? slot.days.from : slot.day);
-    if (!this.week || this.week < first || this.week > last) this.week = bookingWeekOf(held.filter(function(day) { return day >= today; })[0] || held[0]);
+    if (slot && slot !== this.seen) this.week = bookingWeekOf(self.language, slot.days ? slot.days.from : slot.day);
+    if (!this.week || this.week < first || this.week > last) this.week = bookingWeekOf(self.language, held.filter(function(day) { return day >= today; })[0] || held[0]);
     this.seen = slot;
     var week = this.week;
     var days = [0, 1, 2, 3, 4, 5, 6].map(function(n) { return bookingDayAfter(week, n); });
-    this.part('week-title').textContent = bookingDays({from: days[0], to: days[6]}, {day: 'numeric', month: 'long', year: 'numeric'});
+    this.part('week-title').textContent = bookingDays(self.language, {from: days[0], to: days[6]}, {day: 'numeric', month: 'long', year: 'numeric'});
     this.root.querySelectorAll('[data-week-turn]').forEach(function(button) {
       button.disabled = button.getAttribute('data-week-turn') < 0 ? week <= first : week >= last;
     });
-    this.part('week-now').disabled = week === bookingWeekOf(today);
+    this.part('week-now').disabled = week === bookingWeekOf(self.language, today);
     this.part('week-none').hidden = days.some(function(day) { return on[day]; });
 
     var list = this.part('week-days');
@@ -1784,10 +1820,10 @@ class MakeplansBooking extends HTMLElement {
       };
       column.toggleAttribute('data-today', day === today);
       column.toggleAttribute('data-none', !events.length);
-      set(column, 'col-weekday', bookingDay(day, {weekday: 'short'}));
+      set(column, 'col-weekday', bookingDay(self.language, day, {weekday: 'short'}));
       set(column, 'col-date', +day.slice(8));
       var name = column.querySelector('[data-col-name]');
-      if (name) name.setAttribute('aria-label', bookingDay(day, {weekday: 'long', day: 'numeric', month: 'long'}));
+      if (name) name.setAttribute('aria-label', bookingDay(self.language, day, {weekday: 'long', day: 'numeric', month: 'long'}));
       self.fill(column.querySelector('[data-cells]') || column, 'cell', events, function(node, s) {
         var button = node.matches('[data-cell]') ? node : node.querySelector('[data-cell]') || node;
         var raw = s.raw;
@@ -1799,9 +1835,9 @@ class MakeplansBooking extends HTMLElement {
         button.disabled = !can;
         button.setAttribute('aria-label', self.when(s) + ', ' + title);
         if (s === slot) button.setAttribute('aria-current', 'true');
-        set(node, 'cell-time', s.days ? list.getAttribute('data-all-day') : bookingTime(s.start));
+        set(node, 'cell-time', s.days ? list.getAttribute('data-all-day') : bookingTime(self.language, s.start));
         set(node, 'cell-title', title);
-        if (places) places.textContent = !can ? places.getAttribute(left != null && left < store.seats(s).min ? 'data-full' : 'data-closed') : (left != null && left <= 5 ? (places.getAttribute('data-left') || '').replace('{count}', new Intl.NumberFormat(bookingLocale).format(left)) : '');
+        if (places) places.textContent = !can ? places.getAttribute(left != null && left < store.seats(s).min ? 'data-full' : 'data-closed') : (left != null && left <= 5 ? (places.getAttribute('data-left') || '').replace('{count}', new Intl.NumberFormat(self.language).format(left)) : '');
       });
     });
 
@@ -1820,8 +1856,8 @@ class MakeplansBooking extends HTMLElement {
     put('title', raw.title || (raw.service && raw.service.title) || '');
     put('when', this.when(slot));
     put('resource', raw.resource && !this.cfg.resource ? raw.resource.title : '');
-    put('price', bookingPrice(raw.price, this.currency));
-    if (places) places.textContent = left != null && left <= 5 ? (places.getAttribute('data-left') || '').replace('{count}', new Intl.NumberFormat(bookingLocale).format(left)) : '';
+    put('price', bookingPrice(self.language, raw.price, this.currency));
+    if (places) places.textContent = left != null && left <= 5 ? (places.getAttribute('data-left') || '').replace('{count}', new Intl.NumberFormat(self.language).format(left)) : '';
     if (description && description.getAttribute('data-for') !== slot.id) {
       description.setAttribute('data-for', slot.id);
       description.replaceChildren.apply(description, this.getAttribute('descriptions') !== 'false' ? [bookingRich(raw)] : []);
@@ -1838,16 +1874,16 @@ class MakeplansBooking extends HTMLElement {
       buttons[0].disabled = this.first === 0;
       buttons[1].disabled = this.first + 5 >= days.length;
     }
-    var months = [shown[0], shown[shown.length - 1]].map(function(day) { return bookingDay(day, {month: 'long'}); });
+    var months = [shown[0], shown[shown.length - 1]].map(function(day) { return bookingDay(self.language, day, {month: 'long'}); });
     this.part('month').textContent = months[0] === months[1] ? months[0] : months.join(' – ');
 
     this.fill(this.part('days'), 'day', shown, function(button, day) {
       button.setAttribute('data-key', day);
       button.setAttribute('aria-checked', day === self.day);
       if (button.hasAttribute('part')) button.part.toggle('selected', day === self.day);
-      button.setAttribute('aria-label', bookingDay(day, {weekday: 'long', day: 'numeric', month: 'long'}));
+      button.setAttribute('aria-label', bookingDay(self.language, day, {weekday: 'long', day: 'numeric', month: 'long'}));
       button.tabIndex = day === self.day ? 0 : -1;
-      button.querySelector('[data-weekday]').textContent = bookingDay(day, {weekday: 'short'});
+      button.querySelector('[data-weekday]').textContent = bookingDay(self.language, day, {weekday: 'short'});
       button.querySelector('[data-date]').textContent = +day.slice(8);
     });
 
@@ -1865,7 +1901,7 @@ class MakeplansBooking extends HTMLElement {
 
     var go = this.part('continue');
     go.disabled = !slot;
-    go.textContent = slot ? go.getAttribute('data-label') + ' · ' + bookingFormat(slot.start, {weekday: 'short', day: 'numeric', month: 'short'}) + ', ' + bookingTime(slot.start) : go.getAttribute('data-idle');
+    go.textContent = slot ? go.getAttribute('data-label') + ' · ' + bookingFormat(self.language, slot.start, {weekday: 'short', day: 'numeric', month: 'short'}) + ', ' + bookingTime(self.language, slot.start) : go.getAttribute('data-idle');
   }
 
   // The times of a day: morning and afternoon, each a heading and a grid
@@ -1880,7 +1916,7 @@ class MakeplansBooking extends HTMLElement {
     var first = slot || slots[0];
     // A time's price (the API gives one for a service whose price changes
     // through the day or week) is on its button where the day has several
-    var prices = slots.map(function(s) { return bookingPrice(s.raw.price, self.currency); });
+    var prices = slots.map(function(s) { return bookingPrice(self.language, s.raw.price, self.currency); });
     var varies = prices.some(function(price) { return price !== prices[0]; });
     this.fill(list, 'group', groups, function(node, group) {
       node.querySelector('[data-label]').textContent = list.getAttribute(group.label);
@@ -1892,8 +1928,8 @@ class MakeplansBooking extends HTMLElement {
         // The page's own template can be the bare button
         var time = button.querySelector('[data-time]');
         var cost = button.querySelector('[data-slot-price]');
-        (time || button).textContent = bookingTime(s.start);
-        if (cost) cost.textContent = varies ? bookingPrice(s.raw.price, self.currency) : '';
+        (time || button).textContent = bookingTime(self.language, s.start);
+        if (cost) cost.textContent = varies ? bookingPrice(self.language, s.raw.price, self.currency) : '';
       });
     });
   }
@@ -1901,15 +1937,15 @@ class MakeplansBooking extends HTMLElement {
   // When a time or an event is: its day and times, or for an event that
   // lasts whole days, the day or the first and last of them
   when(slot) {
-    if (slot.days) return bookingDays(slot.days, {weekday: 'short', day: 'numeric', month: 'short'});
-    var format = bookingIntl(bookingLocale, {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}, bookingZone);
+    if (slot.days) return bookingDays(this.language, slot.days, {weekday: 'short', day: 'numeric', month: 'short'});
+    var format = bookingIntl(this.language, {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}, bookingZone);
     return bookingRange(format, slot.start, slot.end);
   }
 
   // The zone the times are shown in, by name ("Central European Time")
   zone() {
     try {
-      var parts = bookingIntl(bookingLocale, {timeZoneName: 'longGeneric'}, bookingZone).formatToParts(new Date());
+      var parts = bookingIntl(this.language, {timeZoneName: 'longGeneric'}, bookingZone).formatToParts(new Date());
       return parts.filter(function(p) { return p.type === 'timeZoneName'; })[0].value;
     } catch (e) {
       return bookingZone;

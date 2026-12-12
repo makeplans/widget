@@ -1,0 +1,81 @@
+---
+title: "Makeplans widget: languages"
+description: "Internationalisation (i18n) in the Makeplans booking widget. It speaks the language of the page it is on: its texts, its dates and prices, and the way it reads. Twenty languages, with nothing to set up."
+layout: demo
+head: |
+  <link rel="stylesheet" href="demo.css">
+  <style>
+    .try { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 1rem 0; }
+    .try select { padding: .5rem .7rem; font: inherit; color: inherit; background: var(--color-paper); border: 1px solid var(--color-line); border-radius: var(--radius-md); }
+  </style>
+---
+  <div class="page">
+    <h1>Languages</h1>
+    <p class="lead">The widget speaks the language of the page it is on, so there is no internationalisation (i18n) to do yourself. There is nothing to set up: it reads the <code>lang</code> your page already has, as in <code>&lt;html lang="nb"&gt;</code>.</p>
+
+    <h2 id="page">The page's language</h2>
+    <p>This page is in English, so the widget would be too. A <code>lang</code> nearer the widget counts before the page's: on a section of the page, or on the tag itself, as here. The texts, the dates, the times and the prices all follow it.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="1" lang="nb"></makeplans-booking>
+    </div>
+
+    <h2 id="section">One page, several languages</h2>
+    <p>Each widget follows the part of the page it is in, so a page with a German section gets a German widget there. The same goes for the next free times.</p>
+    <div class="example" data-show>
+      <section lang="de">
+        <makeplans-times account="example" service-id="2"></makeplans-times>
+      </section>
+    </div>
+
+    <h2 id="direction">Right to left</h2>
+    <p>In Arabic and Hebrew the widget reads from right to left, also on a page that reads the other way.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="1" lang="ar"></makeplans-booking>
+    </div>
+
+    <h2 id="region">Dates, times and prices</h2>
+    <p>They are written the way the language writes them. <code>en</code> is read as American English, with times as 1:00 PM; <code>es</code> is Spanish, and writes 13:00.</p>
+    <div class="example" data-show>
+      <makeplans-times account="example" service-id="1" lang="en"></makeplans-times>
+      <makeplans-times account="example" service-id="1" lang="es"></makeplans-times>
+    </div>
+
+    <h2 id="other">A language the widget does not have</h2>
+    <p>The texts are then in English, and the dates, times and prices still in the page's language. Here the page says Finnish.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="2" lang="fi"></makeplans-booking>
+    </div>
+
+    <h2 id="all">All twenty</h2>
+    <p>Choose a language to see the widget in it.</p>
+    <p class="try"><label for="try-lang">Language</label> <select id="try-lang"></select></p>
+    <div class="example" id="try"></div>
+
+    <p class="note">What your account wrote stays as you wrote it: the names and descriptions of services, your own form fields and your terms. A page without any <code>lang</code> gets the language of the visitor's browser. The language is read when the widget is put in the page; a page that changes language without loading again puts in a new tag.</p>
+  </div>
+  <script src="show-code.js"></script>
+  <script src="dummy.js"></script>
+  <script src="../dist/makeplans-widget.js"></script>
+  <script>
+    // The widget in the language chosen: a new tag each time, as the language
+    // is read when the tag is put in the page
+    (function() {
+      var select = document.getElementById('try-lang');
+      var place = document.getElementById('try');
+      ['ar', 'cs', 'da', 'de', 'en', 'es', 'fr', 'he', 'it', 'lt', 'lv', 'ms', 'nb', 'nl', 'pl', 'pt', 'ru', 'sl', 'sq', 'sv'].forEach(function(code) {
+        var name = code;
+        try { name = new Intl.DisplayNames([code], {type: 'language'}).of(code); } catch (e) {}
+        select.add(new Option(name + ' (' + code + ')', code));
+      });
+      var show = function() {
+        var widget = document.createElement('makeplans-booking');
+        widget.setAttribute('account', 'example');
+        widget.setAttribute('service-id', '1');
+        widget.setAttribute('lang', select.value);
+        place.replaceChildren(widget);
+      };
+      select.value = 'fr';
+      select.addEventListener('change', show);
+      show();
+    })();
+  </script>

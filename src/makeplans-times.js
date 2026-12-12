@@ -35,15 +35,17 @@ class MakeplansTimes extends HTMLElement {
     var bar = this.closest('[data-booking-bar]');
     bookingStart(this);
     var cfg = bookingConfig(this);
+    var language = bookingLanguage(this);
     var list = null; // the ready-made row
     var texts;
 
     if (!template) {
       if (typeof bookingTheme === 'undefined') return console.error('<makeplans-times> has no <template>, and this build of the widget has no theme.');
-      texts = bookingTexts();
+      texts = bookingTexts(language);
       var root = this.attachShadow({mode: 'open'});
       root.innerHTML = '<div class="mt" part="times"></div>';
       list = root.firstElementChild;
+      bookingSpeak(list, language);
       bookingStyles(root, bookingTheme.themes + bookingTheme.times);
       for (var i = 0; i < count; i++) list.appendChild(document.createElement('i'));
       bookingAccent(this);
@@ -78,8 +80,8 @@ class MakeplansTimes extends HTMLElement {
         last = slot.start;
         return true;
       }).slice(0, count).map(function(slot) {
-        if (slot.days) return link(slot, bookingDays(slot.days, {weekday: 'short', day: 'numeric', month: 'short'}));
-        return link(slot, bookingFormat(slot.start, events ? {weekday: 'short', day: 'numeric', month: 'short'} : {weekday: 'short'}) + ' ' + bookingTime(slot.start));
+        if (slot.days) return link(slot, bookingDays(language, slot.days, {weekday: 'short', day: 'numeric', month: 'short'}));
+        return link(slot, bookingFormat(language, slot.start, events ? {weekday: 'short', day: 'numeric', month: 'short'} : {weekday: 'short'}) + ' ' + bookingTime(language, slot.start));
       });
       // The same times read differently in another zone
       var stamps = bookingZone + picked.map(function(el) { return el.getAttribute('data-booking-time'); }).join();

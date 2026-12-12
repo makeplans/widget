@@ -5,7 +5,8 @@
     ['Make it yours', [
       ['themes.html', 'Themes'],
       ['styling.html', 'Match your brand'],
-      ['custom.html', 'Your own markup']
+      ['custom.html', 'Your own markup'],
+      ['languages.html', 'Languages (i18n)']
     ]],
     ['Ways to use it', [
       ['inline.html', 'A booking form in the page'],

@@ -56,8 +56,8 @@ Put the tag where the form should be. Demo: `demo/inline.html`.
 <makeplans-booking account="youraccount" service-id="15"></makeplans-booking>
 ```
 
-The widget follows your page's language (`<html lang="…">`) and uses your
-page's font.
+The widget follows your page's language (`<html lang="…">`, see
+[Languages](#languages-and-accessibility)) and uses your page's font.
 
 The form asks for the details your booking form in Makeplans asks for, with
 your labels and what you have made required. To ask for something else on a
@@ -270,7 +270,7 @@ There is no waitlist in the widget: a full event can't be chosen.
 | `days-ahead` | How many days ahead to offer times: today and this many days after it, as the days are in the time zone shown. Default 14. |
 | `hours` | Only offer times within these hours of the day, such as `7-21`, in the time zone shown. Useful when visitors are in other time zones. |
 | `timezone` | The time zone the page starts in, such as `Europe/Oslo`. Default: the visitor's own. See below. |
-| `locale` | The customer's language for emails from Makeplans. Default: the page's language. |
+| `locale` | The customer's language for emails from Makeplans. Default: the widget's language, which is your page's. See [Languages](#languages-and-accessibility). |
 | `verification` | Only for accounts set to confirm bookings with a link in an email: `link`. See below. |
 | `count` | On `<makeplans-times>`: how many times to show. Default 3. |
 
@@ -331,10 +331,36 @@ the terms on your booking site. There is nothing to set up on the page.
 
 ## Languages and accessibility
 
-The texts come in cs, da, de, en, es, fr, he, it, lt, lv, ms, nb, nl, pl, pt,
-ru, sl, sq, sv and ar, chosen by `<html lang="…">`, with English for any other
-language. Dates and times are written the way that language writes them. The
-names in the list of time zones are not translated (`Europe/Oslo`).
+The widget speaks the language of the page it is on, with nothing to set up:
+its internationalisation (i18n) is built in.
+Its texts come in ar, cs, da, de, en, es, fr, he, it, lt, lv, ms, nb, nl, pl,
+pt, ru, sl, sq and sv ([see them](https://widget.makeplans.com/demo/languages.html)).
+
+Which language it is in, the first of these that is there:
+
+1. The nearest `lang` above the widget, which for most pages is
+   `<html lang="…">`. A `lang` on a section of the page, or on the widget's
+   own tag, counts before the page's, so one page can have widgets in several
+   languages.
+2. The language of the visitor's browser, on a page that names none.
+
+In a language the widget has no texts for, the texts are in English.
+
+- **Dates, times, prices and numbers** are written the way the language
+  writes them, by the visitor's browser, also in a language the widget has no
+  texts for. `en` is American English, with times as 2:30 PM; `es` is Spanish,
+  and writes 14:30. The whole of `lang` counts, so `en-GB` writes 14:30 too.
+- **Right to left:** in Arabic and Hebrew the widget reads from right to left,
+  also on a page that reads the other way.
+- **Screen readers** are told which language the widget's texts are in.
+- **What your account wrote** is shown as you wrote it: the names and
+  descriptions of services, your own form fields and your terms.
+- **Emails from Makeplans** to the customer are in the widget's language
+  where Makeplans has it (not Arabic), or in the one `locale` names.
+- The names in the list of time zones are not translated (`Europe/Oslo`).
+
+The language is read once, when the widget is put in the page. A page that
+changes language without loading again puts in a new tag.
 
 The widget can be used with the keyboard alone, and is built for screen
 readers: days and times are radio groups moved through with the arrow keys,
@@ -448,7 +474,10 @@ page is this README in a layout of its own.
 - `src/times.css`: the ready-made `<makeplans-times>`.
 - `src/templates/<name>.html` and `<name>.css`: a template's markup and
   layout, written with the theme variables. The build picks up every pair.
-- `src/texts.json`: the texts, by language. `{key}` in a template is a text.
+- `src/texts/<language>.json`: the texts, one file for each language, with
+  the same keys in all of them. `{key}` in a template is a text. A new text
+  goes into every file in the same change (`en.json` first: the tests then
+  name the languages that lack it), and a new file is a new language.
 - `demo/`: one page per use case, on dummy data (`demo/dummy.js` lists the
   cases it can show). `demo/cases.html` shows the cases side by side: an
   account with its own booking form, terms to accept, a service for several

@@ -5,13 +5,24 @@ const fs = require('fs');
 const path = require('path');
 
 const src = name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
-const texts = JSON.parse(src('texts.json'));
+const texts = {};
+for (const file of fs.readdirSync(path.join(__dirname, '../src/texts')).filter(name => name.endsWith('.json'))) {
+  texts[file.replace('.json', '')] = JSON.parse(src('texts/' + file));
+}
 const keys = Object.keys(texts.en).sort();
 
 test('every language has every text', () => {
   for (const lang of Object.keys(texts)) {
     assert.deepEqual(Object.keys(texts[lang]).sort(), keys, lang);
     for (const key of keys) assert.ok(texts[lang][key].trim(), lang + '.' + key);
+  }
+});
+
+// {count} and {date} are filled in by the script, whatever the language
+test('every language fills in what English fills in', () => {
+  const filled = text => (text.match(/\{\w+\}/g) || []).sort();
+  for (const lang of Object.keys(texts)) {
+    for (const key of keys) assert.deepEqual(filled(texts[lang][key]), filled(texts.en[key]), lang + '.' + key);
   }
 });
 

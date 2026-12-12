@@ -17,7 +17,12 @@ fs.readdirSync(path.join(__dirname, 'src', 'templates')).filter(file => file.end
   const name = file.replace('.html', '');
   templates[name] = {html: src('templates/' + file).replace(/\n\s*/g, ''), css: css(src('templates/' + name + '.css'))};
 });
-const theme = 'var bookingTheme = ' + JSON.stringify({themes: css(src('themes.css')), templates: templates, times: css(src('times.css')), texts: JSON.parse(src('texts.json'))}) + ';';
+// Every src/texts/<language>.json is a language the widget has
+const texts = {};
+fs.readdirSync(path.join(__dirname, 'src', 'texts')).filter(file => file.endsWith('.json')).sort().forEach(file => {
+  texts[file.replace('.json', '')] = JSON.parse(src('texts/' + file));
+});
+const theme = 'var bookingTheme = ' + JSON.stringify({themes: css(src('themes.css')), templates: templates, times: css(src('times.css')), texts: texts}) + ';';
 
 // One scope for all the files, as they name each other's functions directly
 const bundle = parts => '(function() {\n' + parts.join('\n') + '\n})();\n';

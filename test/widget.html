@@ -1463,6 +1463,64 @@
         assert(srcs.join() === 'makeplans-logo-mono.svg,makeplans-logo-mono-dark.svg,makeplans-logo-mono.svg,makeplans-logo.svg', 'in one colour with logo="mono" and theme="mono", unless logo="color": ' + srcs);
         assert(!roots[1].querySelector('[data-logo]'), 'left out with logo="false"');
         assert(roots[2].querySelector('dialog .mb-card [data-logo]'), 'also in the popup');
+      },
+      'language: the nearest lang above the widget, its own first, with its dates': async function() {
+        await mount('<section lang="de"><makeplans-booking account="example" service-id="90"></makeplans-booking></section>' +
+          '<section lang="de"><makeplans-booking account="example" service-id="91" lang="nb"></makeplans-booking></section>');
+        var widgets = Array.from(stage.querySelectorAll('makeplans-booking'));
+        await widgets[1].load();
+        var heading = function(widget) { return widget.shadowRoot.querySelector('[data-step="time"] h3').textContent; };
+        assert(heading(widgets[0]) === 'Zeit auswählen', 'the section\'s language: ' + heading(widgets[0]));
+        assert(heading(widgets[1]) === 'Velg en tid', 'the tag\'s own before it: ' + heading(widgets[1]));
+        var card = widgets[0].shadowRoot.querySelector('.mb-card');
+        assert(card.lang === 'de' && card.dir === 'ltr', 'the card says its language: ' + card.lang + ' ' + card.dir);
+        var day = widgets[0].shadowRoot.querySelector('[data-day]');
+        var weekday = new Intl.DateTimeFormat('de', {weekday: 'short', timeZone: 'UTC'}).format(new Date(day.getAttribute('data-key') + 'T12:00:00Z'));
+        assert(day.querySelector('[data-weekday]').textContent === weekday, 'days as German writes them: ' + day.querySelector('[data-weekday]').textContent);
+        await book(widgets[1].shadowRoot);
+        assert(lastBooking().person_attributes.locale === 'nb', 'the customer\'s language is the widget\'s: ' + lastBooking().person_attributes.locale);
+      },
+      'language: Arabic reads right to left on a page that does not': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="92" lang="ar"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var card = root.querySelector('.mb-card');
+        assert(card.lang === 'ar' && card.dir === 'rtl', 'the card says so: ' + card.lang + ' ' + card.dir);
+        assert(root.querySelector('[data-step="time"] h3').textContent === 'اختر وقتاً', 'in Arabic');
+        var slots = root.querySelectorAll('[data-slot]');
+        assert(getComputedStyle(slots[0]).direction === 'rtl' && getComputedStyle(document.body).direction === 'ltr', 'the times read right to left, the page does not');
+        slots[0].focus();
+        slots[0].dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowLeft', bubbles: true, composed: true, cancelable: true}));
+        await wait();
+        assert(root.querySelectorAll('[data-slot]')[1].getAttribute('aria-checked') === 'true', 'the left arrow goes on to the next time');
+        await book(root);
+        assert(!('locale' in lastBooking().person_attributes) || lastBooking().person_attributes.locale === undefined, 'no language for the customer, as the API has no Arabic');
+      },
+      'language: one the widget lacks gets English texts and its own dates': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="93" lang="fi"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        assert(root.querySelector('[data-step="time"] h3').textContent === 'Pick a time', 'English texts');
+        assert(root.querySelector('.mb-card').lang === 'en', 'which the card says: ' + root.querySelector('.mb-card').lang);
+        var day = root.querySelector('[data-day]');
+        var weekday = new Intl.DateTimeFormat('fi', {weekday: 'short', timeZone: 'UTC'}).format(new Date(day.getAttribute('data-key') + 'T12:00:00Z'));
+        assert(day.querySelector('[data-weekday]').textContent === weekday, 'days as Finnish writes them: ' + day.querySelector('[data-weekday]').textContent);
+      },
+      'language: a lang that is no language tag is passed over, and a shadow root is seen through': async function() {
+        var widget = await mount('<section lang="sv"><div lang="not_a_tag"><makeplans-booking account="example" service-id="94"></makeplans-booking></div></section><div id="outer" lang="de"></div>');
+        assert(widget.shadowRoot.querySelector('[data-step="time"] h3').textContent === 'Välj en tid', 'the next lang above: ' + widget.shadowRoot.querySelector('[data-step="time"] h3').textContent);
+        var outer = document.getElementById('outer').attachShadow({mode: 'open'});
+        outer.innerHTML = '<makeplans-booking account="example" service-id="95"></makeplans-booking>';
+        var inner = outer.querySelector('makeplans-booking');
+        await inner.load();
+        assert(inner.shadowRoot.querySelector('[data-step="time"] h3').textContent === 'Zeit auswählen', 'the lang of what holds the shadow root');
+      },
+      'language: the next free times follow it too': async function() {
+        stage.innerHTML = '<makeplans-times account="example" service-id="96" lang="fr"></makeplans-times><makeplans-times account="example" service-id="96" lang="en-GB"></makeplans-times><makeplans-times account="example" service-id="96"></makeplans-times>';
+        var all = Array.from(stage.querySelectorAll('makeplans-times'));
+        await wait(300);
+        var pills = function(el) { return Array.from(el.shadowRoot.querySelectorAll('button')).map(function(b) { return b.textContent; }); };
+        assert(pills(all[0]).pop() === 'Plus d\'horaires' && all[0].shadowRoot.querySelector('.mt').lang === 'fr', 'in French: ' + pills(all[0]).join(' | '));
+        assert(pills(all[2]).pop() === 'More times', 'beside one in the page\'s language');
+        assert(!/AM|PM/i.test(pills(all[1])[0]) && /AM|PM/i.test(pills(all[2])[0]), 'en-GB writes the time with 24 hours, en with 12: ' + pills(all[1])[0] + ' | ' + pills(all[2])[0]);
       }
     };
 
