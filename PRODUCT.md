@@ -16,7 +16,7 @@ Secondary: the developer or web agency who puts it on the site, and prospects wi
 
 `@makeplans/widget` lets visitors book a time on a business's own website: they pick a time, fill in their details and confirm without leaving the page. It is a web component that talks to the Makeplans public API from the browser, with no API key and no server.
 
-The landing page and demos (makeplans.github.io/widget) exist to make a business owner believe the widget can take on their brand, by letting them change its look themselves, and to lead prospects to a Makeplans trial.
+The landing page and demos (widget.makeplans.com) exist to make a business owner believe the widget can take on their brand, by letting them change its look themselves, and to lead prospects to a Makeplans trial.
 
 Success: the visitor has played with the widget's look (theme, colour, font, layout) and left believing it can match their site; prospects start a Makeplans trial.
 

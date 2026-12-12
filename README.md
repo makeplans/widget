@@ -20,10 +20,10 @@ API key, no server of your own.
 | Full control of the HTML and CSS | [Your own markup](#your-own-markup-for-developers) |
 
 Every case has a demo page with the code to copy:
-[makeplans.github.io/widget](https://makeplans.github.io/widget/). The demos
+[widget.makeplans.com](https://widget.makeplans.com/). The demos
 use made-up times and send nothing. They are the pages in `demo/`: to run them
-yourself, run `npm install` once (it builds the widget), then open
-`demo/index.html` straight from disk.
+yourself, run `npm install` once (it builds the widget), then
+`bundle install` and `bundle exec jekyll serve`.
 
 ## Before you start
 
@@ -432,6 +432,13 @@ npm test        # builds, then tests the texts and the built file
 
 No dependencies but the client. The elements are tested in a browser: open
 `test/widget.html` after a build and read the list.
+
+The site is built with [Jekyll](https://jekyllrb.com) (`bundle exec jekyll
+serve`, after a build of the widget). `index.html` and the pages in `demo/`
+hold only what is their own: a title and a description in their front
+matter, with their styles, and their content. The layouts in `_layouts/`
+give them the head, the link preview tags and the top bar. The documentation
+page is this README in a layout of its own.
 
 - The client for the public API is the package `@makeplans/client`. The build
   takes it from `node_modules/` (or from its repository in the folder beside

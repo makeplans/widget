@@ -1,0 +1,41 @@
+{%- comment -%}
+  Every page of the site: the head, the link preview tags and the top bar.
+  A page gives its title and description in its front matter, and in `head`
+  what it adds to the head (its stylesheets and styles). Addresses are written
+  from where the page is, so the built site also opens straight from disk.
+{%- endcomment -%}
+{%- assign up = '' -%}
+{%- if page.dir != '/' -%}{%- assign up = '../' -%}{%- endif -%}
+{%- assign file = page.url | split: '/' | last -%}
+{%- assign current = 'true' -%}
+{%- if file == 'demo' or file == 'docs.html' -%}{%- assign current = 'page' -%}{%- endif -%}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="{{ up }}site/design/logo/favicon.svg" type="image/svg+xml">
+  <title>{{ page.title | escape }}</title>
+  <meta name="description" content="{{ page.description | escape }}">
+  <link rel="canonical" href="{{ page.url | absolute_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ site.title | escape }}">
+  <meta property="og:title" content="{{ page.title | escape }}">
+  <meta property="og:description" content="{{ page.description | escape }}">
+  <meta property="og:url" content="{{ page.url | absolute_url }}">
+  <meta property="og:image" content="{{ '/site/og.jpg' | absolute_url }}">
+  <meta property="og:image:width" content="2400">
+  <meta property="og:image:height" content="1260">
+  <meta property="og:image:alt" content="The Makeplans booking widget beside the words: Booking that wears your brand.">
+  <meta name="twitter:card" content="summary_large_image">
+  {{ page.head }}
+</head>
+<body>
+  <header class="mp-bar">
+    <a class="mp-bar-brand" href="{{ up }}index.html"><img src="{{ up }}site/design/logo/logo-white.svg" alt="Makeplans" width="125" height="20"><span class="mp-bar-name">Booking widget</span></a>
+    <nav aria-label="Widget"><a href="{{ up }}demo/index.html"{% if page.dir == '/demo/' %} aria-current="{{ current }}"{% endif %}>Demos</a><a href="{{ up }}docs.html"{% if file == 'docs.html' %} aria-current="{{ current }}"{% endif %}>Documentation</a><a href="https://github.com/makeplans/widget">GitHub</a></nav>
+    <a class="mp-bar-trial" href="https://app.makeplans.com/client/new">Start free trial</a>
+  </header>
+{{ content }}
+</body>
+</html>

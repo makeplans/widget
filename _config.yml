@@ -1,0 +1,47 @@
+# The site at widget.makeplans.com: the landing page (index.html), the demos
+# (demo/) and the documentation (README.md), built by Jekyll into _site/.
+# The layouts are in _layouts/. dist/ has to be built first (npm install).
+title: Makeplans booking widget
+url: https://widget.makeplans.com
+baseurl: ""
+
+plugins:
+  - jekyll-optional-front-matter
+# The plugin leaves a README alone unless it is asked for
+include:
+  - README.md
+optional_front_matter:
+  remove_originals: true
+
+# What is in the repository but no part of the site
+exclude:
+  - node_modules
+  - src
+  - test
+  - build.js
+  - package.json
+  - package-lock.json
+  - PRODUCT.md
+  - LICENSE
+  - vendor
+
+# The README's Markdown as GitHub reads it; code is left uncoloured
+kramdown:
+  input: GFM
+highlighter: none
+
+defaults:
+  # The documentation page is the README, so it is written in one place. It
+  # has no front matter of its own (GitHub would show it), and it speaks of
+  # Liquid tags, which are not to be run.
+  - scope:
+      path: README.md
+    values:
+      layout: docs
+      permalink: /docs.html
+      render_with_liquid: false
+      title: "Makeplans widget: documentation"
+      description: "How to put the Makeplans booking widget on your website: the tags and their attributes, themes and styling, events, time zones, languages, and your own markup."
+      head: |
+        <link rel="stylesheet" href="demo/demo.css">
+        <link rel="stylesheet" href="site/docs.css">

@@ -1,5 +1,5 @@
 # Publishes the intro page and the demos to GitHub Pages:
-# https://makeplans.github.io/widget/
+# https://widget.makeplans.com/
 name: Pages
 
 on:
@@ -27,12 +27,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # Installing builds dist/ (the prepare script)
+      # Installing builds dist/ (the prepare script), which the pages load
       - run: npm install
       - run: npm test
-      # The pages name each other as they do in the repository:
-      # index.html, demo/, dist/ and site/ side by side
-      - run: mkdir _site && cp -r index.html demo dist site _site/
+      # Jekyll puts the pages in their layout and builds the site in _site/
+      # Not GitHub's own action, and this job may publish: held to one commit
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+      - run: bundle exec jekyll build
+        env:
+          JEKYLL_ENV: production
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

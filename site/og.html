@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <title>Makeplans booking widget: the link preview picture</title>
+  <!-- What og.jpg is a picture of: this page at 1200 by 630, with the real
+       widget on made-up times. Open it at that size and take the picture
+       again when the widget's default look changes. -->
+  <link rel="stylesheet" href="design/fonts.css">
+  <link rel="stylesheet" href="design/tokens.css">
+  <style>
+    html, body { margin: 0; }
+    body { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 40px; align-items: center; box-sizing: border-box; width: 1200px; height: 630px; padding: 0 70px; overflow: hidden; font-family: var(--font-text); color: #fff; background: var(--color-oslo-brick); }
+    img { display: block; margin-bottom: 54px; }
+    h1 { margin: 0 0 22px; font: 600 68px/1.06 var(--font-display); letter-spacing: -.02em; }
+    p { margin: 0; font-size: 27px; line-height: 1.4; opacity: .92; }
+    makeplans-booking { --mb-accent: #bb4e45; --mb-shadow: 0 24px 60px rgba(60, 15, 10, .35); }
+  </style>
+</head>
+<body>
+  <div>
+    <img src="design/logo/logo-white.svg" alt="Makeplans" width="225" height="36">
+    <h1>Booking that wears your brand.</h1>
+    <p>Put Makeplans booking on your own website with two lines.</p>
+  </div>
+  <div class="card">
+    <makeplans-booking account="example" service-id="1" logo="false"></makeplans-booking>
+  </div>
+  <script src="../demo/dummy.js"></script>
+  <script src="../dist/makeplans-widget.js"></script>
+</body>
+</html>

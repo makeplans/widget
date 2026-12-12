@@ -1,10 +1,8 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" href="../site/design/logo/favicon.svg" type="image/svg+xml">
-  <title>Makeplans widget: themes</title>
+---
+title: "Makeplans widget: themes"
+description: "The same booking widget in each of its ready-made looks: light, dark, auto, warm and mono."
+layout: demo
+head: |
   <link rel="stylesheet" href="frame.css">
   <style>
     body { margin: 0; font-family: var(--font-text); color: var(--color-ink); background: var(--color-cream); }
@@ -24,16 +22,7 @@
     h2 { margin: 0 0 1rem; font-size: 1rem; font-weight: 600; text-align: center; }
     .open { display: inline-block; margin-top: .5rem; padding: .7rem 1.2rem; font-weight: 700; color: var(--color-on-brick); text-decoration: none; background: var(--color-oslo-brick-pressed); border-radius: var(--radius-md); }
   </style>
-</head>
-<body>
-  <header class="mp-bar">
-    <a class="mp-bar-brand" href="../index.html"><img src="../site/design/logo/logo-white.svg" alt="Makeplans" width="125" height="20"><span class="mp-bar-name">Booking widget</span></a>
-    <nav aria-label="Widget"><a href="index.html" aria-current="true">Demos</a><a href="https://github.com/makeplans/widget#readme">Documentation</a><a href="https://github.com/makeplans/widget">GitHub</a></nav>
-    <a class="mp-bar-trial" href="https://app.makeplans.com/client/new">Start free trial</a>
-  </header>
-  <div class="demo-layout">
-  <script src="nav.js"></script>
-  <div class="demo-main">
+---
   <header>
     <h1>Themes</h1>
     <p>Each card is <code>&lt;makeplans-booking account="…" service-id="…" theme="…"&gt;</code> with nothing inside. A theme sets the colours, corners, shadow and heading font; the layout is the same in each (that is the <code>template</code>). Dummy data; the confirmation code is 123456.</p>
@@ -59,9 +48,5 @@
   </main>
   <makeplans-booking mode="popup" account="example" service-id="1" theme="auto"></makeplans-booking>
 
-  </div>
-  </div>
   <script src="dummy.js"></script>
   <script src="../dist/makeplans-widget.js"></script>
-</body>
-</html>
