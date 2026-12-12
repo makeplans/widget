@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="../site/design/logo/favicon.svg" type="image/svg+xml">
   <title>Makeplans widget: your own markup</title>
+  <meta name="description" content="Write the booking form&#x27;s HTML and CSS yourself and let the Makeplans widget make it work. Three examples, from a small change to starting from nothing.">
+  <link rel="canonical" href="https://widget.makeplans.com/demo/custom.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Makeplans booking widget">
+  <meta property="og:title" content="Makeplans widget: your own markup">
+  <meta property="og:description" content="Write the booking form&#x27;s HTML and CSS yourself and let the Makeplans widget make it work. Three examples, from a small change to starting from nothing.">
+  <meta property="og:url" content="https://widget.makeplans.com/demo/custom.html">
+  <meta property="og:image" content="https://widget.makeplans.com/site/og.jpg">
+  <meta property="og:image:width" content="2400">
+  <meta property="og:image:height" content="1260">
+  <meta property="og:image:alt" content="The Makeplans booking widget beside the words: Booking that wears your brand.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="demo.css">
   <!-- The widget brings no styles to this page: makeplans-widget.core.js has
        none. All that the three examples look like is below. -->
@@ -80,7 +92,7 @@
 <body>
   <header class="mp-bar">
     <a class="mp-bar-brand" href="../index.html"><img src="../site/design/logo/logo-white.svg" alt="Makeplans" width="125" height="20"><span class="mp-bar-name">Booking widget</span></a>
-    <nav aria-label="Widget"><a href="index.html" aria-current="true">Demos</a><a href="https://github.com/makeplans/widget#readme">Documentation</a><a href="https://github.com/makeplans/widget">GitHub</a></nav>
+    <nav aria-label="Widget"><a href="index.html" aria-current="true">Demos</a><a href="../docs.html">Documentation</a><a href="https://github.com/makeplans/widget">GitHub</a></nav>
     <a class="mp-bar-trial" href="https://app.makeplans.com/client/new">Start free trial</a>
   </header>
   <div class="demo-layout">
@@ -115,7 +127,7 @@
       <li><b>Texts.</b> Every word is yours. Texts that change, such as an error or a button's label while it sends, are read from <code>data-</code> attributes on the element.</li>
       <li><b>Fields.</b> <code>name</code>, <code>email</code> and <code>phonenumber</code> are the customer. A field with any other name is sent along with the booking.</li>
     </ul>
-    <p>The <a href="https://github.com/makeplans/widget#your-own-markup-for-developers">documentation</a> lists every hook. The three examples below go from the smallest change to starting from nothing; the whole markup and CSS of each is in <a href="https://github.com/makeplans/widget/blob/master/demo/custom.html">this page's source</a>. The code is 123456.</p>
+    <p>The <a href="../docs.html#your-own-markup-for-developers">documentation</a> lists every hook. The three examples below go from the smallest change to starting from nothing; the whole markup and CSS of each is in <a href="https://github.com/makeplans/widget/blob/master/demo/custom.html">this page's source</a>. The code is 123456.</p>
 
     <h2 id="slot">1. A small change: your own slot</h2>
     <p>This is the default theme's layout with one piece changed. In the default a time is a button with the time in it, four to a row. Here a time is a row with what it costs at the end, which takes markup of your own in the <code>slot</code> part:</p>

@@ -20,7 +20,7 @@ API key, no server of your own.
 | Full control of the HTML and CSS | [Your own markup](#your-own-markup-for-developers) |
 
 Every case has a demo page with the code to copy:
-[makeplans.github.io/widget](https://makeplans.github.io/widget/). The demos
+[widget.makeplans.com](https://widget.makeplans.com/). The demos
 use made-up times and send nothing. They are the pages in `demo/`: to run them
 yourself, run `npm install` once (it builds the widget), then open
 `demo/index.html` straight from disk.
@@ -428,10 +428,15 @@ examples.
 ```
 npm run build   # dist/ from src/
 npm test        # builds, then tests the texts and the built file
+npm run docs    # docs.html, the site's documentation page, from this file
 ```
 
 No dependencies but the client. The elements are tested in a browser: open
 `test/widget.html` after a build and read the list.
+
+The site's documentation page is this README, put in the site's frame by
+`site/build-docs.js` (`npm install` runs it too). That file alone needs
+`marked`, a dev dependency; the widget is built without it.
 
 - The client for the public API is the package `@makeplans/client`. The build
   takes it from `node_modules/` (or from its repository in the folder beside
