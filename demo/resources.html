@@ -1,22 +1,25 @@
-<title>Makeplans widget: one service, several resources</title>
-<meta name="description" content="One service with several resources: three saunas with their own free times and one popup.">
-<link rel="stylesheet" href="frame.css">
-<style>
-  body { margin: 0; font-family: var(--font-text); color: var(--color-ink); background: var(--color-cream); }
-  header:not(.mp-bar) h1 { margin: .6rem 0 .5rem; font: 600 var(--type-headline-size)/1.1 var(--font-display); letter-spacing: -.015em; color: var(--color-oslo-brick); }
-  header:not(.mp-bar) > a { font-weight: 600; color: var(--color-oslo-brick); }
-  header:not(.mp-bar) { padding: 2rem 1rem 0; text-align: center; }
-  header:not(.mp-bar) p { max-width: 38rem; margin: .5rem auto; color: var(--color-ink-muted); }
-  code { padding: .1em .3em; font-size: .9em; background: #e9e0d4; border-radius: 4px; }
-  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1.5rem; max-width: 1000px; margin: 0 auto; padding: 2rem 1rem; }
-  article { overflow: hidden; background: #fff; border-radius: 14px; }
-  .photo { display: block; width: 100%; height: 170px; object-fit: cover; }
-  .credit { max-width: 1000px; margin: 0 auto; padding: 0 1rem 3rem; font-size: .85rem; color: var(--color-ink-muted); }
-  .credit a { color: inherit; }
-  article div { padding: 1rem; }
-  h2 { margin: 0 0 .6rem; font-size: 1.1rem; }
-</style>
-<body>
+---
+title: "Makeplans widget: one service, several resources"
+description: "One service with several resources: three saunas with their own free times and one popup."
+layout: demo
+head: |
+  <link rel="stylesheet" href="frame.css">
+  <style>
+    body { margin: 0; font-family: var(--font-text); color: var(--color-ink); background: var(--color-cream); }
+    header:not(.mp-bar) h1 { margin: .6rem 0 .5rem; font: 600 var(--type-headline-size)/1.1 var(--font-display); letter-spacing: -.015em; color: var(--color-oslo-brick); }
+    header:not(.mp-bar) > a { font-weight: 600; color: var(--color-oslo-brick); }
+    header:not(.mp-bar) { padding: 2rem 1rem 0; text-align: center; }
+    header:not(.mp-bar) p { max-width: 38rem; margin: .5rem auto; color: var(--color-ink-muted); }
+    code { padding: .1em .3em; font-size: .9em; background: #e9e0d4; border-radius: 4px; }
+    main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1.5rem; max-width: 1000px; margin: 0 auto; padding: 2rem 1rem; }
+    article { overflow: hidden; background: #fff; border-radius: 14px; }
+    .photo { display: block; width: 100%; height: 170px; object-fit: cover; }
+    .credit { max-width: 1000px; margin: 0 auto; padding: 0 1rem 3rem; font-size: .85rem; color: var(--color-ink-muted); }
+    .credit a { color: inherit; }
+    article div { padding: 1rem; }
+    h2 { margin: 0 0 .6rem; font-size: 1.1rem; }
+  </style>
+---
   <header>
     <h1>Three saunas, one service</h1>
     <p>Each sauna is a resource of the same service. Under each photo, <code>&lt;makeplans-times resource-id="…"&gt;</code> shows that sauna's next free times, with nothing inside it. One <code>&lt;makeplans-booking mode="popup"&gt;</code> takes the booking for whichever is clicked.</p>

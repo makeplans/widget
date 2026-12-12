@@ -1,21 +1,24 @@
-<title>Makeplans widget: match your brand</title>
-<meta name="description" content="Match the Makeplans booking widget to your brand: your colour, a few adjustments, or single pieces restyled.">
-<link rel="stylesheet" href="demo.css">
-<style>
-  /* The two examples further down the page */
-  #adjusted {
-    --mb-radius: 4px;
-    --mb-radius-s: 4px;
-    --mb-action: #ffd24a;
-    --mb-on-action: #222;
-    --mb-shadow: none;
-  }
-  #pieces::part(slot) { border-radius: 999px; }
-  #pieces::part(slot selected) { background: #222; border-color: #222; }
-  #pieces::part(button) { letter-spacing: .08em; text-transform: uppercase; }
-  #pieces::part(heading) { font-family: Georgia, serif; }
-</style>
-<body>
+---
+title: "Makeplans widget: match your brand"
+description: "Match the Makeplans booking widget to your brand: your colour, a few adjustments, or single pieces restyled."
+layout: demo
+head: |
+  <link rel="stylesheet" href="demo.css">
+  <style>
+    /* The two examples further down the page */
+    #adjusted {
+      --mb-radius: 4px;
+      --mb-radius-s: 4px;
+      --mb-action: #ffd24a;
+      --mb-on-action: #222;
+      --mb-shadow: none;
+    }
+    #pieces::part(slot) { border-radius: 999px; }
+    #pieces::part(slot selected) { background: #222; border-color: #222; }
+    #pieces::part(button) { letter-spacing: .08em; text-transform: uppercase; }
+    #pieces::part(heading) { font-family: Georgia, serif; }
+  </style>
+---
   <div class="page">
     <h1>Match your brand</h1>
     <p class="lead">Three levels, from least to most work. The widget always uses your page's font.</p>

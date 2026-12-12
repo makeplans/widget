@@ -1,25 +1,28 @@
-<title>Makeplans widget: themes</title>
-<meta name="description" content="The same booking widget in each of its ready-made looks: light, dark, auto, warm and mono.">
-<link rel="stylesheet" href="frame.css">
-<style>
-  body { margin: 0; font-family: var(--font-text); color: var(--color-ink); background: var(--color-cream); }
-  header:not(.mp-bar) h1 { margin: .6rem 0 .5rem; font: 600 var(--type-headline-size)/1.1 var(--font-display); letter-spacing: -.015em; color: var(--color-oslo-brick); }
-  header:not(.mp-bar) > a:not(.open) { font-weight: 600; color: var(--color-oslo-brick); }
-  header:not(.mp-bar) { padding: 2rem 1rem 0; text-align: center; }
-  header:not(.mp-bar) p { max-width: 40rem; margin: .5rem auto; color: var(--color-ink-muted); }
-  code { padding: .1em .35em; font: .86em var(--font-code); background: #efe7df; border-radius: 4px; }
-  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1.5rem; max-width: 1400px; margin: 0 auto; padding: 2rem 1rem; }
-  section { padding: 1.25rem; border-radius: 12px; }
-  section.dark { color: #eee; background: #0f1115; }
-  section.dark code { background: #2a2e37; }
-  @media (prefers-color-scheme: dark) {
-    section.auto { color: #eee; background: #0f1115; }
-    section.auto code { background: #2a2e37; }
-  }
-  h2 { margin: 0 0 1rem; font-size: 1rem; font-weight: 600; text-align: center; }
-  .open { display: inline-block; margin-top: .5rem; padding: .7rem 1.2rem; font-weight: 700; color: var(--color-on-brick); text-decoration: none; background: var(--color-oslo-brick-pressed); border-radius: var(--radius-md); }
-</style>
-<body>
+---
+title: "Makeplans widget: themes"
+description: "The same booking widget in each of its ready-made looks: light, dark, auto, warm and mono."
+layout: demo
+head: |
+  <link rel="stylesheet" href="frame.css">
+  <style>
+    body { margin: 0; font-family: var(--font-text); color: var(--color-ink); background: var(--color-cream); }
+    header:not(.mp-bar) h1 { margin: .6rem 0 .5rem; font: 600 var(--type-headline-size)/1.1 var(--font-display); letter-spacing: -.015em; color: var(--color-oslo-brick); }
+    header:not(.mp-bar) > a:not(.open) { font-weight: 600; color: var(--color-oslo-brick); }
+    header:not(.mp-bar) { padding: 2rem 1rem 0; text-align: center; }
+    header:not(.mp-bar) p { max-width: 40rem; margin: .5rem auto; color: var(--color-ink-muted); }
+    code { padding: .1em .35em; font: .86em var(--font-code); background: #efe7df; border-radius: 4px; }
+    main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1.5rem; max-width: 1400px; margin: 0 auto; padding: 2rem 1rem; }
+    section { padding: 1.25rem; border-radius: 12px; }
+    section.dark { color: #eee; background: #0f1115; }
+    section.dark code { background: #2a2e37; }
+    @media (prefers-color-scheme: dark) {
+      section.auto { color: #eee; background: #0f1115; }
+      section.auto code { background: #2a2e37; }
+    }
+    h2 { margin: 0 0 1rem; font-size: 1rem; font-weight: 600; text-align: center; }
+    .open { display: inline-block; margin-top: .5rem; padding: .7rem 1.2rem; font-weight: 700; color: var(--color-on-brick); text-decoration: none; background: var(--color-oslo-brick-pressed); border-radius: var(--radius-md); }
+  </style>
+---
   <header>
     <h1>Themes</h1>
     <p>Each card is <code>&lt;makeplans-booking account="…" service-id="…" theme="…"&gt;</code> with nothing inside. A theme sets the colours, corners, shadow and heading font; the layout is the same in each (that is the <code>template</code>). Dummy data; the confirmation code is 123456.</p>

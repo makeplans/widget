@@ -1,77 +1,80 @@
-<title>Makeplans widget: your own markup</title>
-<meta name="description" content="Write the booking form&#x27;s HTML and CSS yourself and let the Makeplans widget make it work. Three examples, from a small change to starting from nothing.">
-<link rel="stylesheet" href="demo.css">
-<!-- The widget brings no styles to this page: makeplans-widget.core.js has
-     none. All that the three examples look like is below. -->
-<style>
-  .how { padding-inline-start: 1.2rem; }
-  .how li { margin: .4rem 0; }
+---
+title: "Makeplans widget: your own markup"
+description: "Write the booking form's HTML and CSS yourself and let the Makeplans widget make it work. Three examples, from a small change to starting from nothing."
+layout: demo
+head: |
+  <link rel="stylesheet" href="demo.css">
+  <!-- The widget brings no styles to this page: makeplans-widget.core.js has
+       none. All that the three examples look like is below. -->
+  <style>
+    .how { padding-inline-start: 1.2rem; }
+    .how li { margin: .4rem 0; }
 
-  /* Examples 1 and 2: the look of the default theme, rebuilt by the page */
-  .like { --accent: #2f5bea; --soft: #f1f3f7; --line: #dde1e9; --muted: #6b7384; display: block; max-width: 430px; margin: 0 auto; padding: 1.4rem; line-height: 1.4; color: #1d2330; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 40px rgba(20, 30, 60, .1); }
-  .like [hidden] { display: none !important; }
-  .like h3 { margin: 0 0 .8rem; font-size: 1.4rem; font-weight: 600; line-height: 1.2; }
-  .like p { margin: 0 0 .8rem; }
-  .like a { color: var(--accent); }
-  .like button, .like input { font: inherit; color: inherit; }
-  .like svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .like [tabindex="-1"]:focus { outline: none; }
-  .like button:focus-visible, .like input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .like .month { margin: 0 0 .4rem; font-size: .82rem; font-weight: 600; text-transform: capitalize; color: var(--muted); }
-  .like .nav { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) 1.6rem; gap: .35rem; margin-bottom: .9rem; }
-  .like .arrow { display: grid; place-items: center; padding: 0; font-size: 1.2rem; color: var(--muted); background: none; border: 0; cursor: pointer; }
-  .like .arrow:disabled { opacity: .3; cursor: default; }
-  .like [data-days] { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; }
-  .like [data-day] { padding: .45rem 0 .5rem; text-align: center; background: var(--soft); border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
-  .like [data-day] small { display: block; font-size: .72rem; text-transform: capitalize; opacity: .75; }
-  .like [data-day] b { display: block; font-size: 1.05rem; }
-  .like .part { margin: 0 0 .35rem; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .like [data-times] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin-bottom: .9rem; }
-  .like [data-slot] { padding: .55rem 0; font-size: .88rem; font-variant-numeric: tabular-nums; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; }
-  .like [data-day]:hover, .like [data-slot]:hover { border-color: var(--accent); }
-  .like [data-day][aria-checked="true"], .like [data-slot][aria-checked="true"] { font-weight: 600; color: #fff; background: var(--accent); border-color: var(--accent); }
-  .like .go { display: block; width: 100%; padding: .85rem 1rem; font-weight: 700; color: #fff; background: var(--accent); border: 0; border-radius: 10px; cursor: pointer; }
-  .like .go[data-continue]:disabled { font-weight: 600; color: var(--muted); background: var(--soft); cursor: default; }
-  .like .chosen { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .6rem .8rem; font-size: .9rem; font-weight: 600; background: var(--soft); border-radius: 10px; }
-  .like [data-total]:not(:empty)::before { content: " · "; }
-  .like .chosen button, .like .link { padding: 0; font-size: .85rem; font-weight: 600; text-decoration: underline; color: var(--accent); background: none; border: 0; cursor: pointer; }
-  .like label { display: block; margin: 0 0 .7rem; font-size: .82rem; font-weight: 600; }
-  .like input { display: block; width: 100%; margin-top: .25rem; padding: .6rem .7rem; font-size: 1rem; font-weight: 400; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
-  .like label small, .like [data-status] { display: block; margin-top: .3rem; font-size: .95em; font-weight: 400; color: #a5281b; }
+    /* Examples 1 and 2: the look of the default theme, rebuilt by the page */
+    .like { --accent: #2f5bea; --soft: #f1f3f7; --line: #dde1e9; --muted: #6b7384; display: block; max-width: 430px; margin: 0 auto; padding: 1.4rem; line-height: 1.4; color: #1d2330; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 40px rgba(20, 30, 60, .1); }
+    .like [hidden] { display: none !important; }
+    .like h3 { margin: 0 0 .8rem; font-size: 1.4rem; font-weight: 600; line-height: 1.2; }
+    .like p { margin: 0 0 .8rem; }
+    .like a { color: var(--accent); }
+    .like button, .like input { font: inherit; color: inherit; }
+    .like svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .like [tabindex="-1"]:focus { outline: none; }
+    .like button:focus-visible, .like input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .like .month { margin: 0 0 .4rem; font-size: .82rem; font-weight: 600; text-transform: capitalize; color: var(--muted); }
+    .like .nav { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) 1.6rem; gap: .35rem; margin-bottom: .9rem; }
+    .like .arrow { display: grid; place-items: center; padding: 0; font-size: 1.2rem; color: var(--muted); background: none; border: 0; cursor: pointer; }
+    .like .arrow:disabled { opacity: .3; cursor: default; }
+    .like [data-days] { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; }
+    .like [data-day] { padding: .45rem 0 .5rem; text-align: center; background: var(--soft); border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
+    .like [data-day] small { display: block; font-size: .72rem; text-transform: capitalize; opacity: .75; }
+    .like [data-day] b { display: block; font-size: 1.05rem; }
+    .like .part { margin: 0 0 .35rem; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .like [data-times] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin-bottom: .9rem; }
+    .like [data-slot] { padding: .55rem 0; font-size: .88rem; font-variant-numeric: tabular-nums; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; }
+    .like [data-day]:hover, .like [data-slot]:hover { border-color: var(--accent); }
+    .like [data-day][aria-checked="true"], .like [data-slot][aria-checked="true"] { font-weight: 600; color: #fff; background: var(--accent); border-color: var(--accent); }
+    .like .go { display: block; width: 100%; padding: .85rem 1rem; font-weight: 700; color: #fff; background: var(--accent); border: 0; border-radius: 10px; cursor: pointer; }
+    .like .go[data-continue]:disabled { font-weight: 600; color: var(--muted); background: var(--soft); cursor: default; }
+    .like .chosen { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .6rem .8rem; font-size: .9rem; font-weight: 600; background: var(--soft); border-radius: 10px; }
+    .like [data-total]:not(:empty)::before { content: " · "; }
+    .like .chosen button, .like .link { padding: 0; font-size: .85rem; font-weight: 600; text-decoration: underline; color: var(--accent); background: none; border: 0; cursor: pointer; }
+    .like label { display: block; margin: 0 0 .7rem; font-size: .82rem; font-weight: 600; }
+    .like input { display: block; width: 100%; margin-top: .25rem; padding: .6rem .7rem; font-size: 1rem; font-weight: 400; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+    .like label small, .like [data-status] { display: block; margin-top: .3rem; font-size: .95em; font-weight: 400; color: #a5281b; }
 
-  /* Example 1: a time is a row, with its price at the end */
-  #rows [data-times] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #rows [data-slot] { display: flex; justify-content: space-between; align-items: baseline; padding: .6rem .8rem; }
-  #rows [data-slot] small { font-size: .78rem; font-weight: 400; color: var(--muted); }
-  #rows [data-slot][aria-checked="true"] small { color: inherit; }
+    /* Example 1: a time is a row, with its price at the end */
+    #rows [data-times] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #rows [data-slot] { display: flex; justify-content: space-between; align-items: baseline; padding: .6rem .8rem; }
+    #rows [data-slot] small { font-size: .78rem; font-weight: 400; color: var(--muted); }
+    #rows [data-slot][aria-checked="true"] small { color: inherit; }
 
-  /* Example 2: the days down the side, the times beside them */
-  #beside { max-width: 600px; }
-  #beside .cols { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: 0 1.2rem; }
-  #beside .go { grid-column: 1 / -1; }
-  #beside .month { display: flex; justify-content: space-between; align-items: center; }
-  #beside [data-days] { grid-template-columns: 1fr; margin-bottom: .9rem; }
-  #beside [data-day] { display: flex; justify-content: space-between; align-items: baseline; padding: .55rem .8rem; text-transform: capitalize; }
-  #beside [data-times] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  @media (max-width: 36rem) {
-    #beside .cols { grid-template-columns: minmax(0, 1fr); }
-    #beside [data-days] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    #beside [data-day] { flex-direction: column; align-items: center; padding: .45rem 0; }
-  }
-</style>
-<!-- Example 3's styles, by themselves so the page can show them -->
-<style id="bare-css">
-  .bare { display: block; max-width: 30rem; padding: 1rem 1.2rem; font-family: Georgia, serif; background: #fff; border: 1px dashed #b9b2a8; }
-  .bare [hidden] { display: none !important; }
-  .bare h3 { margin: 0 0 .6rem; font-size: 1.3rem; }
-  .bare [data-days], .bare [data-times] { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
-  .bare button { padding: .5rem .8rem; font: inherit; background: #fff; border: 1px solid #999; cursor: pointer; }
-  .bare [aria-checked="true"] { color: #fff; background: #00695c; border-color: #00695c; }
-  .bare label { display: block; margin: .6rem 0; }
-  .bare input { display: block; width: 100%; padding: .5rem; font: inherit; }
-  .bare [data-error], .bare [data-status], .bare [data-code-error] { color: #b00020; }
-</style>
-<body>
+    /* Example 2: the days down the side, the times beside them */
+    #beside { max-width: 600px; }
+    #beside .cols { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: 0 1.2rem; }
+    #beside .go { grid-column: 1 / -1; }
+    #beside .month { display: flex; justify-content: space-between; align-items: center; }
+    #beside [data-days] { grid-template-columns: 1fr; margin-bottom: .9rem; }
+    #beside [data-day] { display: flex; justify-content: space-between; align-items: baseline; padding: .55rem .8rem; text-transform: capitalize; }
+    #beside [data-times] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 36rem) {
+      #beside .cols { grid-template-columns: minmax(0, 1fr); }
+      #beside [data-days] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      #beside [data-day] { flex-direction: column; align-items: center; padding: .45rem 0; }
+    }
+  </style>
+  <!-- Example 3's styles, by themselves so the page can show them -->
+  <style id="bare-css">
+    .bare { display: block; max-width: 30rem; padding: 1rem 1.2rem; font-family: Georgia, serif; background: #fff; border: 1px dashed #b9b2a8; }
+    .bare [hidden] { display: none !important; }
+    .bare h3 { margin: 0 0 .6rem; font-size: 1.3rem; }
+    .bare [data-days], .bare [data-times] { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+    .bare button { padding: .5rem .8rem; font: inherit; background: #fff; border: 1px solid #999; cursor: pointer; }
+    .bare [aria-checked="true"] { color: #fff; background: #00695c; border-color: #00695c; }
+    .bare label { display: block; margin: .6rem 0; }
+    .bare input { display: block; width: 100%; padding: .5rem; font: inherit; }
+    .bare [data-error], .bare [data-status], .bare [data-code-error] { color: #b00020; }
+  </style>
+---
   <div class="page">
     <h1>Your own markup</h1>
     <p class="lead">For a layout or a piece that no theme gives you. You write the HTML and the CSS; the widget fetches the times, moves between the steps and sends the booking.</p>
@@ -328,7 +331,7 @@
   </div>
   <script>
     // The styles of example 3 as they are in this page, so the two can't drift
-    document.getElementById('bare-css-shown').textContent = document.getElementById('bare-css').textContent.replace(/^\s*\n/, '').replace(/\s+$/, '').replace(/^ {4}/gm, '');
+    document.getElementById('bare-css-shown').textContent = document.getElementById('bare-css').textContent.replace(/^\s*\n/, '').replace(/\s+$/, '').replace(/^ +/gm, '');
   </script>
   <script src="show-code.js"></script>
   <script src="dummy.js"></script>

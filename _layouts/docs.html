@@ -1,0 +1,42 @@
+---
+layout: default
+---
+{%- comment -%}
+  The documentation: README.md, headed by what the page is and not by the
+  widget's name again, with its sections as a list beside it.
+{%- endcomment -%}
+  <div class="demo-layout">
+  <nav class="demo-nav" aria-label="Sections">
+    <details open><summary><span>On this page</span></summary>
+      <div class="demo-nav-list"><ul></ul></div>
+    </details>
+  </nav>
+  <div class="demo-main">
+  <div class="page">
+{{ content | replace_first: '>Makeplans booking widget</h1>', '>Documentation</h1>' }}
+    <p class="source">This page is the widget's <a href="https://github.com/makeplans/widget#readme">README on GitHub</a>.</p>
+  </div>
+  </div>
+  </div>
+  <script>
+    (function() {
+      // The list of sections is the page's own headings
+      var list = document.querySelector('.demo-nav ul');
+      document.querySelectorAll('.page h2[id]').forEach(function(heading) {
+        var item = document.createElement('li');
+        var link = document.createElement('a');
+        link.href = '#' + heading.id;
+        link.textContent = heading.textContent;
+        item.append(link);
+        list.append(item);
+      });
+      // Open beside the page, folded above it on a narrow screen
+      var details = document.querySelector('.demo-nav details');
+      var wide = matchMedia('(min-width: 60rem)');
+      var fit = function() { details.open = wide.matches; };
+      fit();
+      wide.addEventListener('change', fit);
+      // Choosing a section folds the list again where it is above the page
+      details.addEventListener('click', function(event) { if (event.target.closest('a') && !wide.matches) details.open = false; });
+    })();
+  </script>

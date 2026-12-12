@@ -22,8 +22,8 @@ API key, no server of your own.
 Every case has a demo page with the code to copy:
 [widget.makeplans.com](https://widget.makeplans.com/). The demos
 use made-up times and send nothing. They are the pages in `demo/`: to run them
-yourself, run `npm install` once (it builds the widget and the site), then open
-`_site/index.html` straight from disk.
+yourself, run `npm install` once (it builds the widget), then
+`bundle install` and `bundle exec jekyll serve`.
 
 ## Before you start
 
@@ -428,18 +428,17 @@ examples.
 ```
 npm run build   # dist/ from src/
 npm test        # builds, then tests the texts and the built file
-npm run site    # the same, then the site in _site/
 ```
 
 No dependencies but the client. The elements are tested in a browser: open
 `test/widget.html` after a build and read the list.
 
-The site is built into `_site/` by `site/build.js` (`npm install` runs it
-too). `index.html` and the pages in `demo/` hold only what is their own: a
-title, a description, their styles and their content. The build puts each in
-one layout, which gives it the head, the link preview tags and the top bar.
-The documentation page is this README in that layout. That file alone needs
-`marked`, a dev dependency; the widget is built without it.
+The site is built with [Jekyll](https://jekyllrb.com) (`bundle exec jekyll
+serve`, after a build of the widget). `index.html` and the pages in `demo/`
+hold only what is their own: a title and a description in their front
+matter, with their styles, and their content. The layouts in `_layouts/`
+give them the head, the link preview tags and the top bar. The documentation
+page is this README in a layout of its own.
 
 - The client for the public API is the package `@makeplans/client`. The build
   takes it from `node_modules/` (or from its repository in the folder beside

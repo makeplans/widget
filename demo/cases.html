@@ -1,16 +1,19 @@
-<title>Makeplans widget: what it handles for you</title>
-<meta name="description" content="How the widget handles an account&#x27;s own booking form, terms, several people, prices, full days, and refused and lapsed bookings.">
-<link rel="stylesheet" href="demo.css">
-<style>
-  .page { max-width: 62rem; }
-  .case { display: grid; grid-template-columns: minmax(0, 1fr) 27rem; gap: 1.5rem; align-items: start; padding: 1.5rem 0; border-top: 1px solid #dcdfe5; }
-  .case h2 { margin: 0 0 .4rem; }
-  .case p { margin: 0 0 .6rem; }
-  .case .try { padding: .6rem .8rem; background: #fff; border-radius: 8px; }
-  .case iframe { width: 100%; height: 40rem; border: 0; border-radius: 12px; background: #f4f5f7; }
-  @media (max-width: 52rem) { .case { grid-template-columns: 1fr; } }
-</style>
-<body>
+---
+title: "Makeplans widget: what it handles for you"
+description: "How the widget handles an account's own booking form, terms, several people, prices, full days, and refused and lapsed bookings."
+layout: demo
+head: |
+  <link rel="stylesheet" href="demo.css">
+  <style>
+    .page { max-width: 62rem; }
+    .case { display: grid; grid-template-columns: minmax(0, 1fr) 27rem; gap: 1.5rem; align-items: start; padding: 1.5rem 0; border-top: 1px solid #dcdfe5; }
+    .case h2 { margin: 0 0 .4rem; }
+    .case p { margin: 0 0 .6rem; }
+    .case .try { padding: .6rem .8rem; background: #fff; border-radius: 8px; }
+    .case iframe { width: 100%; height: 40rem; border: 0; border-radius: 12px; background: #f4f5f7; }
+    @media (max-width: 52rem) { .case { grid-template-columns: 1fr; } }
+  </style>
+---
   <div class="page">
     <h1>What the widget handles for you</h1>
     <p class="lead">Each frame is the same tag, <code>&lt;makeplans-booking account="…"&gt;</code>, against dummy data that answers as a different account or situation would. Nothing here is set on the page: the widget reads it from the account.</p>
