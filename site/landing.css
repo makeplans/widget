@@ -126,7 +126,7 @@ section { padding-block: var(--space-section); }
 .stage[data-brand="sauna"] .site-list span { grid-column: 3; color: #f0b58f; }
 .stage[data-brand="sauna"] .site-small { color: #f0b58f; }
 
-/* Salong Lykke: a centred editorial head, the widget first, an arch */
+/* Bloom Salon: a centred editorial head, the widget first, an arch */
 .stage[data-brand="salon"] .site-head { flex-direction: column; gap: .55rem; padding: 1.7rem 1.75rem 1.3rem; border-bottom: 0; }
 .stage[data-brand="salon"] .site-name { font-size: 2.1rem; color: #8c2f45; }
 .stage[data-brand="salon"] .site-nav { gap: 2rem; font-size: .72rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
@@ -141,7 +141,7 @@ section { padding-block: var(--space-section); }
 .stage[data-brand="salon"] .site-list b { font: 400 1.15rem/1.2 "Gloock", Georgia, serif; }
 .stage[data-brand="salon"] .site-small { font-size: .74rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
 
-/* Klinikk Nord: a utility strip, a Book button, service cards, a calm panel */
+/* North Clinic: a utility strip, a Book button, service cards, a calm panel */
 .stage[data-brand="clinic"] .site-top { color: #dceeed; background: #0d4a4d; }
 .stage[data-brand="clinic"] .site-head { background: #fff; }
 .stage[data-brand="clinic"] .site-cta { padding: .5rem 1.05rem; font-weight: 700; color: #fff; background: #0f6e73; border-radius: 999px; }
@@ -153,7 +153,7 @@ section { padding-block: var(--space-section); }
 .stage[data-brand="clinic"] .site-list span { white-space: normal; font-size: .9rem; }
 .stage[data-brand="clinic"] .site-small { display: none; }
 
-/* Bergen Tennisklubb: a green court, condensed capitals, a scoreboard */
+/* Bergen Tennis Club: a green court, condensed capitals, a scoreboard */
 .stage[data-brand="tennis"] .site-top { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #13261b; background: #d6ea4c; }
 .stage[data-brand="tennis"] .site-head { color: #fff; background: #1d5c3a; border-bottom: 0; }
 .stage[data-brand="tennis"] .site-name { font-size: 1.65rem; }

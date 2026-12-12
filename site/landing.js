@@ -18,21 +18,21 @@
       note: 'A dark card in their ember orange, with squarer corners. The widget took the site\'s font by itself.'
     },
     salon: {
-      site: {host: 'salonglykke.example', path: '/booking', name: 'Salong Lykke', nav: ['Treatments', 'Our team', 'Contact'], title: 'Cuts, colour and calm', text: 'Book your chair online at any time of day. We will be ready for you.', small: 'Tuesday to Saturday',
+      site: {host: 'bloomsalon.example', path: '/booking', name: 'Bloom Salon', nav: ['Treatments', 'Our team', 'Contact'], title: 'Cuts, colour and calm', text: 'Book your chair online at any time of day. We will be ready for you.', small: 'Tuesday to Saturday',
         vars: {bg: '#f4e6e1', text: '#3b1f24', title: '#8c2f45', muted: '#7a5a5f', rule: 'rgba(59, 31, 36, .12)', font: '"Figtree", system-ui, sans-serif', 'head-font': '"Gloock", Georgia, serif', 'name-weight': '400', 'title-weight': '400', 'title-tracking': '0'}},
       widget: {accent: '#8c2f45', 'on-accent': '#ffffff', bg: '#fffaf8', soft: '#f6e6e1', text: '#3b1f24', muted: '#7a5a5f', line: '#ecd9d3', radius: '28px', 'radius-s': '999px', shadow: '0 18px 50px rgba(140, 47, 69, .12)', 'heading-font': '"Gloock", Georgia, serif'},
       list: [['Cut and finish', '60 min · NOK 890'], ['Colour', '120 min · from NOK 1,490'], ['Beard trim', '30 min · NOK 390']],
       note: 'Their burgundy, round times and their own serif for the headings.'
     },
     clinic: {
-      site: {host: 'klinikknord.example', path: '/book-a-time', top: 'Weekdays 8 to 18', cta: 'Book a time', name: 'Klinikk Nord', nav: ['Treatments', 'Therapists', 'Prices'], title: 'Physiotherapy close to home', text: 'See a physiotherapist this week. Pick a time that suits you, and get a reminder the day before.', small: 'Weekdays 8 to 18',
+      site: {host: 'northclinic.example', path: '/book-a-time', top: 'Weekdays 8 to 18', cta: 'Book a time', name: 'North Clinic', nav: ['Treatments', 'Therapists', 'Prices'], title: 'Physiotherapy close to home', text: 'See a physiotherapist this week. Pick a time that suits you, and get a reminder the day before.', small: 'Weekdays 8 to 18',
         vars: {bg: '#eef5f5', text: '#16302f', title: '#16302f', muted: '#55706f', rule: 'rgba(22, 48, 47, .1)', font: '"Figtree", system-ui, sans-serif', 'head-font': '"Figtree", system-ui, sans-serif', 'name-weight': '700', 'title-weight': '700', 'title-tracking': '-.02em'}},
       widget: {accent: '#0f6e73', 'on-accent': '#ffffff', bg: '#ffffff', soft: '#e7f1f1', text: '#16302f', muted: '#55706f', line: '#d3e2e2', radius: '12px', 'radius-s': '8px', shadow: '0 10px 30px rgba(15, 110, 115, .1)'},
       list: [['First consultation', '60 min · NOK 890'], ['Follow-up', '30 min · NOK 590'], ['Sports massage', '45 min · NOK 750']],
       note: 'Their teal and calmer corners. The widget took the site\'s font by itself.'
     },
     tennis: {
-      site: {host: 'bergentennis.example', path: '/courts', top: 'Courts from 7 in the morning', name: 'Bergen Tennisklubb', nav: ['Courts', 'Membership', 'Coaching'], title: 'Book a court', text: 'Indoor and outdoor courts, open to members and guests.', small: 'Courts from 7 in the morning',
+      site: {host: 'bergentennis.example', path: '/courts', top: 'Courts from 7 in the morning', name: 'Bergen Tennis Club', nav: ['Courts', 'Membership', 'Coaching'], title: 'Book a court', text: 'Indoor and outdoor courts, open to members and guests.', small: 'Courts from 7 in the morning',
         vars: {bg: '#f1efe4', text: '#13261b', title: '#1d5c3a', muted: '#566357', rule: 'rgba(19, 38, 27, .14)', font: '"Archivo", system-ui, sans-serif', 'head-font': '"Archivo", system-ui, sans-serif', 'name-weight': '800', 'name-case': 'uppercase', 'name-stretch': '70%', 'name-tracking': '.01em', 'title-weight': '800', 'title-case': 'uppercase', 'title-tracking': '0'}},
       widget: {accent: '#1d5c3a', 'on-accent': '#ffffff', action: '#d6ea4c', 'on-action': '#13261b', bg: '#fbfaf4', soft: '#e8ecdb', text: '#13261b', muted: '#566357', line: '#d9dcc8', radius: '2px', 'radius-s': '2px', shadow: '0 10px 30px rgba(19, 38, 27, .12)'},
       list: [['Indoor court, daytime', 'NOK 890 an hour'], ['Indoor court, evening', 'NOK 1,090 an hour'], ['Ball machine', 'NOK 150']],
