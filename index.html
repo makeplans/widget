@@ -4,102 +4,200 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Makeplans booking widget</title>
-  <meta name="description" content="Let visitors book a time on your own website. A web component for the Makeplans public API: no API key, no server of your own.">
-  <link rel="stylesheet" href="demo/demo.css">
-  <style>
-    /* This page only: the demo pages share demo/demo.css */
-    .page { max-width: 62rem; }
-    a { color: #1a3fc4; }
-    nav { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; align-items: baseline; font-size: .95rem; }
-    nav strong { margin-right: auto; }
-    nav a { color: #555; }
-    .hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2.5rem; align-items: start; margin-top: 3.5rem; }
-    .hero h1 { margin: 0 0 1rem; font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
-    .hero .lead { font-size: 1.15rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: .8rem 1.4rem; align-items: center; margin-top: 1.8rem; }
-    .actions a:not(.btn) { font-weight: 600; }
-    .try { margin-top: .8rem; font-size: .9rem; color: #555; text-align: center; }
-    section { margin-top: 4.5rem; }
-    section > h2 { margin: 0 0 .5rem; font-size: 1.5rem; line-height: 1.2; }
-    section > p { max-width: 42rem; }
-    ul.cases, ul.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .9rem; margin: 1.2rem 0; padding: 0; list-style: none; }
-    ul.cases li { margin: 0; }
-    ul.facts li { padding-top: .9rem; border-top: 2px solid #222; }
-    ul.facts b { display: block; }
-    ul.facts span { color: #555; }
-    footer { margin-top: 5rem; padding-top: 1.2rem; font-size: .9rem; color: #555; border-top: 1px solid #d9dce2; }
-  </style>
+  <meta name="description" content="Put Makeplans booking on your own website with two lines, in your own colours and fonts. A web component for the Makeplans public API: no API key, no server of your own.">
+  <link rel="icon" href="site/design/logo/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="site/design/fonts/literata/literata-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="site/design/fonts/nunito-sans/nunito-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site/design/fonts.css">
+  <link rel="stylesheet" href="site/design/tokens.css">
+  <link rel="stylesheet" href="site/fonts/fonts.css">
+  <link rel="stylesheet" href="site/landing.css">
 </head>
 <body>
-  <div class="page">
-    <nav>
-      <strong>Makeplans booking widget</strong>
-      <a href="demo/index.html">Demos</a>
-      <a href="https://github.com/makeplans/widget#readme">Documentation</a>
-      <a href="https://github.com/makeplans/widget">GitHub</a>
-      <a href="https://www.npmjs.com/package/@makeplans/widget">npm</a>
-    </nav>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="index.html"><img src="site/design/logo/logo-white.svg" alt="Makeplans" width="150" height="24"><span class="product">Booking widget</span></a>
+      <nav aria-label="Widget">
+        <a href="demo/index.html">Demos</a>
+        <a href="https://github.com/makeplans/widget#readme">Documentation</a>
+        <a href="https://github.com/makeplans/widget">GitHub</a>
+      </nav>
+      <a class="trial-small" href="https://app.makeplans.com/client/new">Start free trial</a>
+    </div>
+  </header>
 
-    <div class="hero">
-      <div>
-        <h1>Let visitors book a time on your own website</h1>
-        <p class="lead">They pick a time, fill in their details and confirm, without leaving your page. The booking lands in your Makeplans account like any other.</p>
-        <p class="lead">It is a web component that talks to the <a href="https://developer.makeplans.com">Makeplans public API</a> from the browser. No API key, no server of your own.</p>
-        <div class="actions">
-          <a class="btn" href="demo/index.html">See the demos</a>
-          <a href="https://github.com/makeplans/widget#readme">Read the documentation</a>
+  <main>
+    <section class="hero">
+      <div class="wrap hero-text">
+        <h1>Booking that wears your brand.</h1>
+        <p><span class="lead-first">Put Makeplans booking on your own website with two lines. </span>Switch between the tabs to see the widget take on each site's look, or make your own.</p>
+      </div>
+
+      <div class="wrap">
+        <div class="stage" id="stage" data-brand="own">
+          <div class="browser-bar">
+            <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <div class="tabs" role="radiogroup" aria-label="Example site">
+              <button type="button" role="radio" aria-checked="true" data-brand="own"><span class="fav fav-own" aria-hidden="true"></span><span class="tab-title">Your own</span></button>
+              <button type="button" role="radio" aria-checked="false" data-brand="sauna"><span class="fav fav-sauna" aria-hidden="true"></span><span class="tab-title">Fjord Sauna</span></button>
+              <button type="button" role="radio" aria-checked="false" data-brand="salon"><span class="fav fav-salon" aria-hidden="true"></span><span class="tab-title">Salong Lykke</span></button>
+              <button type="button" role="radio" aria-checked="false" data-brand="clinic"><span class="fav fav-clinic" aria-hidden="true"></span><span class="tab-title">Klinikk Nord</span></button>
+              <button type="button" role="radio" aria-checked="false" data-brand="tennis"><span class="fav fav-tennis" aria-hidden="true"></span><span class="tab-title">Bergen Tennisklubb</span></button>
+            </div>
+          </div>
+          <div class="browser-tools" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="18" height="18"><path d="M12 4.5 6.5 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg viewBox="0 0 20 20" width="18" height="18"><path d="M8 4.5l5.5 5.5L8 15.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg viewBox="0 0 20 20" width="18" height="18"><path d="M15.5 10a5.5 5.5 0 1 1-1.7-4M14.5 2.8v3.6h-3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="address"><svg viewBox="0 0 20 20" width="14" height="14"><rect x="4.5" y="9" width="11" height="8" rx="1.8" fill="currentColor"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span data-site="host">your-site.example</span><span class="path" data-site="path">/book</span></span>
+          </div>
+
+          <div class="viewport" id="viewport">
+            <div class="site">
+              <p class="site-top" data-site="top"></p>
+              <div class="site-head"><span class="site-name" data-site="name">Your site</span><span class="site-nav" aria-hidden="true"><span data-site="nav1">About</span><span data-site="nav2">Services</span><span data-site="nav3">Contact</span><span class="site-cta" data-site="cta"></span></span></div>
+              <div class="site-body">
+                <div class="site-art" aria-hidden="true"></div>
+                <div class="site-intro">
+                  <h2 data-site="title">This could be your page</h2>
+                  <p data-site="text">Pick your colour, heading font, corners and card below, and the widget follows.</p>
+                  <ul class="site-list" data-site-list></ul>
+                  <p class="site-small" data-site="small">Nothing here is saved</p>
+                </div>
+                <makeplans-booking id="widget-brand" account="example" service-id="12"></makeplans-booking>
+              </div>
+            </div>
+            <form class="own" id="own" aria-label="Your own look">
+              <label for="own-accent">Your colour <input type="color" id="own-accent" value="#bb4e45"></label>
+              <label for="own-font">Headings
+                <select id="own-font">
+                  <option value="inherit">Your page's font</option>
+                  <option value='"Literata", Georgia, serif'>Literata</option>
+                  <option value='"Gloock", Georgia, serif'>Gloock</option>
+                  <option value='"Bricolage Grotesque", sans-serif'>Bricolage Grotesque</option>
+                  <option value='"Archivo", sans-serif'>Archivo</option>
+                  <option value="Georgia, serif">Georgia</option>
+                </select>
+              </label>
+              <label for="own-radius">Corners <input type="range" id="own-radius" min="0" max="28" step="2" value="14"></label>
+              <fieldset>
+                <legend>Card</legend>
+                <label><input type="radio" name="own-card" value="light" checked> Light</label>
+                <label><input type="radio" name="own-card" value="dark"> Dark</label>
+              </fieldset>
+            </form>
+          </div>
+        </div>
+        <p class="made-up">Example sites, made up. Nothing is booked.</p>
+      </div>
+    </section>
+
+    <section class="make" aria-labelledby="make-h">
+      <div class="wrap make-grid">
+        <div class="make-controls">
+          <h2 id="make-h">What made the difference</h2>
+          <p class="lede" id="make-lede">A few variables on the tag. The widget took the site's font by itself.</p>
+          <p class="try">Try a booking in it: the times are made up and nothing is sent. The confirmation code is <b>123456</b>.</p>
+        </div>
+        <div class="code" aria-label="The code for this look">
+          <div class="code-bar"><span>your page</span><button type="button" class="copy" data-copy="code-look">Copy</button></div>
+          <pre><code id="code-look"></code></pre>
         </div>
       </div>
-      <div>
-        <makeplans-booking account="example" service-id="1"></makeplans-booking>
-        <p class="try">Try it: the times are made up and nothing is sent. The confirmation code is 123456.</p>
+    </section>
+
+    <section class="start" aria-labelledby="start-h">
+      <div class="wrap start-grid">
+        <div>
+          <h2 id="start-h">Two lines on your page</h2>
+          <p>The script once, anywhere on the page, and the tag where the form should be. <code>account</code> is the name in your Makeplans address, <code>service-id</code> the service to book.</p>
+          <p>First tell Makeplans where the widget will be: under <b>Setup → Developer → Embed</b>, enter your website's address. The widget only works on that address. <a href="https://github.com/makeplans/widget#before-you-start">Before you start</a> has the details.</p>
+        </div>
+        <div class="code">
+          <div class="code-bar"><span>your page</span><button type="button" class="copy" data-copy="code-start">Copy</button></div>
+<pre><code id="code-start">&lt;script src="https://unpkg.com/@makeplans/widget@0.4"
+  defer&gt;&lt;/script&gt;
+
+&lt;makeplans-booking
+  account="youraccount"
+  service-id="15"&gt;&lt;/makeplans-booking&gt;</code></pre>
+        </div>
       </div>
+    </section>
+
+    <section class="ladder" aria-labelledby="ladder-h">
+      <div class="wrap">
+        <h2 id="ladder-h">From a colour to your own markup</h2>
+        <p class="lede">Five ways to make it yours, from least to most work. Each step keeps everything the one before it gave you.</p>
+        <ol class="steps">
+          <li><span class="n" aria-hidden="true">1</span><div><h3>Pick a theme</h3><p>Light, dark, auto, warm or mono.</p><code>theme="dark"</code><a href="demo/themes.html">See the themes</a></div></li>
+          <li><span class="n" aria-hidden="true">2</span><div><h3>Set your colour</h3><p>The text on it turns dark or light by itself.</p><code>accent="#0a7d5a"</code><a href="demo/styling.html#colour">Match your brand</a></div></li>
+          <li><span class="n" aria-hidden="true">3</span><div><h3>Adjust the theme</h3><p>Corners, backgrounds, lines, shadow and the heading font are variables.</p><code>--mb-radius: 4px;</code><a href="demo/styling.html#adjust">Adjust a theme</a></div></li>
+          <li><span class="n" aria-hidden="true">4</span><div><h3>Restyle single pieces</h3><p>Days, times, buttons and fields are parts your stylesheet can reach.</p><code>::part(slot) { … }</code><a href="demo/styling.html#pieces">Restyle pieces</a></div></li>
+          <li><span class="n" aria-hidden="true">5</span><div><h3>Write your own markup</h3><p>You write the HTML and CSS; the widget makes it work.</p><code>&lt;template data-part="slot"&gt;</code><a href="demo/custom.html">Your own markup</a></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="cases" aria-labelledby="cases-h">
+      <div class="wrap">
+        <h2 id="cases-h">Find your case</h2>
+        <p class="lede">Each demo shows one way to use the widget, with the code to copy under it.</p>
+        <ul class="link-list">
+          <li><a href="demo/inline.html"><b>A booking form in the page<svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b><small>The simplest use: one tag where the form should be.</small></a></li>
+          <li><a href="demo/services.html"><b>Choose a service first<svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b><small>The form starts with your services; the visitor picks one and gets its times.</small></a></li>
+          <li><a href="demo/events.html"><b>Sign up for an event<svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b><small>A class, a course or a tour: the service lists its events, and the visitor signs up for one.</small></a></li>
+          <li><a href="demo/week.html"><b>A week of events<svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b><small>A service that shows its events as a week calendar: seven days beside each other, each with its events.</small></a></li>
+          <li><a href="demo/cases.html"><b>What a booking can run into<svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b><small>The account's own form, terms, several people, prices, full days, refused and lapsed bookings.</small></a></li>
+          <li><a href="demo/popup.html"><b>A "Book" button, and the next free times<svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b><small>The form opens as a popup, from a button or from a time.</small></a></li>
+          <li><a href="demo/themes.html"><b>Themes<svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b><small>The same widget in each of the ready-made looks.</small></a></li>
+          <li><a href="demo/styling.html"><b>Match your brand<svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b><small>Your colour, a few adjustments, or single pieces restyled.</small></a></li>
+          <li><a href="demo/resources.html"><b>Several rooms or people<svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b><small>Three saunas with their own free times and one popup.</small></a></li>
+          <li><a href="demo/custom.html"><b>Your own markup<svg class="chev" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b><small>For developers: you write the HTML and CSS, the widget makes it work.</small></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="facts" aria-labelledby="facts-h">
+      <div class="wrap">
+        <h2 id="facts-h">What you get</h2>
+        <ul>
+          <li><b>Looks like your site</b><span>Five themes, your own colour, and your page's font. Single pieces can be restyled from your stylesheet.</span></li>
+          <li><b>Twenty languages</b><span>Chosen by your page's language, with dates and times written the way that language writes them.</span></li>
+          <li><b>Any time zone</b><span>Times are shown in the visitor's own zone, and they can choose another.</span></li>
+          <li><b>Built for everyone</b><span>Works with the keyboard alone and with screen readers. The themes meet the WCAG AA contrast levels.</span></li>
+          <li><b>Your account's rules</b><span>The form asks for what your booking form in Makeplans asks for, your terms are accepted if you require it, and a service for several asks how many. Nothing to set up on the page.</span></li>
+          <li><b>Confirmed bookings</b><span>Makeplans sends the customer a code by email or SMS, and the widget asks for it. Payment and approval are handled too.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="close" aria-labelledby="close-h">
+      <div class="wrap">
+        <div class="band">
+          <h2 id="close-h">Not on Makeplans yet?</h2>
+          <p>Get your own booking site in 45 seconds, then put it on your website with the widget. 14-day free trial, no credit card required.</p>
+          <a class="trial" href="https://app.makeplans.com/client/new">Start your free trial</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <img src="site/design/logo/logo-white.svg" alt="Makeplans" width="120" height="19">
+      <p>The widget is open source under the MIT licence. Copyright Makeplans AS.</p>
+      <nav aria-label="More">
+        <a href="https://github.com/makeplans/widget">Source on GitHub</a>
+        <a href="https://www.npmjs.com/package/@makeplans/widget">npm</a>
+        <a href="https://developer.makeplans.com">Makeplans API</a>
+        <a href="https://makeplans.com">makeplans.com</a>
+      </nav>
     </div>
+  </footer>
 
-    <section>
-      <h2>Two lines on your page</h2>
-      <p>The script once, anywhere on the page, and the tag where the form should be. <code>account</code> is the name in your Makeplans address, <code>service-id</code> the service to book.</p>
-<pre><code>&lt;script src="https://unpkg.com/@makeplans/widget@0.4" defer&gt;&lt;/script&gt;
-
-&lt;makeplans-booking account="youraccount" service-id="15"&gt;&lt;/makeplans-booking&gt;</code></pre>
-      <p>First tell Makeplans where the widget will be: under <b>Setup → Developer → Embed</b>, enter your website's address. The widget only works on that address. <a href="https://github.com/makeplans/widget#before-you-start">Before you start</a> has the details.</p>
-    </section>
-
-    <section>
-      <h2>Find your case</h2>
-      <p>Each demo shows one way to use the widget, with the code to copy under it.</p>
-      <ul class="cases">
-        <li><a href="demo/inline.html">A booking form in the page</a><span>The simplest use: one tag where the form should be.</span></li>
-        <li><a href="demo/services.html">Choose a service first</a><span>The form starts with your services; the visitor picks one and gets its times.</span></li>
-        <li><a href="demo/events.html">Sign up for an event</a><span>A class, a course or a tour: the service lists its events, and the visitor signs up for one.</span></li>
-        <li><a href="demo/week.html">A week of events</a><span>A service that shows its events as a week calendar: seven days beside each other, each with its events.</span></li>
-        <li><a href="demo/cases.html">What a booking can run into</a><span>The account's own form, terms, several people, prices, full days, refused and lapsed bookings.</span></li>
-        <li><a href="demo/popup.html">A "Book" button, and the next free times</a><span>The form opens as a popup, from a button or from a time.</span></li>
-        <li><a href="demo/themes.html">Themes</a><span>The same widget in each of the ready-made looks.</span></li>
-        <li><a href="demo/styling.html">Match your brand</a><span>Your colour, a few adjustments, or single pieces restyled.</span></li>
-        <li><a href="demo/resources.html">Several rooms or people</a><span>Three saunas with their own free times and one popup.</span></li>
-        <li><a href="demo/custom.html">Your own markup</a><span>For developers: you write the HTML and CSS, the widget makes it work.</span></li>
-      </ul>
-    </section>
-
-    <section>
-      <h2>What you get</h2>
-      <ul class="facts">
-        <li><b>Looks like your site</b><span>Five themes, your own colour, and your page's font. Single pieces can be restyled from your stylesheet.</span></li>
-        <li><b>Twenty languages</b><span>Chosen by your page's language, with dates and times written the way that language writes them.</span></li>
-        <li><b>Any time zone</b><span>Times are shown in the visitor's own zone, and they can choose another.</span></li>
-        <li><b>Built for everyone</b><span>Works with the keyboard alone and with screen readers. The themes meet the WCAG AA contrast levels.</span></li>
-        <li><b>Your account's rules</b><span>The form asks for what your booking form in Makeplans asks for, your terms are accepted if you require it, and a service for several asks how many. Nothing to set up on the page.</span></li>
-        <li><b>Confirmed bookings</b><span>Makeplans sends the customer a code by email or SMS, and the widget asks for it. Payment and approval are handled too.</span></li>
-        <li><b>Open source</b><span>MIT licensed, one script file, and the API client it is built on is yours to use on the page.</span></li>
-      </ul>
-    </section>
-
-    <footer>
-      MIT licence. Copyright MakePlans AS. <a href="https://github.com/makeplans/widget">Source on GitHub</a>
-    </footer>
-  </div>
   <script src="demo/dummy.js"></script>
   <script src="dist/makeplans-widget.js"></script>
+  <script src="site/landing.js"></script>
 </body>
 </html>

@@ -3,12 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="../site/design/logo/favicon.svg" type="image/svg+xml">
   <title>Makeplans widget: choose a service first</title>
   <link rel="stylesheet" href="demo.css">
 </head>
 <body>
+  <header class="mp-bar">
+    <a class="mp-bar-brand" href="../index.html"><img src="../site/design/logo/logo-white.svg" alt="Makeplans" width="125" height="20"><span class="mp-bar-name">Booking widget</span></a>
+    <nav aria-label="Widget"><a href="index.html" aria-current="true">Demos</a><a href="https://github.com/makeplans/widget#readme">Documentation</a><a href="https://github.com/makeplans/widget">GitHub</a></nav>
+    <a class="mp-bar-trial" href="https://app.makeplans.com/client/new">Start free trial</a>
+  </header>
+  <div class="demo-layout">
+  <script src="nav.js"></script>
+  <div class="demo-main">
   <div class="page">
-    <a class="back" href="index.html">← All demos</a>
     <h1>Choose a service first</h1>
     <p class="lead">Leave out <code>service-id</code> and the form starts with your services. The visitor chooses one and gets its times. If you have put your services in categories, it starts with those, and a category can have categories of its own (Sauna, here).</p>
 
@@ -40,6 +48,8 @@
       <a class="btn" href="https://example.makeplans.com" data-booking-open="popup" data-booking-service-id="14">Book a massage</a>
       <makeplans-booking mode="popup" account="example"></makeplans-booking>
     </div>
+  </div>
+  </div>
   </div>
   <script src="show-code.js"></script>
   <script src="dummy.js"></script>

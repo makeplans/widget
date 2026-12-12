@@ -31,8 +31,8 @@ jobs:
       - run: npm install
       - run: npm test
       # The pages name each other as they do in the repository:
-      # index.html, demo/ and dist/ side by side
-      - run: mkdir _site && cp -r index.html demo dist _site/
+      # index.html, demo/, dist/ and site/ side by side
+      - run: mkdir _site && cp -r index.html demo dist site _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
