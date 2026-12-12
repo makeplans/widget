@@ -1,47 +1,21 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" href="../site/design/logo/favicon.svg" type="image/svg+xml">
-  <title>Makeplans widget: match your brand</title>
-  <meta name="description" content="Match the Makeplans booking widget to your brand: your colour, a few adjustments, or single pieces restyled.">
-  <link rel="canonical" href="https://widget.makeplans.com/demo/styling.html">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Makeplans booking widget">
-  <meta property="og:title" content="Makeplans widget: match your brand">
-  <meta property="og:description" content="Match the Makeplans booking widget to your brand: your colour, a few adjustments, or single pieces restyled.">
-  <meta property="og:url" content="https://widget.makeplans.com/demo/styling.html">
-  <meta property="og:image" content="https://widget.makeplans.com/site/og.jpg">
-  <meta property="og:image:width" content="2400">
-  <meta property="og:image:height" content="1260">
-  <meta property="og:image:alt" content="The Makeplans booking widget beside the words: Booking that wears your brand.">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="demo.css">
-  <style>
-    /* The two examples further down the page */
-    #adjusted {
-      --mb-radius: 4px;
-      --mb-radius-s: 4px;
-      --mb-action: #ffd24a;
-      --mb-on-action: #222;
-      --mb-shadow: none;
-    }
-    #pieces::part(slot) { border-radius: 999px; }
-    #pieces::part(slot selected) { background: #222; border-color: #222; }
-    #pieces::part(button) { letter-spacing: .08em; text-transform: uppercase; }
-    #pieces::part(heading) { font-family: Georgia, serif; }
-  </style>
-</head>
+<title>Makeplans widget: match your brand</title>
+<meta name="description" content="Match the Makeplans booking widget to your brand: your colour, a few adjustments, or single pieces restyled.">
+<link rel="stylesheet" href="demo.css">
+<style>
+  /* The two examples further down the page */
+  #adjusted {
+    --mb-radius: 4px;
+    --mb-radius-s: 4px;
+    --mb-action: #ffd24a;
+    --mb-on-action: #222;
+    --mb-shadow: none;
+  }
+  #pieces::part(slot) { border-radius: 999px; }
+  #pieces::part(slot selected) { background: #222; border-color: #222; }
+  #pieces::part(button) { letter-spacing: .08em; text-transform: uppercase; }
+  #pieces::part(heading) { font-family: Georgia, serif; }
+</style>
 <body>
-  <header class="mp-bar">
-    <a class="mp-bar-brand" href="../index.html"><img src="../site/design/logo/logo-white.svg" alt="Makeplans" width="125" height="20"><span class="mp-bar-name">Booking widget</span></a>
-    <nav aria-label="Widget"><a href="index.html" aria-current="true">Demos</a><a href="../docs.html">Documentation</a><a href="https://github.com/makeplans/widget">GitHub</a></nav>
-    <a class="mp-bar-trial" href="https://app.makeplans.com/client/new">Start free trial</a>
-  </header>
-  <div class="demo-layout">
-  <script src="nav.js"></script>
-  <div class="demo-main">
   <div class="page">
     <h1>Match your brand</h1>
     <p class="lead">Three levels, from least to most work. The widget always uses your page's font.</p>
@@ -77,10 +51,6 @@ makeplans-booking::part(heading) { font-family: Georgia, serif; }</code></pre>
 
     <p class="note">Need a different layout altogether? See <a href="custom.html">your own markup</a>.</p>
   </div>
-  </div>
-  </div>
   <script src="show-code.js"></script>
   <script src="dummy.js"></script>
   <script src="../dist/makeplans-widget.js"></script>
-</body>
-</html>

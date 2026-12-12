@@ -1,48 +1,22 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" href="../site/design/logo/favicon.svg" type="image/svg+xml">
-  <title>Makeplans widget: one service, several resources</title>
-  <meta name="description" content="One service with several resources: three saunas with their own free times and one popup.">
-  <link rel="canonical" href="https://widget.makeplans.com/demo/resources.html">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Makeplans booking widget">
-  <meta property="og:title" content="Makeplans widget: one service, several resources">
-  <meta property="og:description" content="One service with several resources: three saunas with their own free times and one popup.">
-  <meta property="og:url" content="https://widget.makeplans.com/demo/resources.html">
-  <meta property="og:image" content="https://widget.makeplans.com/site/og.jpg">
-  <meta property="og:image:width" content="2400">
-  <meta property="og:image:height" content="1260">
-  <meta property="og:image:alt" content="The Makeplans booking widget beside the words: Booking that wears your brand.">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="frame.css">
-  <style>
-    body { margin: 0; font-family: var(--font-text); color: var(--color-ink); background: var(--color-cream); }
-    header:not(.mp-bar) h1 { margin: .6rem 0 .5rem; font: 600 var(--type-headline-size)/1.1 var(--font-display); letter-spacing: -.015em; color: var(--color-oslo-brick); }
-    header:not(.mp-bar) > a { font-weight: 600; color: var(--color-oslo-brick); }
-    header:not(.mp-bar) { padding: 2rem 1rem 0; text-align: center; }
-    header:not(.mp-bar) p { max-width: 38rem; margin: .5rem auto; color: var(--color-ink-muted); }
-    code { padding: .1em .3em; font-size: .9em; background: #e9e0d4; border-radius: 4px; }
-    main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1.5rem; max-width: 1000px; margin: 0 auto; padding: 2rem 1rem; }
-    article { overflow: hidden; background: #fff; border-radius: 14px; }
-    .photo { display: block; width: 100%; height: 170px; object-fit: cover; }
-    .credit { max-width: 1000px; margin: 0 auto; padding: 0 1rem 3rem; font-size: .85rem; color: var(--color-ink-muted); }
-    .credit a { color: inherit; }
-    article div { padding: 1rem; }
-    h2 { margin: 0 0 .6rem; font-size: 1.1rem; }
-  </style>
-</head>
+<title>Makeplans widget: one service, several resources</title>
+<meta name="description" content="One service with several resources: three saunas with their own free times and one popup.">
+<link rel="stylesheet" href="frame.css">
+<style>
+  body { margin: 0; font-family: var(--font-text); color: var(--color-ink); background: var(--color-cream); }
+  header:not(.mp-bar) h1 { margin: .6rem 0 .5rem; font: 600 var(--type-headline-size)/1.1 var(--font-display); letter-spacing: -.015em; color: var(--color-oslo-brick); }
+  header:not(.mp-bar) > a { font-weight: 600; color: var(--color-oslo-brick); }
+  header:not(.mp-bar) { padding: 2rem 1rem 0; text-align: center; }
+  header:not(.mp-bar) p { max-width: 38rem; margin: .5rem auto; color: var(--color-ink-muted); }
+  code { padding: .1em .3em; font-size: .9em; background: #e9e0d4; border-radius: 4px; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1.5rem; max-width: 1000px; margin: 0 auto; padding: 2rem 1rem; }
+  article { overflow: hidden; background: #fff; border-radius: 14px; }
+  .photo { display: block; width: 100%; height: 170px; object-fit: cover; }
+  .credit { max-width: 1000px; margin: 0 auto; padding: 0 1rem 3rem; font-size: .85rem; color: var(--color-ink-muted); }
+  .credit a { color: inherit; }
+  article div { padding: 1rem; }
+  h2 { margin: 0 0 .6rem; font-size: 1.1rem; }
+</style>
 <body>
-  <header class="mp-bar">
-    <a class="mp-bar-brand" href="../index.html"><img src="../site/design/logo/logo-white.svg" alt="Makeplans" width="125" height="20"><span class="mp-bar-name">Booking widget</span></a>
-    <nav aria-label="Widget"><a href="index.html" aria-current="true">Demos</a><a href="../docs.html">Documentation</a><a href="https://github.com/makeplans/widget">GitHub</a></nav>
-    <a class="mp-bar-trial" href="https://app.makeplans.com/client/new">Start free trial</a>
-  </header>
-  <div class="demo-layout">
-  <script src="nav.js"></script>
-  <div class="demo-main">
   <header>
     <h1>Three saunas, one service</h1>
     <p>Each sauna is a resource of the same service. Under each photo, <code>&lt;makeplans-times resource-id="…"&gt;</code> shows that sauna's next free times, with nothing inside it. One <code>&lt;makeplans-booking mode="popup"&gt;</code> takes the booking for whichever is clicked.</p>
@@ -80,9 +54,5 @@
   </div>
   <p class="credit">Photos from Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Savusauna.jpg">Tanger</a> (public domain), <a href="https://commons.wikimedia.org/wiki/File:Eerikkil%C3%A4,_Tammela,_Finland_(03).jpg">Kanta-Hämeen kuvapankki</a> (CC0) and <a href="https://commons.wikimedia.org/wiki/File:Savusauna_rovaniemi.jpg">Yves Lemarcheix</a> (public domain).</p>
 
-  </div>
-  </div>
   <script src="dummy.js"></script>
   <script src="../dist/makeplans-widget.js"></script>
-</body>
-</html>

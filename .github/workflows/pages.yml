@@ -27,12 +27,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # Installing builds dist/ and docs.html (the prepare script)
+      # Installing builds dist/ and the site in _site/ (the prepare script)
       - run: npm install
       - run: npm test
-      # The pages name each other as they do in the repository:
-      # index.html, docs.html, demo/, dist/ and site/ side by side
-      - run: mkdir _site && cp -r index.html docs.html demo dist site _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
