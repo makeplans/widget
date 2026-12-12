@@ -15,7 +15,9 @@
     code { padding: .1em .3em; font-size: .9em; background: #e9e0d4; border-radius: 4px; }
     main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1.5rem; max-width: 1000px; margin: 0 auto; padding: 2rem 1rem; }
     article { overflow: hidden; background: #fff; border-radius: 14px; }
-    .photo { height: 150px; }
+    .photo { display: block; width: 100%; height: 170px; object-fit: cover; }
+    .credit { max-width: 1000px; margin: 0 auto; padding: 0 1rem 3rem; font-size: .85rem; color: var(--color-ink-muted); }
+    .credit a { color: inherit; }
     article div { padding: 1rem; }
     h2 { margin: 0 0 .6rem; font-size: 1.1rem; }
   </style>
@@ -35,21 +37,21 @@
   </header>
   <main>
     <article>
-      <div class="photo" style="background: linear-gradient(135deg, #c98d5b, #7a4a2b)"></div>
+      <img class="photo" src="photos/birch-sauna.jpg" alt="A log sauna among birch trees by a lake at sunset" width="960" height="720" style="object-position: center 60%">
       <div>
         <h2>Birch sauna</h2>
         <makeplans-times count="3" account="example" service-id="1" resource-id="1" theme="warm" accent="#8a3b1c"></makeplans-times>
       </div>
     </article>
     <article>
-      <div class="photo" style="background: linear-gradient(135deg, #6fa3b5, #2f5666)"></div>
+      <img class="photo" src="photos/lakeside-sauna.jpg" alt="A dark wooden sauna with steps down to a still lake" width="960" height="610" style="object-position: center 55%">
       <div>
         <h2>Lakeside sauna</h2>
         <makeplans-times count="3" account="example" service-id="1" resource-id="2" theme="warm" accent="#8a3b1c"></makeplans-times>
       </div>
     </article>
     <article>
-      <div class="photo" style="background: linear-gradient(135deg, #7d7468, #2e2a25)"></div>
+      <img class="photo" src="photos/smoke-sauna.jpg" alt="Inside a smoke sauna: soot-black log walls, a stone stove and a birch whisk" width="960" height="640" style="object-position: center 45%">
       <div>
         <h2>Smoke sauna</h2>
         <makeplans-times count="3" account="example" service-id="1" resource-id="3" theme="warm" accent="#8a3b1c"></makeplans-times>
@@ -58,12 +60,13 @@
   </main>
   <makeplans-booking mode="popup" account="example" service-id="1" theme="warm" accent="#8a3b1c"></makeplans-booking>
 
-  <div style="max-width: 1000px; margin: 0 auto; padding: 0 1rem 3rem">
+  <div style="max-width: 1000px; margin: 0 auto; padding: 0 1rem 1rem">
     <p>Under each photo:</p>
     <pre style="padding: 1rem; overflow-x: auto; font-size: .85rem; color: #e8eaf0; background: #1c1f26; border-radius: 10px"><code style="background: none">&lt;makeplans-times account="example" service-id="1" resource-id="2" theme="warm" accent="#8a3b1c"&gt;&lt;/makeplans-times&gt;</code></pre>
     <p>Once on the page:</p>
     <pre style="padding: 1rem; overflow-x: auto; font-size: .85rem; color: #e8eaf0; background: #1c1f26; border-radius: 10px"><code style="background: none">&lt;makeplans-booking mode="popup" account="example" service-id="1" theme="warm" accent="#8a3b1c"&gt;&lt;/makeplans-booking&gt;</code></pre>
   </div>
+  <p class="credit">Photos from Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Savusauna.jpg">Tanger</a> (public domain), <a href="https://commons.wikimedia.org/wiki/File:Eerikkil%C3%A4,_Tammela,_Finland_(03).jpg">Kanta-Hämeen kuvapankki</a> (CC0) and <a href="https://commons.wikimedia.org/wiki/File:Savusauna_rovaniemi.jpg">Yves Lemarcheix</a> (public domain).</p>
 
   </div>
   </div>
