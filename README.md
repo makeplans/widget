@@ -351,7 +351,8 @@ browser. The widget shows the right step, fills in days and times
 by cloning your `<template data-part>` elements, and reads its texts from your
 `data-` attributes. Nothing is styled for you.
 
-`demo/custom.html` is a complete, small example to copy from. The parts:
+`demo/custom.html` has three examples: the default layout with a slot of its
+own, a different layout, and a complete, small one to copy from. The parts:
 
 | In the markup | |
 |---|---|

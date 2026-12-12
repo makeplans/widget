@@ -5,18 +5,76 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="../site/design/logo/favicon.svg" type="image/svg+xml">
   <title>Makeplans widget: your own markup</title>
-  <link rel="stylesheet" href="frame.css">
-  <!-- Everything below is the page's own: the widget brings no styles here -->
+  <link rel="stylesheet" href="demo.css">
+  <!-- The widget brings no styles to this page: makeplans-widget.core.js has
+       none. All that the three examples look like is below. -->
   <style>
-    body { margin: 0; font-family: Georgia, serif; }
-    .own-page { max-width: 30rem; margin: 2rem auto; padding: 0 1rem; }
-    [hidden] { display: none !important; }
-    [data-days], [data-times] { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
-    button { padding: .5rem .8rem; font: inherit; background: #fff; border: 1px solid #999; cursor: pointer; }
-    [aria-checked="true"] { color: #fff; background: #00695c; border-color: #00695c; }
-    label { display: block; margin: .6rem 0; }
-    input { display: block; width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; }
-    [data-error], [data-status], [data-code-error] { color: #b00020; }
+    .how { padding-inline-start: 1.2rem; }
+    .how li { margin: .4rem 0; }
+
+    /* Examples 1 and 2: the look of the default theme, rebuilt by the page */
+    .like { --accent: #2f5bea; --soft: #f1f3f7; --line: #dde1e9; --muted: #6b7384; display: block; max-width: 430px; margin: 0 auto; padding: 1.4rem; line-height: 1.4; color: #1d2330; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 40px rgba(20, 30, 60, .1); }
+    .like [hidden] { display: none !important; }
+    .like h3 { margin: 0 0 .8rem; font-size: 1.4rem; font-weight: 600; line-height: 1.2; }
+    .like p { margin: 0 0 .8rem; }
+    .like a { color: var(--accent); }
+    .like button, .like input { font: inherit; color: inherit; }
+    .like svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .like [tabindex="-1"]:focus { outline: none; }
+    .like button:focus-visible, .like input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .like .month { margin: 0 0 .4rem; font-size: .82rem; font-weight: 600; text-transform: capitalize; color: var(--muted); }
+    .like .nav { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) 1.6rem; gap: .35rem; margin-bottom: .9rem; }
+    .like .arrow { display: grid; place-items: center; padding: 0; font-size: 1.2rem; color: var(--muted); background: none; border: 0; cursor: pointer; }
+    .like .arrow:disabled { opacity: .3; cursor: default; }
+    .like [data-days] { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; }
+    .like [data-day] { padding: .45rem 0 .5rem; text-align: center; background: var(--soft); border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
+    .like [data-day] small { display: block; font-size: .72rem; text-transform: capitalize; opacity: .75; }
+    .like [data-day] b { display: block; font-size: 1.05rem; }
+    .like .part { margin: 0 0 .35rem; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .like [data-times] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin-bottom: .9rem; }
+    .like [data-slot] { padding: .55rem 0; font-size: .88rem; font-variant-numeric: tabular-nums; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; }
+    .like [data-day]:hover, .like [data-slot]:hover { border-color: var(--accent); }
+    .like [data-day][aria-checked="true"], .like [data-slot][aria-checked="true"] { font-weight: 600; color: #fff; background: var(--accent); border-color: var(--accent); }
+    .like .go { display: block; width: 100%; padding: .85rem 1rem; font-weight: 700; color: #fff; background: var(--accent); border: 0; border-radius: 10px; cursor: pointer; }
+    .like .go[data-continue]:disabled { font-weight: 600; color: var(--muted); background: var(--soft); cursor: default; }
+    .like .chosen { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .6rem .8rem; font-size: .9rem; font-weight: 600; background: var(--soft); border-radius: 10px; }
+    .like [data-total]:not(:empty)::before { content: " · "; }
+    .like .chosen button, .like .link { padding: 0; font-size: .85rem; font-weight: 600; text-decoration: underline; color: var(--accent); background: none; border: 0; cursor: pointer; }
+    .like label { display: block; margin: 0 0 .7rem; font-size: .82rem; font-weight: 600; }
+    .like input { display: block; width: 100%; margin-top: .25rem; padding: .6rem .7rem; font-size: 1rem; font-weight: 400; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+    .like label small, .like [data-status] { display: block; margin-top: .3rem; font-size: .95em; font-weight: 400; color: #a5281b; }
+
+    /* Example 1: a time is a row, with its price at the end */
+    #rows [data-times] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #rows [data-slot] { display: flex; justify-content: space-between; align-items: baseline; padding: .6rem .8rem; }
+    #rows [data-slot] small { font-size: .78rem; font-weight: 400; color: var(--muted); }
+    #rows [data-slot][aria-checked="true"] small { color: inherit; }
+
+    /* Example 2: the days down the side, the times beside them */
+    #beside { max-width: 600px; }
+    #beside .cols { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: 0 1.2rem; }
+    #beside .go { grid-column: 1 / -1; }
+    #beside .month { display: flex; justify-content: space-between; align-items: center; }
+    #beside [data-days] { grid-template-columns: 1fr; margin-bottom: .9rem; }
+    #beside [data-day] { display: flex; justify-content: space-between; align-items: baseline; padding: .55rem .8rem; text-transform: capitalize; }
+    #beside [data-times] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 36rem) {
+      #beside .cols { grid-template-columns: minmax(0, 1fr); }
+      #beside [data-days] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      #beside [data-day] { flex-direction: column; align-items: center; padding: .45rem 0; }
+    }
+  </style>
+  <!-- Example 3's styles, by themselves so the page can show them -->
+  <style id="bare-css">
+    .bare { display: block; max-width: 30rem; padding: 1rem 1.2rem; font-family: Georgia, serif; background: #fff; border: 1px dashed #b9b2a8; }
+    .bare [hidden] { display: none !important; }
+    .bare h3 { margin: 0 0 .6rem; font-size: 1.3rem; }
+    .bare [data-days], .bare [data-times] { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+    .bare button { padding: .5rem .8rem; font: inherit; background: #fff; border: 1px solid #999; cursor: pointer; }
+    .bare [aria-checked="true"] { color: #fff; background: #00695c; border-color: #00695c; }
+    .bare label { display: block; margin: .6rem 0; }
+    .bare input { display: block; width: 100%; padding: .5rem; font: inherit; }
+    .bare [data-error], .bare [data-status], .bare [data-code-error] { color: #b00020; }
   </style>
 </head>
 <body>
@@ -28,14 +86,200 @@
   <div class="demo-layout">
   <script src="nav.js"></script>
   <div class="demo-main">
-  <main class="own-page">
-  <h1>Book a haircut</h1>
-  <p>Everything on this page is the page's own markup and CSS; view the source to copy it. The code is 123456.</p>
+  <div class="page">
+    <h1>Your own markup</h1>
+    <p class="lead">For a layout or a piece that no theme gives you. You write the HTML and the CSS; the widget fetches the times, moves between the steps and sends the booking.</p>
+    <p class="note">If it is colours, corners or fonts you want changed, you don't need this: see <a href="styling.html">Match your brand</a>.</p>
 
-  <makeplans-booking mode="inline" account="example" service-id="1">
+    <h2 id="how">How it works</h2>
+    <p>Put your markup inside the element and load <code>makeplans-widget.core.js</code> in place of <code>makeplans-widget.js</code>. That file has no themes and no markup of its own, so nothing is styled for you and nothing of yours is overridden.</p>
+<pre><code>&lt;script src=&quot;makeplans-widget.core.js&quot; defer&gt;&lt;/script&gt;
+
+&lt;makeplans-booking account=&quot;youraccount&quot; service-id=&quot;15&quot;&gt;
+  &lt;div data-step=&quot;time&quot;&gt;
+    &lt;div data-days&gt;&lt;/div&gt;
+    &lt;div data-slots data-morning=&quot;Morning&quot; data-afternoon=&quot;Afternoon&quot;&gt;&lt;/div&gt;
+    &lt;button data-continue data-label=&quot;Continue&quot;&gt;Choose a time&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;form data-step=&quot;details&quot; hidden&gt;…&lt;/form&gt;
+  &lt;div data-step=&quot;done&quot; hidden&gt;…&lt;/div&gt;
+
+  &lt;template data-part=&quot;day&quot;&gt;…&lt;/template&gt;
+  &lt;template data-part=&quot;group&quot;&gt;…&lt;/template&gt;
+  &lt;template data-part=&quot;slot&quot;&gt;…&lt;/template&gt;
+&lt;/makeplans-booking&gt;</code></pre>
+    <ul class="how">
+      <li><b>Steps.</b> An element marked <code>data-step</code> for each of <code>time</code>, <code>details</code> (the form) and <code>done</code>. The widget shows the one the visitor is on.</li>
+      <li><b>Parts.</b> A <code>&lt;template data-part&gt;</code> for a day, a part of the day and a time. The widget makes one copy for each and puts them in <code>data-days</code> and <code>data-slots</code>.</li>
+      <li><b>Hooks.</b> <code>data-</code> attributes say what an element is for: <code>data-continue</code> is the button that moves on, <code>data-when</code> is filled with the chosen time. Most are optional; leave out what you don't show.</li>
+      <li><b>Texts.</b> Every word is yours. Texts that change, such as an error or a button's label while it sends, are read from <code>data-</code> attributes on the element.</li>
+      <li><b>Fields.</b> <code>name</code>, <code>email</code> and <code>phonenumber</code> are the customer. A field with any other name is sent along with the booking.</li>
+    </ul>
+    <p>The <a href="https://github.com/makeplans/widget#your-own-markup-for-developers">documentation</a> lists every hook. The three examples below go from the smallest change to starting from nothing; the whole markup and CSS of each is in <a href="https://github.com/makeplans/widget/blob/master/demo/custom.html">this page's source</a>. The code is 123456.</p>
+
+    <h2 id="slot">1. A small change: your own slot</h2>
+    <p>This is the default theme's layout with one piece changed. In the default a time is a button with the time in it, four to a row. Here a time is a row with what it costs at the end, which takes markup of your own in the <code>slot</code> part:</p>
+<pre><code>&lt;template data-part=&quot;slot&quot;&gt;
+  &lt;button type=&quot;button&quot; role=&quot;radio&quot; data-slot&gt;
+    &lt;span data-time&gt;&lt;/span&gt;
+    &lt;small data-slot-price&gt;&lt;/small&gt;
+  &lt;/button&gt;
+&lt;/template&gt;</code></pre>
+<pre><code>[data-times] { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+[data-slot] { display: flex; justify-content: space-between; }</code></pre>
+    <p>The widget fills <code>data-time</code> and <code>data-slot-price</code>, and marks the chosen time <code>aria-checked="true"</code> for your CSS. The price is filled in on a day where the times differ in price, as they do here between morning and afternoon.</p>
+    <p class="note">Your own markup can't borrow a theme: changing one piece means bringing all of it. The rest of this card is the page's own copy of the default look, about forty lines of CSS.</p>
+    <div class="example">
+  <makeplans-booking id="rows" class="like" mode="inline" account="example" service-id="12">
     <p data-status role="alert" hidden data-taken="That time was just taken. Pick another." data-failed="Something went wrong. Try again."></p>
 
     <div data-step="time">
+      <h3 tabindex="-1">Pick a time</h3>
+      <p data-loading>Finding free times…</p>
+      <div data-picker hidden>
+        <p class="month" data-month></p>
+        <div class="nav">
+          <button type="button" class="arrow" data-page="-1" aria-label="Earlier days"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <div data-days role="radiogroup" aria-label="Day"></div>
+          <button type="button" class="arrow" data-page="1" aria-label="Later days"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <div data-slots role="radiogroup" aria-label="Time" data-morning="Morning" data-afternoon="Afternoon"></div>
+        <button type="button" class="go" data-continue data-label="Continue" data-idle="Choose a time" disabled>Choose a time</button>
+      </div>
+      <div data-empty hidden>
+        <p data-empty-text data-text-full="No free times right now." data-text-error="The times could not be loaded."></p>
+        <button type="button" class="link" data-retry>Try again</button>
+      </div>
+    </div>
+
+    <form data-step="details" hidden novalidate>
+      <h3>Your details</h3>
+      <p class="chosen"><span><span tabindex="-1" data-when></span><span data-total></span></span> <button type="button" data-back>Change</button></p>
+      <label>Full name
+        <input name="name" autocomplete="name" required>
+        <small data-error hidden data-required="Please fill in this field."></small>
+      </label>
+      <label>Email
+        <input name="email" type="email" autocomplete="email" required>
+        <small data-error hidden data-required="Please fill in this field." data-invalid="Not a valid email address."></small>
+      </label>
+      <button class="go" data-submit data-label="Book" data-sending="Booking…">Book</button>
+    </form>
+
+    <div data-step="done" hidden>
+      <h3 tabindex="-1"><span data-pending>Check your email</span><span data-payment hidden>One step left</span><span data-approval hidden>Request sent</span><span data-confirmed hidden>You're booked</span></h3>
+      <p class="chosen"><span><span data-when></span><span data-total></span></span></p>
+      <div data-pending data-by="code">
+        <label>The code we sent to <b data-email></b> (123456 here)
+          <input data-code inputmode="numeric" autocomplete="one-time-code">
+          <small data-code-error hidden data-wrong="That code isn't right." data-failed="Something went wrong. Try again."></small>
+        </label>
+        <button type="button" class="go" data-verify data-label="Confirm" data-sending="Confirming…">Confirm</button>
+      </div>
+      <p data-pending data-by="link">Click the link we sent to <b data-email></b>.</p>
+      <p data-payment hidden><a data-pay href="#">Pay now</a> to complete your booking.</p>
+      <p data-approval hidden>We'll email you when your booking is approved.</p>
+      <p data-confirmed hidden><a data-calendar href="#">Add to calendar</a> · <button type="button" class="link" data-again>Book another</button></p>
+    </div>
+
+    <template data-part="day"><button type="button" role="radio" data-day><small data-weekday></small><b data-date></b></button></template>
+    <template data-part="group"><div><p class="part" data-label></p><div data-times></div></div></template>
+    <!-- The one change: a time is a row with its price, not a bare button -->
+    <template data-part="slot">
+      <button type="button" role="radio" data-slot>
+        <span data-time></span>
+        <small data-slot-price></small>
+      </button>
+    </template>
+  </makeplans-booking>
+    </div>
+
+    <h2 id="layout">2. A different layout</h2>
+    <p>The same pieces, placed differently: the days are a list down the side and the times are beside them. The <code>day</code> part is a row here, and the page's CSS puts <code>data-days</code> and <code>data-slots</code> in two columns. On a narrow screen they stack.</p>
+<pre><code>&lt;div class=&quot;cols&quot; data-picker hidden&gt;
+  &lt;div&gt;
+    &lt;p&gt;&lt;button data-page=&quot;-1&quot;&gt;‹&lt;/button&gt; &lt;span data-month&gt;&lt;/span&gt; &lt;button data-page=&quot;1&quot;&gt;›&lt;/button&gt;&lt;/p&gt;
+    &lt;div data-days&gt;&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div data-slots data-morning=&quot;Morning&quot; data-afternoon=&quot;Afternoon&quot;&gt;&lt;/div&gt;
+  &lt;button data-continue data-label=&quot;Continue&quot;&gt;Choose a time&lt;/button&gt;
+&lt;/div&gt;
+
+&lt;template data-part=&quot;day&quot;&gt;
+  &lt;button type=&quot;button&quot; role=&quot;radio&quot; data-day&gt;
+    &lt;span data-weekday&gt;&lt;/span&gt;
+    &lt;b data-date&gt;&lt;/b&gt;
+  &lt;/button&gt;
+&lt;/template&gt;</code></pre>
+    <div class="example">
+  <makeplans-booking id="beside" class="like" mode="inline" account="example" service-id="1">
+    <p data-status role="alert" hidden data-taken="That time was just taken. Pick another." data-failed="Something went wrong. Try again."></p>
+
+    <div data-step="time">
+      <h3 tabindex="-1">Pick a time</h3>
+      <p data-loading>Finding free times…</p>
+      <div class="cols" data-picker hidden>
+        <div>
+          <p class="month">
+            <button type="button" class="arrow" data-page="-1" aria-label="Earlier days"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <span data-month></span>
+            <button type="button" class="arrow" data-page="1" aria-label="Later days"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          </p>
+          <div data-days role="radiogroup" aria-label="Day"></div>
+        </div>
+        <div data-slots role="radiogroup" aria-label="Time" data-morning="Morning" data-afternoon="Afternoon"></div>
+        <button type="button" class="go" data-continue data-label="Continue" data-idle="Choose a time" disabled>Choose a time</button>
+      </div>
+      <div data-empty hidden>
+        <p data-empty-text data-text-full="No free times right now." data-text-error="The times could not be loaded."></p>
+        <button type="button" class="link" data-retry>Try again</button>
+      </div>
+    </div>
+
+    <form data-step="details" hidden novalidate>
+      <h3>Your details</h3>
+      <p class="chosen"><span><span tabindex="-1" data-when></span><span data-total></span></span> <button type="button" data-back>Change</button></p>
+      <label>Full name
+        <input name="name" autocomplete="name" required>
+        <small data-error hidden data-required="Please fill in this field."></small>
+      </label>
+      <label>Email
+        <input name="email" type="email" autocomplete="email" required>
+        <small data-error hidden data-required="Please fill in this field." data-invalid="Not a valid email address."></small>
+      </label>
+      <button class="go" data-submit data-label="Book" data-sending="Booking…">Book</button>
+    </form>
+
+    <div data-step="done" hidden>
+      <h3 tabindex="-1"><span data-pending>Check your email</span><span data-payment hidden>One step left</span><span data-approval hidden>Request sent</span><span data-confirmed hidden>You're booked</span></h3>
+      <p class="chosen"><span><span data-when></span><span data-total></span></span></p>
+      <div data-pending data-by="code">
+        <label>The code we sent to <b data-email></b> (123456 here)
+          <input data-code inputmode="numeric" autocomplete="one-time-code">
+          <small data-code-error hidden data-wrong="That code isn't right." data-failed="Something went wrong. Try again."></small>
+        </label>
+        <button type="button" class="go" data-verify data-label="Confirm" data-sending="Confirming…">Confirm</button>
+      </div>
+      <p data-pending data-by="link">Click the link we sent to <b data-email></b>.</p>
+      <p data-payment hidden><a data-pay href="#">Pay now</a> to complete your booking.</p>
+      <p data-approval hidden>We'll email you when your booking is approved.</p>
+      <p data-confirmed hidden><a data-calendar href="#">Add to calendar</a> · <button type="button" class="link" data-again>Book another</button></p>
+    </div>
+
+    <template data-part="day"><button type="button" role="radio" data-day><span data-weekday></span><b data-date></b></button></template>
+    <template data-part="group"><div><p class="part" data-label></p><div data-times></div></div></template>
+    <template data-part="slot"><button type="button" role="radio" data-slot></button></template>
+  </makeplans-booking>
+    </div>
+
+    <h2 id="bare">3. From nothing</h2>
+    <p>Plain markup and a dozen lines of CSS: the one to copy from when the booking form should look like the rest of your page and not like a widget. The form has a field of its own, Hair length, which is sent to Makeplans in <code>custom_data</code>. All of it is under the example.</p>
+    <div class="example" data-show="makeplans-widget.core.js">
+  <makeplans-booking class="bare" mode="inline" account="example" service-id="1">
+    <p data-status role="alert" hidden data-taken="That time was just taken. Pick another." data-failed="Something went wrong. Try again."></p>
+
+    <div data-step="time">
+      <h3>Book a haircut</h3>
       <p data-loading>Finding free times…</p>
       <div data-picker hidden>
         <strong data-month></strong>
@@ -72,7 +316,7 @@
     </form>
 
     <div data-step="done" hidden>
-      <h2 tabindex="-1"><span data-pending>Check your email</span><span data-payment hidden>One step left</span><span data-approval hidden>Request sent</span><span data-confirmed hidden>See you then!</span></h2>
+      <h3 tabindex="-1"><span data-pending>Check your email</span><span data-payment hidden>One step left</span><span data-approval hidden>Request sent</span><span data-confirmed hidden>See you then!</span></h3>
       <p data-when></p>
       <div data-pending data-by="code">
         <label>The code we sent to <b data-email></b> (123456 here)
@@ -92,10 +336,17 @@
     <template data-part="group"><div><em data-label></em><div data-times></div></div></template>
     <template data-part="slot"><button type="button" role="radio" data-slot></button></template>
   </makeplans-booking>
-
-  </main>
+    </div>
+    <p>And all of its CSS:</p>
+    <pre><code id="bare-css-shown"></code></pre>
   </div>
   </div>
+  </div>
+  <script>
+    // The styles of example 3 as they are in this page, so the two can't drift
+    document.getElementById('bare-css-shown').textContent = document.getElementById('bare-css').textContent.replace(/^\s*\n/, '').replace(/\s+$/, '').replace(/^ {4}/gm, '');
+  </script>
+  <script src="show-code.js"></script>
   <script src="dummy.js"></script>
   <script src="../dist/makeplans-widget.core.js"></script>
 </body>

@@ -6,8 +6,8 @@ document.querySelectorAll('[data-show]').forEach(function(example, i) {
   var indent = Math.min.apply(null, lines.filter(function(line) { return line.trim(); }).map(function(line) { return line.match(/^ */)[0].length; }));
   var pre = document.createElement('pre');
   var code = document.createElement('code');
-  // The script is needed once on a page
-  code.textContent = (i ? '' : '<script src="makeplans-widget.js" defer></script>\n\n') + lines.map(function(line) { return line.slice(indent); }).join('\n');
+  // The script is needed once on a page; data-show can name another build of it
+  code.textContent = (i ? '' : '<script src="' + (example.getAttribute('data-show') || 'makeplans-widget.js') + '" defer></script>\n\n') + lines.map(function(line) { return line.slice(indent); }).join('\n');
   pre.appendChild(code);
   example.after(pre);
 });
