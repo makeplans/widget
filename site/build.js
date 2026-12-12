@@ -6,7 +6,6 @@
 // own: a <title>, a description, its stylesheets and styles, then a line
 // with <body> and its content. The layout gives it the rest: the head, the
 // link preview tags, the top bar and, for a demo, the list of demos.
-//   <body data-bar="false">  a page with a top bar of its own (the landing page)
 //   <body data-nav="false">  a demo page without the list of demos
 // A file that starts with <!doctype is a whole page and is copied as it is.
 //
@@ -25,7 +24,7 @@ const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace
 // The one layout. `file` is the page's place in the site (demo/inline.html),
 // `head` what it adds to the head, `body` its content; `nav` is the markup
 // that goes beside the content, `current` the entry of the top bar it is under.
-function layout({file, title, description, head, body, bar, nav, current}) {
+function layout({file, title, description, head, body, nav, current}) {
   const up = file.includes('/') ? '../' : '';
   const url = address + file.replace(/(^|\/)index\.html$/, '$1');
   const here = name => current === name ? ' aria-current="' + (/(^|\/)(index|docs)\.html$/.test(file) ? 'page' : 'true') + '"' : '';
@@ -51,12 +50,12 @@ function layout({file, title, description, head, body, bar, nav, current}) {
 ${head.trim().replace(/^/gm, '  ')}
 </head>
 <body>
-${bar ? `  <header class="mp-bar">
+  <header class="mp-bar">
     <a class="mp-bar-brand" href="${up}index.html"><img src="${up}site/design/logo/logo-white.svg" alt="Makeplans" width="125" height="20"><span class="mp-bar-name">Booking widget</span></a>
     <nav aria-label="Widget"><a href="${up}demo/index.html"${here('demos')}>Demos</a><a href="${up}docs.html"${here('docs')}>Documentation</a><a href="https://github.com/makeplans/widget">GitHub</a></nav>
     <a class="mp-bar-trial" href="https://app.makeplans.com/client/new">Start free trial</a>
   </header>
-` : ''}${nav ? `  <div class="demo-layout">
+${nav ? `  <div class="demo-layout">
 ${nav}
   <div class="demo-main">
 ${body.replace(/\s+$/, '')}
@@ -86,7 +85,6 @@ function page(file) {
     description: take(/^<meta name="description" content="(.*)">\n/m),
     head: head,
     body: parts[3],
-    bar: !/data-bar="false"/.test(parts[2]),
     // nav.js writes the list of demos where it is loaded
     nav: demo && !/data-nav="false"/.test(parts[2]) ? '  <script src="nav.js"></script>' : '',
     current: demo ? 'demos' : ''
@@ -155,7 +153,6 @@ ${body}
       details.addEventListener('click', function(event) { if (event.target.closest('a') && !wide.matches) details.open = false; });
     })();
   </script>`,
-    bar: true,
     nav: `  <nav class="demo-nav" aria-label="Sections">
     <details open><summary><span>On this page</span></summary>
       <div class="demo-nav-list"><ul>

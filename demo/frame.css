@@ -1,36 +1,11 @@
-/* The Makeplans frame around every demo page: the fonts, the tokens and the
-   top bar. Nothing here styles the widget, but the widget takes the page's
+/* The Makeplans frame around every demo page: the fonts, the tokens, the
+   top bar (site/bar.css) and the list of demos. Nothing here styles the widget, but the widget takes the page's
    font, so on these pages it is set in Nunito Sans. */
 @import url("../site/design/fonts.css");
 @import url("../site/design/tokens.css");
+@import url("../site/bar.css");
 
-.mp-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .5rem 1.25rem;
-  padding: .75rem max(16px, env(safe-area-inset-right, 0px)) .75rem max(16px, env(safe-area-inset-left, 0px));
-  font: 500 .95rem/1.4 var(--font-text);
-  color: var(--color-on-brick);
-  background: var(--color-oslo-brick);
-}
-.mp-bar a { color: var(--color-on-brick); text-decoration: none; }
 .chev { vertical-align: -.05em; }
-.mp-bar a:hover { text-decoration: underline; }
-.mp-bar a:focus-visible { outline: 2px solid var(--color-lamplight); outline-offset: 2px; }
-.mp-bar .mp-bar-brand { display: flex; align-items: center; gap: 1.25rem; }
-.mp-bar-brand:hover { text-decoration: none; }
-.mp-bar-brand img { display: block; height: 20px; width: auto; }
-.mp-bar-name { padding-inline-start: 1.25rem; border-inline-start: 1px solid rgba(248, 246, 241, .35); font-weight: 600; }
-.mp-bar nav { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; margin-inline-start: auto; }
-.mp-bar nav a[aria-current] { font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .35em; }
-.mp-bar .mp-bar-trial { padding: .45rem .95rem; font-weight: 700; color: var(--color-lamplight-ink); background: var(--color-lamplight); border-radius: var(--radius-sm); white-space: nowrap; }
-.mp-bar .mp-bar-trial:hover { text-decoration: none; background: var(--color-lamplight-bright); }
-@media (max-width: 600px) {
-  .mp-bar-name { display: none; }
-  .mp-bar nav { order: 3; width: 100%; margin-inline-start: 0; }
-  .mp-bar .mp-bar-trial { margin-inline-start: auto; }
-}
 
 /* The list of demos (nav.js): beside the page on a wide screen, folded above
    it on a narrow one. Its own font, as some pages set theirs on body. */
