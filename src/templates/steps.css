@@ -891,6 +891,15 @@ a {
 }
 
 /* Loading: the day strip and time grid as blocks, so the card keeps its size */
+/* Times that are being fetched again: dimmed, after a moment, so a quick
+   answer changes nothing to the eye */
+[data-picker] {
+  transition: opacity .15s;
+}
+[data-picker][data-stale] {
+  opacity: .45;
+  transition-delay: .2s;
+}
 .mb-skeleton .bk-days {
   margin: 0 1.95rem .9rem;
 }

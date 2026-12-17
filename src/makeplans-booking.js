@@ -774,6 +774,9 @@ function bookingStoreFor(cfg) {
       this.next = undefined;
       this.views.slice().forEach(function(view) {
         if (typeof view.load !== 'function') return store.load(store.cfg).then(view.render, function() {});
+        // A widget that shows times keeps them on screen, set aside, until
+        // the new ones are there: no empty card in between
+        view.stale = view.state === 'ready' && store.kind !== 'event';
         view.state = 'idle';
         view.tallest = 0;
         view.load();
@@ -1164,6 +1167,7 @@ class MakeplansBooking extends HTMLElement {
       this.step = 'time';
       this.first = 0; // index of the first day shown in the strip
       this.state = 'idle'; // idle, loading, ready, error
+      this.stale = false; // its times are on screen while new ones are fetched
       this.day = null;
       this.tallest = 0;
       this.rows = 20; // how many events are listed
@@ -1299,11 +1303,13 @@ class MakeplansBooking extends HTMLElement {
     this.loading = store.load(this.cfg).then(function() {
       if (self.store !== store) return;
       self.state = 'ready';
+      self.stale = false;
       self.render();
       return self.only();
     }, function() {
       if (self.store !== store) return;
       self.state = 'error';
+      self.stale = false;
       self.render();
     });
     return this.loading;
@@ -1604,8 +1610,16 @@ class MakeplansBooking extends HTMLElement {
     }
     var days = this.days();
     var full = this.state === 'ready' && !days.length;
-    this.part('loading').hidden = this.state !== 'loading' && this.state !== 'idle';
-    this.part('picker').hidden = this.state !== 'ready' || full || eventful;
+    // Times being fetched again (for another number of people, say) stay
+    // where they are until the new ones are there, dimmed and out of reach:
+    // the card keeps its height, and nothing old can be chosen
+    var stale = !!this.stale && this.state !== 'ready' && this.state !== 'error' && !eventful && days.length > 0;
+    this.part('loading').hidden = stale || (this.state !== 'loading' && this.state !== 'idle');
+    var picker = this.part('picker');
+    picker.hidden = (this.state !== 'ready' && !stale) || full || eventful;
+    picker.toggleAttribute('data-stale', stale);
+    picker.inert = stale;
+    if (stale) picker.setAttribute('aria-busy', 'true'); else picker.removeAttribute('aria-busy');
     // As a week, where the service shows its events so, or the page asks for
     // it (events="week", or "list" for a list whatever the service says),
     // and the markup has a place for it. Not the one event of an element with event-id.
