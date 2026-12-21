@@ -401,7 +401,7 @@ own, a different layout, and a complete, small one to copy from. The parts:
 | `data-step="time"`, `"details"` (the `<form>`), `"done"` | The three steps. Required. |
 | `template[data-part="day"]`, `"group"`, `"slot"` | What a day, a part of the day and a time are made from. Required. |
 | `data-days`, `data-slots` | Where days and times go. `data-slots` carries `data-morning` and `data-afternoon`. |
-| `data-loading`, `data-picker`, `data-empty`, `data-empty-text`, `data-retry` | Shown while loading, when there are times, and when there are none or they can't be fetched. |
+| `data-loading`, `data-picker`, `data-empty`, `data-empty-text`, `data-retry` | Shown while loading, when there are times, and when there are none or they can't be fetched. While times are fetched again (for another number of people, say), the ones there stay: `data-picker` gets `data-stale` and can't be used until the new ones have come, so dim it if you like. |
 | `data-page="-1"`, `data-page="1"`, `data-month` | Earlier and later days, and the month shown. |
 | `data-continue`, `data-back`, `data-submit`, `data-close`, `data-again` | Buttons. `data-again` starts a new booking after one is through. |
 | `data-when`, `data-zone`, `data-duration`, `data-email`, `data-resource` | Filled with the chosen time, the name of the time zone shown, the length of a time, the email typed and the name of the resource (with `resource-id`). |
