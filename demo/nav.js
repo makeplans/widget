@@ -12,7 +12,7 @@
       ['inline.html', 'A booking form in the page'],
       ['services.html', 'Choose a service first'],
       ['events.html', 'Sign up for an event'],
-      ['week.html', 'A week of events'],
+      ['calendar.html', 'A calendar of events'],
       ['popup.html', 'A "Book" button, and the next free times'],
       ['resources.html', 'Several rooms or people'],
       ['cases.html', 'What the widget handles for you']

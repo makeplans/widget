@@ -1,0 +1,50 @@
+---
+title: "Makeplans widget: a calendar of events"
+description: "A service's events as a calendar: the days of a week beside each other, or the weeks of a month under each other, each day with its events."
+layout: demo
+head: |
+  <link rel="stylesheet" href="demo.css">
+  <style>.page { max-width: 72rem; }</style>
+---
+  <div class="page">
+    <h1>A calendar of events</h1>
+    <p class="lead">A service whose events are shown as a calendar on your booking site is shown as one here: a week, with every day and its events beside each other, or a month, with its weeks under each other. The tag is the same; the service says how its events are shown. Give it the width: the widget takes up to 1100px for the calendar, and is its usual size for the form.</p>
+
+    <h2>A week</h2>
+    <p>For a service with much on every week, such as classes. The visitor chooses an event to read about it under the week, and signs up from there.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="19"></makeplans-booking>
+    </div>
+
+    <h2>A month</h2>
+    <p>For a service with a few events a month, such as courses and evenings. The days of the months before and after that fill the first and last week are dimmed.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="20"></makeplans-booking>
+    </div>
+
+    <h2>In a narrow place</h2>
+    <p>The widget follows the room it has, not the screen. Without room for seven days beside each other, as on a phone, the days of a week are under each other, and a day with nothing is left out.</p>
+    <div class="example" data-show style="max-width: 24rem; margin-inline: auto">
+      <makeplans-booking account="example" service-id="19"></makeplans-booking>
+    </div>
+    <p>A month keeps its shape: a dot is on each day with events, and pressing a day lists its events under the month.</p>
+    <div class="example" data-show style="max-width: 24rem; margin-inline: auto">
+      <makeplans-booking account="example" service-id="20"></makeplans-booking>
+    </div>
+
+    <h2>Decided by the page</h2>
+    <p><code>event-template</code> says how the events are shown whatever the service is set to in Makeplans: <code>"week_calendar"</code>, <code>"month_calendar"</code> or <code>"list"</code>. This service is set to a list.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="16" event-template="month_calendar"></makeplans-booking>
+    </div>
+
+    <h2>In a popup</h2>
+    <p>The popup is as wide as the calendar needs, and its usual size once an event is chosen and the form shows.</p>
+    <div class="example" data-show>
+      <a class="btn" href="#" data-booking-open="popup" data-booking-service-id="19">See this week's classes</a>
+      <makeplans-booking mode="popup" account="example" service-id="19"></makeplans-booking>
+    </div>
+  </div>
+  <script src="show-code.js"></script>
+  <script src="dummy.js"></script>
+  <script src="../dist/makeplans-widget.js"></script>

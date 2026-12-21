@@ -39,7 +39,7 @@ It is the same booking engine as the Makeplans booking site: the account's own f
 - 20 languages from the page's `lang`, right-to-left included; any time zone.
 - Keyboard and screen reader accessible; the themes meet WCAG AA contrast.
 - The repository is public (MIT). Makeplans' design system (makeplans/design) is private, so pages here use a copied, marked subset of its tokens and fonts.
-- Limits are listed in the README (no gift cards or passes, no day bookings, no month calendar).
+- Limits are listed in the README (no gift cards or passes, no day bookings, no month of days to pick a time from).
 
 ## Brand Commitments
 

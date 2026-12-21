@@ -4,7 +4,8 @@
 // confirmed after a few seconds, as if the link in the email was clicked.
 // Services 16, 17 and 18 have events to sign up for, not times (events
 // 160-183); those of 18 last whole days. Service 19 has its events shown as a
-// week calendar (events 1900 and up).
+// week calendar (events 1890 and up), service 20 as a month calendar (events
+// 2000 and up).
 // ?via=sms answers as an account that sends the code by SMS.
 //
 // ?state= forces a case:  full | error    no free times | times can't be fetched
@@ -40,6 +41,7 @@
     {service: {id: 16, title: 'Sauna yoga', interval: 60, booking_type: 'attendance', price: 250, description: '<p>An hour of slow yoga in a warm sauna, for all levels.</p>'}},
     {service: {id: 17, title: 'Aufguss evening', interval: 120, booking_type: 'attendance', price: 390, description: null}},
     {service: {id: 19, title: 'Classes', interval: 60, booking_type: 'attendance', price: null, event_template: 'week_calendar', description: '<p>Everything on this week, and the weeks to come.</p>'}},
+    {service: {id: 20, title: 'Courses and evenings', interval: 120, booking_type: 'attendance', price: null, event_template: 'month_calendar', description: '<p>What is on this month, and the months to come.</p>'}},
     {service: {id: 18, title: 'Retreats', interval: 1440, booking_type: 'attendance', price: null, description: '<p>Whole days by the lake: sauna, cold water, food and rest.</p>'}}
   );
   // Sauna yoga is every Tuesday and Saturday morning for six weeks; the
@@ -100,6 +102,36 @@
       if (on.getDay() === 6 && ahead >= 7 && ahead < 14) add(1890, 19, ahead, '00:00', 0, {title: 'Sauna day', price: 890, resource: {id: 4, title: 'Lake house'}, description: '<p>A whole day of sauna rounds and cold dips, with lunch.</p>',
         starts_at: dayKey(ahead) + 'T00:00:00+01:00', ends_at: dayKey(ahead + 1) + 'T00:00:00+01:00'});
     }
+    // The courses and evenings of service 20: a few a month for three
+    // months, shown as a month calendar
+    [
+      [3, '18:00', 120, 'Sauna master course', 'Smoke sauna', 1200, 6, 'The first of three evenings on heat, steam and scent.'],
+      [6, '19:00', 120, 'Aufguss evening: birch and honey', 'Lakeside sauna', 390, 14, 'Three rounds led by our sauna master, with birch whisks and honey.'],
+      [11, '10:00', 180, 'Cold water for beginners', 'Lakeside sauna', 450, 3, 'How to get in, how long to stay, and how to warm up again.'],
+      [17, '18:00', 120, 'Sauna master course', 'Smoke sauna', 1200, 6, 'The second of three evenings.'],
+      [20, '19:00', 120, 'Aufguss evening: citrus', 'Lakeside sauna', 390, 0, 'Three rounds with lemon, orange and ice.'],
+      [20, '21:30', 90, 'Night sauna', 'Lakeside sauna', 290, 12, 'The late session, with the lake in the dark.'],
+      [26, '11:00', 150, 'Whisk making', 'Lake house', 350, 8, 'Tie your own birch whisk and take it home.'],
+      [31, '18:00', 120, 'Sauna master course', 'Smoke sauna', 1200, 6, 'The last of three evenings.'],
+      [38, '19:00', 180, 'Midwinter Aufguss, with supper', 'Smoke sauna', 690, 20, 'Four rounds, then soup and bread by the fire.'],
+      [45, '10:00', 180, 'Cold water for beginners', 'Lakeside sauna', 450, 12, 'How to get in, how long to stay, and how to warm up again.'],
+      [52, '19:00', 120, 'Aufguss evening: spruce', 'Lakeside sauna', 390, 12, 'Three rounds with spruce and juniper.'],
+      [59, '21:30', 90, 'Night sauna', 'Lakeside sauna', 290, 12, 'The late session, with the lake in the dark.'],
+      [66, '11:00', 150, 'Whisk making', 'Lake house', 350, 8, 'Tie your own birch whisk and take it home.'],
+      [73, '19:00', 120, 'Aufguss evening: birch and honey', 'Lakeside sauna', 390, 12, 'Three rounds led by our sauna master, with birch whisks and honey.']
+    ].forEach(function(k, n) {
+      add(2000 + n, 20, k[0], k[1], k[2], {title: k[3], price: k[5], resource: {id: 3, title: k[4]}, capacity: 20, availability: k[6], bookable: k[6] > 0, booking_capacity: 4, description: '<p>' + k[7] + '</p>'});
+    });
+    // Three whole days over the end of a month: from the day before the last
+    // day of the first month that ends four days or more from today
+    (function() {
+      var end = new Date();
+      end.setDate(end.getDate() + 4);
+      end = new Date(end.getFullYear(), end.getMonth() + 1, 0);
+      var ahead = Math.round((end - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000) - 1;
+      add(2090, 20, ahead, '00:00', 0, {title: 'Three days by the lake', price: 2900, availability: 7, booking_capacity: 4, resource: {id: 4, title: 'Lake house'}, description: '<p>Sauna, cold water, food and rest, with a bed in the lake house.</p>',
+        starts_at: dayKey(ahead) + 'T00:00:00+01:00', ends_at: dayKey(ahead + 3) + 'T00:00:00+01:00'});
+    })();
     add(171, 17, 9, '19:00', 120, {title: 'Aufguss evening: birch and honey', price: 390, capacity: 20, availability: 14, booking_capacity: 6, description: '<p>Three rounds led by our sauna master, with birch whisks and honey.</p><ul><li>Doors open at 18:30</li><li>Bring two towels</li></ul>'});
     add(172, 17, 23, '19:00', 120, {title: 'Aufguss evening: citrus', price: 390, capacity: 20, availability: 4, booking_capacity: 6, description: '<p>Three rounds with lemon, orange and ice.</p>'});
     add(173, 17, 37, '18:00', 180, {title: 'Midwinter Aufguss, with supper', price: 690, capacity: 20, availability: 20, booking_capacity: 6, resource: {id: 3, title: 'Smoke sauna'}, description: '<p>A longer evening: four rounds, then soup and bread by the fire.</p>'});
@@ -121,7 +153,7 @@
     return service === 12 ? (time >= '13:00' ? 1090 : 890) : undefined;
   }
   // The services of each category that has no categories inside
-  var inside = {2: [14, 15], 3: [11, 13], 4: [12], 5: [16, 17, 18, 19]};
+  var inside = {2: [14, 15], 3: [11, 13], 4: [12], 5: [16, 17, 18, 19, 20]};
   var booking = null;
   var gone = {}; // the times refused as taken
   var refused = false;
