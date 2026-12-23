@@ -1,8 +1,12 @@
 # The site at widget.makeplans.com: the landing page (index.html), the demos
-# (demo/) and the documentation (README.md), built by Jekyll into _site/.
+# (demo/), the documentation (README.md) and the changelog (CHANGELOG.md),
+# built by Jekyll into _site/.
 # The layouts are in _layouts/. dist/ has to be built first (npm install).
 title: Makeplans booking widget
-url: https://widget.makeplans.com
+url: &live https://widget.makeplans.com
+# The same, where `jekyll serve` does not put its own address in its place:
+# the layouts turn links to the live site into links within this build
+live_url: *live
 baseurl: ""
 
 plugins:
@@ -10,6 +14,7 @@ plugins:
 # The plugin leaves a README alone unless it is asked for
 include:
   - README.md
+  - CHANGELOG.md
 optional_front_matter:
   remove_originals: true
 
@@ -42,6 +47,19 @@ defaults:
       render_with_liquid: false
       title: "Makeplans widget: documentation"
       description: "How to put the Makeplans booking widget on your website: the tags and their attributes, colour schemes and styling, events, time zones, languages, and your own markup."
+      head: |
+        <link rel="stylesheet" href="demo/demo.css">
+        <link rel="stylesheet" href="site/docs.css">
+  # The changelog is a page of the same kind, with its versions as the list
+  - scope:
+      path: CHANGELOG.md
+    values:
+      layout: docs
+      permalink: /changelog.html
+      render_with_liquid: false
+      title: "Makeplans widget: changelog"
+      description: "What changed in each version of the Makeplans booking widget, and the names to change when moving to a new one."
+      source: CHANGELOG.md
       head: |
         <link rel="stylesheet" href="demo/demo.css">
         <link rel="stylesheet" href="site/docs.css">

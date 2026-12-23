@@ -513,6 +513,10 @@ page is this README in a layout of its own.
 The files in `src/` share one scope and name each other's functions directly;
 the build wraps them together.
 
+A change that a page with the widget can notice goes into `CHANGELOG.md`, in
+the same change, under the version it will be released in. A changed name
+also goes into a "Moving from" section below.
+
 ### A new theme
 
 A theme is a folder in `src/themes/`. The folder's name is the theme's name,
@@ -582,6 +586,10 @@ The theme shown without a `theme` attribute is named in
 `bookingDefaultTheme`, in `src/makeplans-booking.js`.
 
 ## Moving from 0.5
+
+What changed in each version is in the
+[changelog](CHANGELOG.md). This section and
+the next have the names to change.
 
 0.6 has the names Makeplans has. A theme is a whole look, markup and
 layout, and has the name of a city; what 0.5 called a theme, a set of

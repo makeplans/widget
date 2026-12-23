@@ -3,7 +3,11 @@ layout: default
 ---
 {%- comment -%}
   The documentation: README.md, headed by what the page is and not by the
-  widget's name again, with its sections as a list beside it.
+  widget's name again, with its sections as a list beside it. The changelog
+  (CHANGELOG.md) is a page of the same kind, and names itself in `source`.
+  The two link to each other as files, and to the demos by the site's
+  address, which is right on GitHub and npm; here the links are to the pages
+  of this build, so that a build that is not the live one stays in itself.
 {%- endcomment -%}
   <div class="demo-layout">
   <nav class="demo-nav" aria-label="Sections">
@@ -13,8 +17,13 @@ layout: default
   </nav>
   <div class="demo-main">
   <div class="page">
-{{ content | replace_first: '>Makeplans booking widget</h1>', '>Documentation</h1>' }}
-    <p class="source">This page is the widget's <a href="https://github.com/makeplans/widget#readme">README on GitHub</a>.</p>
+{%- assign live = 'href="' | append: site.live_url | append: '/' %}
+{{ content | replace: live, 'href="./' | replace_first: '>Makeplans booking widget</h1>', '>Documentation</h1>' | replace: 'href="CHANGELOG.md"', 'href="changelog.html"' | replace: 'href="README.md#', 'href="docs.html#' }}
+    {%- if page.source %}
+    <p class="source">This page is the widget's <a href="https://github.com/makeplans/widget/blob/master/{{ page.source }}">{{ page.source }} on GitHub</a>. The names to change for a new version are in the <a href="docs.html">documentation</a>.</p>
+    {%- else %}
+    <p class="source">This page is the widget's <a href="https://github.com/makeplans/widget#readme">README on GitHub</a>. What changed in each version is in the <a href="changelog.html">changelog</a>.</p>
+    {%- endif %}
   </div>
   </div>
   </div>

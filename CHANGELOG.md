@@ -1,0 +1,168 @@
+# Changelog
+
+What changed in each version of `@makeplans/widget`, newest first: what a
+page with the widget on it can notice. Before 1.0 a new minor version (0.5,
+0.6) can change names a page has written; those changes are listed first,
+under "Changed names", with what to write now.
+
+## 0.6.0
+
+23 December 2026
+
+The widget takes the names Makeplans uses. The old names are not read:
+[Moving from 0.5](README.md#moving-from-05)
+has them side by side.
+
+Changed names:
+
+- `theme` is now the whole look of the widget, its markup and layout, and a
+  theme has the name of the city it was designed in. The first is
+  `san-francisco`, the look the widget has had all along. It was
+  `template="steps"`.
+- A set of colours is a scheme: `theme="dark"` is `scheme="dark"`, and the
+  same for `light`, `auto`, `warm` and `mono`.
+- `<makeplans-times>` is `<makeplans-slots>`, with the parts `slot` and
+  `slots` where it had `time` and `times`. `data-booking-time` is
+  `data-booking-slot`. What the visitor reads still says "times".
+- In a page's own markup, `data-times` in the `group` part is
+  `data-group-slots`.
+
+New:
+
+- `theme` works on `<makeplans-slots>` as on `<makeplans-booking>`.
+- A `theme` there is no theme of shows `san-francisco` and says so in the
+  console, which is also what an unchanged `theme="dark"` gets.
+- A [Themes](https://widget.makeplans.com/demo/themes.html) demo.
+
+For those who work on the widget:
+
+- A theme is a folder, `src/themes/<name>/`, with `booking.html`,
+  `booking.css` and `slots.css`. `src/base.css` holds what every theme
+  gets, and the build and the tests check each theme.
+- `src/themes.css` is `src/schemes.css`, and `src/texts/` is `src/i18n/`.
+
+## 0.5.0
+
+21 December 2026
+
+Changed names, in
+[Moving from 0.4](README.md#moving-from-04):
+
+- `events="week"` is `event-template="week_calendar"`, and `events="list"`
+  is `event-template="list"`: the values Makeplans has.
+- In a page's own markup, the `data-week` parts are `data-event-calendar`
+  and `data-calendar-*`.
+
+New:
+
+- A service's events can be shown as a month: `month_calendar`, set on the
+  service in Makeplans or with `event-template`.
+- Each widget speaks the language of the nearest `lang` above it, its own
+  included, so two widgets on a page can differ. Arabic and Hebrew read
+  right to left on a page that does not, and a screen reader is told which
+  language the widget is in.
+- The times on screen stay while new ones are fetched (after choosing how
+  many, say), so the card no longer shrinks and grows back. They are dimmed
+  if it takes more than a moment; a page's own markup gets `data-stale` on
+  `data-picker` for it.
+
+Fixed:
+
+- A `lang` that is no language tag (`en_GB`) stopped the widget.
+
+## 0.4.0
+
+11 December 2026
+
+New:
+
+- A service set to a week calendar in Makeplans has its events as a week in
+  the widget: the seven days beside each other, the weeks before and after
+  a press away, and the event chosen written out under the week.
+  `events="week"` or `events="list"` on the tag decides it for a page.
+- The card is up to 1100px wide for a calendar, and puts the days under each
+  other where there is no room for seven.
+
+Fixed:
+
+- A popup could be taller than the screen, which hid its button on a phone.
+
+## 0.3.1
+
+10 December 2026
+
+Fixed:
+
+- An event with no price of its own was shown with its service's price. It
+  now shows none.
+- An event that lasts whole days is written by its day, or its first and
+  last day, and not with midnight as its time.
+
+## 0.3.0
+
+9 December 2026
+
+New:
+
+- Events: a service with events (a class, a course, a tour) lists them where
+  another has its times, each with when and where it is, what it costs and
+  the places left. `event-id` is for a page about one event, and
+  `<makeplans-times>` shows the next events of such a service.
+- The widget follows the account's own rules with nothing to set up: the
+  fields of its booking form, its terms to accept, how many a booking is
+  for, and a price for each time where prices differ. An account that
+  confirms with BankID or Vipps has the booking finished on its booking
+  site.
+- A service's description can be opened before it is chosen.
+  `descriptions="false"` leaves them out.
+- When the coming days are full, the form says when the next free time is.
+  A booking that is made links to the page where it can be changed or
+  cancelled.
+
+Fixed:
+
+- A visitor on another day than the account's lost some of the times.
+- A refused booking sent the visitor back to the times as if the time were
+  taken. Now only a time that is gone does; other refusals stay on the form
+  with the reason.
+- A booking that lapsed, or was declined or cancelled, was shown as
+  confirmed.
+
+## 0.2.0
+
+9 December 2026
+
+New:
+
+- Without `service-id` the form starts with the account's services, and the
+  visitor chooses one. `category-id` narrows the list to one category, and
+  a link with `data-booking-service-id` opens the widget at that service.
+- An account with two or more categories starts with those.
+  `categories="false"` keeps every service in one list.
+- A service shows what it costs beside its length.
+- The card ends with "Powered by" and the Makeplans logo. `logo` chooses
+  it: `color`, `mono` or `false`. The logo is a file beside the script, so
+  a page that hosts the script itself needs the logo files too.
+
+## 0.1.1
+
+2 December 2026
+
+New:
+
+- The visitor can choose the time zone the times are shown in, and
+  `timezone` sets the one a page starts in.
+
+Fixed:
+
+- A code check whose answer was lost left the visitor stuck on a booking
+  that was confirmed. The widget now asks the booking its state.
+
+## 0.1.0
+
+30 November 2026
+
+The first version: `<makeplans-booking>` takes a booking in three steps
+(time, details, done) through the Makeplans public API, with no API key and
+no server, and `<makeplans-times>` shows the next free times. Ready-made
+with themes, or with a page's own markup.
