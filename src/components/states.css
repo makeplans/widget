@@ -1,0 +1,28 @@
+/* Standard component: the message when something went wrong, the blocks shown while loading, and nothing to show.
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+.mb-status {
+  margin: 0 0 1rem;
+  padding: .6rem .8rem;
+  font-size: .9rem;
+  color: var(--mb-error);
+  background: var(--mb-error-bg);
+  border-radius: var(--mb-radius-s);
+}
+.mb-skeleton i {
+  height: 2.4rem;
+  background: var(--mb-soft);
+  border-radius: var(--mb-radius-s);
+  animation: mb-pulse 1.2s ease-in-out infinite alternate;
+}
+.mb-empty {
+  padding: 1.5rem 0 .5rem;
+  text-align: center;
+}
+.mb-empty p {
+  margin: 0 0 1rem;
+}
+@keyframes mb-pulse {
+  to { opacity: .45; }
+}

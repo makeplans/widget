@@ -1,0 +1,31 @@
+/* Standard component: the width of the popup and its close button (the dialog itself is in base.css).
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+/* Popup: the dialog itself is in base.css */
+dialog.mb-host {
+  width: min(430px, calc(100vw - 1.5rem));
+  border-radius: var(--mb-radius);
+}
+dialog.mb-host:has(.mb-card[data-wide]) {
+  width: min(1100px, calc(100vw - 1.5rem));
+}
+dialog.mb-host .mb-card {
+  position: relative;
+  padding-top: 2.6rem;
+  box-shadow: none;
+}
+.mb-close {
+  position: absolute;
+  top: .6rem;
+  inset-inline-end: .6rem;
+  display: grid;
+  place-items: center;
+  padding: .3rem;
+  font-size: 1.2rem;
+  color: var(--mb-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--mb-radius-s);
+  cursor: pointer;
+}

@@ -62,8 +62,34 @@ dialog.mb-host[open] {
 @keyframes mb-in {
   from { transform: translateY(8px); opacity: 0; }
 }
+/* On a phone the popup is a sheet: at the bottom of the screen, as wide as
+   it, coming up from below. A theme's width for the dialog and for its card
+   gives way here (the class is named twice to go before the theme's rule). */
+@media (max-width: 520px) {
+  dialog.mb-host.mb-host {
+    min-width: 100vw;
+    max-width: 100vw;
+    max-height: 92vh;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--mb-bg);
+    border-radius: var(--mb-radius) var(--mb-radius) 0 0;
+  }
+  dialog.mb-host.mb-host .mb-card {
+    max-width: none;
+    border: 0;
+    border-radius: var(--mb-radius) var(--mb-radius) 0 0;
+  }
+  dialog.mb-host.mb-host[open] {
+    animation: mb-up .3s ease;
+  }
+}
+@keyframes mb-up {
+  from { transform: translateY(3rem); opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
-  dialog.mb-host[open] {
+  dialog.mb-host.mb-host[open] {
     animation: none;
   }
 }

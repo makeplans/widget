@@ -35,7 +35,7 @@ It is the same booking engine as the Makeplans booking site: the account's own f
 
 ## Capabilities and Constraints
 
-- Colour schemes (`scheme`): `light` (default), `dark`, `auto`, `warm`, `mono`; `accent` sets any colour; scheme variables (`--mb-*`) and `::part()` restyle; `theme` is the markup and layout (so far only `san-francisco`), and the core build allows fully custom markup.
+- Colour schemes (`scheme`): `light` (default), `dark`, `auto`, `warm`, `mono`; `accent` sets any colour; scheme variables (`--mb-*`) and `::part()` restyle; `theme` is the markup and layout (`san-francisco`, `copenhagen`, `tokyo`, `berlin`), and the core build allows fully custom markup.
 - 20 languages from the page's `lang`, right-to-left included; any time zone.
 - Keyboard and screen reader accessible; the colour schemes meet WCAG AA contrast.
 - The repository is public (MIT). Makeplans' design system (makeplans/design) is private, so pages here use a copied, marked subset of its tokens and fonts.

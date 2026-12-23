@@ -1,0 +1,72 @@
+/* Standard component: the events of a service as a list.
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+/* An event: when it is, with its name and place under, and what is left of it */
+.bk-events {
+  display: grid;
+  gap: .5rem;
+  margin-bottom: .9rem;
+}
+.bk-event-row .bk-part {
+  margin-top: .6rem;
+}
+.bk-event-row .bk-part[hidden] {
+  display: none;
+}
+/* When it is has the whole width; its name and place are under it, with
+   what it costs beside those and what is left of it under the price */
+.bk-event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: .15rem .6rem;
+}
+.bk-event > span {
+  display: contents;
+}
+.bk-event > span b {
+  grid-column: 1 / 4;
+}
+.bk-event > span small {
+  grid-column: 1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.bk-event > [data-price] {
+  grid-column: 2 / 4;
+  grid-row: 2;
+  justify-self: end;
+}
+.bk-event > .bk-places {
+  grid-column: 2 / 4;
+  grid-row: 3;
+  justify-self: end;
+}
+/* Beside both lines when it has a name and a place, and nothing is said of the places */
+.bk-event:has([data-event-title]:not(:empty)):has([data-event-resource]:not(:empty)):has(.bk-places:empty) > [data-price] {
+  grid-row: 2 / span 2;
+}
+.bk-event > svg {
+  grid-column: 4;
+  grid-row: 1 / span 2;
+}
+.bk-event:has([data-event-title]:not(:empty)):has([data-event-resource]:not(:empty)) > svg {
+  grid-row: 1 / span 3;
+}
+.bk-event .bk-places:not(:empty) {
+  padding: .15rem .45rem;
+  border-radius: 99px;
+  background: var(--mb-soft);
+  color: var(--mb-text);
+}
+.bk-event:disabled {
+  cursor: default;
+  opacity: .6;
+}
+.bk-event:disabled svg {
+  visibility: hidden;
+}
+.bk-service-row:has(> .bk-event:disabled) {
+  border-color: var(--mb-line);
+}

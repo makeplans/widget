@@ -1,0 +1,181 @@
+<div class="mb-card" part="card">
+  <div class="bk-frame">
+    <div class="bk-rail">
+      <p class="mb-resource" part="resource" data-resource></p>
+      <p class="bk-title">{title}</p>
+      <p class="bk-service-name" data-service-title></p>
+    <p class="mb-meta">
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-duration></span></span>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg><label class="mb-zone"><span data-zone></span><svg class="mb-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select data-zone-select aria-label="{zone}"></select></label></span>
+      <span data-count hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 010 6.400M18.500 14.900c1.700.800 2.700 2.500 3 5.100"/></svg><label class="mb-zone"><span data-count-label></span><svg class="mb-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select data-count-select aria-label="{how_many}"></select></label></span>
+    </p>
+    <ol class="bk-steps" part="steps" data-steps>
+      <li data-for="category" hidden><b></b>{step_category}</li>
+      <li data-for="service" hidden><b></b>{step_service}</li>
+      <li data-for="time"><b>1</b><span data-text-time="{step_time}" data-text-event="{step_event}">{step_time}</span></li>
+      <li data-for="details"><b>2</b>{step_details}</li>
+      <li data-for="done"><b>3</b>{step_done}</li>
+    </ol>
+    <p class="mb-logo" part="logo" data-logo><a href="https://makeplans.com" target="_blank" rel="noopener"><span>{powered}</span><img alt="Makeplans" width="126" height="20"><b data-logo-name hidden>Makeplans</b></a></p>
+    </div>
+    <div class="bk-main">
+    <p class="mb-status" part="status" data-status role="alert" hidden data-taken="{taken}" data-event-taken="{event_taken}" data-signed-up="{event_signed_up}" data-failed="{send_error}"></p>
+
+    <div data-step="category" hidden>
+      <p class="mb-chosen" data-category-parent hidden>
+        <span data-category-parent-title></span>
+        <button type="button" data-category-up>{change}</button>
+      </p>
+      <h3 part="heading" tabindex="-1" data-categories-heading hidden>{pick_category}</h3>
+      <div class="mb-skeleton bk-services" data-categories-loading role="status">
+        <span class="mb-sr">{loading_services}</span>
+        <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+      </div>
+      <div class="bk-services" data-categories hidden></div>
+    </div>
+
+    <div data-step="service" hidden>
+      <p class="mb-chosen" data-category-chosen hidden>
+        <span data-category-title></span>
+        <button type="button" data-change-category>{change}</button>
+      </p>
+      <h3 part="heading" tabindex="-1">{pick_service}</h3>
+      <div class="mb-skeleton bk-services" data-services-loading role="status">
+        <span class="mb-sr">{loading_services}</span>
+        <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+      </div>
+      <div class="bk-services" data-services hidden></div>
+      <div class="mb-empty" data-services-empty hidden>
+        <p data-services-empty-text data-text-none="{no_services}" data-text-error="{services_error}"></p>
+        <p><button type="button" class="mb-small" data-services-retry>{retry}</button></p>
+      </div>
+    </div>
+
+    <div data-step="time">
+      <p class="mb-chosen" data-service-chosen hidden>
+        <span data-service-title></span>
+        <button type="button" data-change-service>{change}</button>
+      </p>
+      <h3 part="heading" tabindex="-1" data-text-time="{pick}" data-text-event="{pick_event}">{pick}</h3>
+      <div class="mb-skeleton" data-loading role="status">
+        <span class="mb-sr">{loading}</span>
+        <div class="bk-pick" aria-hidden="true">
+          <div class="bk-days"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="bk-slots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <div class="bk-events" data-events hidden></div>
+      <p><button type="button" class="mb-small" data-more-events hidden>{show_more}</button></p>
+      <div class="bk-cal" data-event-calendar hidden>
+        <div class="bk-calnav">
+          <b data-calendar-title aria-live="polite"></b>
+          <button type="button" class="mb-small" data-calendar-now data-text-week="{this_week}" data-text-month="{this_month}">{this_week}</button>
+          <button type="button" class="bk-arrow" data-calendar-turn="-1" aria-label="{prev_week}" data-text-week="{prev_week}" data-text-month="{prev_month}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button type="button" class="bk-arrow" data-calendar-turn="1" aria-label="{next_week}" data-text-week="{next_week}" data-text-month="{next_month}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <div class="bk-caldays" data-calendar-days data-all-day="{all_day}"></div>
+        <p class="bk-calnone" data-calendar-none data-text-week="{no_events_week}" data-text-month="{no_events_month}" hidden>{no_events_week}</p>
+        <div class="bk-chosen" data-chosen hidden>
+          <b data-chosen-title></b>
+          <p data-chosen-when></p>
+          <p><span data-chosen-resource></span><span data-chosen-places data-left="{places_left}"></span></p>
+          <div class="bk-rich" part="description" data-chosen-description></div>
+          <div class="bk-chosengo"><span data-chosen-price></span><button type="button" class="mb-go" part="button" data-sign-up>{sign_up}</button></div>
+        </div>
+      </div>
+      <div class="bk-pick" data-picker hidden>
+        <div class="bk-month">
+          <div class="bk-monthnav">
+            <b data-month aria-live="polite"></b>
+            <button type="button" class="bk-arrow" data-page="-1" aria-label="{prev_month}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <button type="button" class="bk-arrow" data-page="1" aria-label="{next_month}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+          <div class="bk-weekdays" data-weekdays aria-hidden="true"></div>
+          <div class="bk-days" data-days data-span="month" role="radiogroup" aria-label="{day}"></div>
+        </div>
+        <div class="bk-times">
+          <p class="bk-daytitle" data-day-title></p>
+          <div class="bk-scroll"><div data-slots role="radiogroup" aria-label="{step_time}" data-morning="{morning}" data-afternoon="{afternoon}"></div></div>
+          <button type="button" class="mb-go" part="button" data-continue data-label="{continue}" data-idle="{choose}" disabled>{choose}</button>
+        </div>
+      </div>
+      <div class="mb-empty" data-empty hidden>
+        <p data-empty-text data-text-full="{full}" data-text-none="{no_events}" data-text-error="{load_error}" data-text-next="{next_free}"></p>
+        <p><button type="button" class="mb-small" data-retry>{retry}</button><button type="button" class="mb-small" data-next hidden>{show_times}</button></p>
+      </div>
+    </div>
+
+    <form class="bk-pick" data-step="details" hidden novalidate>
+      <div class="bk-summary">
+        <p class="mb-chosen">
+          <span tabindex="-1"><small data-service-title></small><small data-resource></small><span data-when></span><small data-count-text data-label="{how_many}"></small><small data-total></small></span>
+          <button type="button" data-back>{change}</button>
+        </p>
+      </div>
+      <div class="bk-fields">
+        <label class="bk-field" data-seats hidden><span>{how_many}</span>
+          <select part="field" data-seats-select></select>
+        </label>
+        <label class="bk-field" data-field="name"><span>{name}</span>
+          <input part="field" name="name" autocomplete="name">
+          <small data-error hidden data-required="{required}"></small>
+        </label>
+        <label class="bk-field" data-field="email"><span>{email}</span>
+          <input part="field" name="email" type="email" autocomplete="email" inputmode="email" pattern="[^@\s]+@[^@\s]+\.[^@\s]+">
+          <small data-error hidden data-required="{required}" data-invalid="{email_invalid}"></small>
+        </label>
+        <label class="bk-field" data-field="phonenumber"><span>{phone}</span>
+          <input part="field" name="phonenumber" type="tel" autocomplete="tel">
+          <small data-error hidden data-required="{required}"></small>
+        </label>
+        <label class="bk-field" data-field="notes"><span>{notes}</span>
+          <textarea part="field" name="notes" rows="2"></textarea>
+          <small data-error hidden data-required="{required}"></small>
+        </label>
+        <label class="bk-field bk-check" data-terms hidden><input type="checkbox" name="terms_accepted" value="1" disabled><span>{terms}</span> <a data-terms-link target="_blank" rel="noopener">{terms_read}</a>
+          <small data-error hidden data-required="{terms_required}"></small>
+        </label>
+        <button class="mb-go" part="button" data-submit data-label="{submit}" data-label-event="{sign_up}" data-sending="{sending}">{submit}</button>
+      </div>
+    </form>
+
+    <div class="mb-done bk-pick" data-step="done" hidden>
+      <div class="bk-donemain">
+        <span class="mb-check" aria-hidden="true">
+          <span data-pending data-payment data-approval><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
+          <span data-confirmed hidden><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <span data-lapsed hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+        </span>
+        <h3 part="heading" tabindex="-1" aria-live="polite"><span data-pending data-via="email">{done_pending_h}</span><span data-pending data-via="sms" hidden>{done_pending_h_sms}</span><span data-payment hidden>{done_payment_h}</span><span data-approval hidden>{done_approval_h}</span><span data-confirmed hidden>{done_h}</span><span data-lapsed hidden>{lapsed_h}</span></h3>
+        <p data-pending><span data-by="link">{done_pending}</span><span data-by="code">{done_code}</span><br><b data-email></b></p>
+        <div class="mb-code" data-pending data-by="code">
+          <label class="bk-field"><span>{code}</span>
+            <input part="field" data-code inputmode="numeric" autocomplete="one-time-code">
+            <small data-code-error role="alert" hidden data-wrong="{code_wrong}" data-failed="{send_error}"></small>
+          </label>
+          <button type="button" class="mb-go" part="button" data-verify data-label="{verify}" data-sending="{sending}">{verify}</button>
+        </div>
+        <p data-payment hidden>{done_payment}</p>
+        <p data-payment hidden><a class="mb-go" part="button" data-pay href="#">{pay}</a></p>
+        <p data-approval hidden>{done_approval}</p>
+        <p data-confirmed hidden>{done_sent}</p>
+        <p class="mb-actions"><a class="mb-small" data-confirmed hidden data-calendar href="#">{add_cal}</a><a class="mb-small" data-confirmed data-approval hidden data-manage href="#" target="_blank" rel="noopener">{manage}</a></p>
+        <p data-lapsed hidden>{lapsed}</p>
+        <p data-confirmed data-approval data-lapsed hidden><button type="button" class="mb-link" data-again>{again}</button></p>
+      </div>
+      <div class="bk-summary">
+        <p class="mb-when"><span data-service-title></span> <span data-resource></span> <span data-when></span><span data-count-text data-label="{how_many}"></span><span data-total></span></p>
+      </div>
+    </div>
+    </div>
+  </div>
+</div>
+
+<template data-part="category"><button type="button" class="bk-service" part="category" data-category><b data-title></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></template>
+<template data-part="service"><div class="bk-service-row" part="service"><button type="button" class="bk-service" data-service><b data-title></b><small data-length></small><small data-price></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><details class="bk-about" data-about hidden><summary><span>{more_info}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary><div class="bk-about-body"><div class="bk-rich" part="description" data-description></div><button type="button" class="mb-small" data-choose>{pick}</button></div></details></div></template>
+<template data-part="event"><div class="bk-event-row"><p class="bk-part" data-event-month></p><div class="bk-service-row" part="event"><button type="button" class="bk-service bk-event" data-event><span><b data-event-when></b><small data-event-title></small><small data-event-resource></small></span><small class="bk-places" data-event-places data-left="{places_left}" data-full="{event_full}" data-closed="{event_closed}"></small><small data-price data-event-price></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><details class="bk-about" data-event-about hidden><summary><span>{more_info}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary><div class="bk-about-body"><div class="bk-rich" part="description" data-event-description></div><button type="button" class="mb-small" data-choose-event>{sign_up}</button></div></details></div></div></template>
+<template data-part="calendar-day"><div class="bk-calday"><p class="bk-calhead" data-day-name><small data-day-weekday aria-hidden="true"></small><b data-day-date aria-hidden="true"></b></p><button type="button" class="bk-calpick" data-calendar-pick><span data-day-date></span></button><div class="bk-calevents" data-day-events></div></div></template>
+<template data-part="calendar-event"><button type="button" class="bk-calevent" part="event" data-calendar-event><b data-event-time></b><span data-event-title></span><small data-event-places data-left="{places_left}" data-full="{event_full}" data-closed="{event_closed}"></small></button></template>
+<template data-part="day"><button type="button" class="bk-day" part="day" role="radio" data-day><small data-weekday></small><b data-date></b></button></template>
+<template data-part="group"><div class="bk-group"><p class="bk-part" data-label></p><div class="bk-slots" data-group-slots></div></div></template>
+<template data-part="slot"><button type="button" class="bk-slot" part="slot" role="radio" data-slot><span data-time></span><small data-slot-price></small></button></template>

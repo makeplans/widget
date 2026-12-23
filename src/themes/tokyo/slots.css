@@ -1,0 +1,11 @@
+/* Theme "tokyo", the ready-made <makeplans-slots>: the next free times as a
+   row of pills, the first of them filled in.
+   Colours and corners are the variables from schemes.css. */
+@import "../../components/slots-row.css";
+
+/* The next one is the one to take */
+button:first-child:not(.mt-more) {
+  color: var(--mb-on-accent);
+  background: var(--mb-accent);
+  border-color: var(--mb-accent);
+}

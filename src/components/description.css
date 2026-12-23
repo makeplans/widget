@@ -1,0 +1,99 @@
+/* Standard component: the description of a service or an event, as written in Makeplans, and the line that opens it.
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+.bk-service-row:has(> .bk-about:not([hidden])) > .bk-service {
+  padding-bottom: .3rem;
+}
+.bk-about summary {
+  display: block;
+  padding: 0 .8rem .7rem;
+  list-style: none;
+  font-size: .82rem;
+  color: var(--mb-muted);
+  cursor: pointer;
+}
+.bk-about summary::-webkit-details-marker {
+  display: none;
+}
+.bk-about summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  text-decoration: underline;
+  text-decoration-color: var(--mb-line);
+  text-underline-offset: .2em;
+}
+.bk-about summary:hover span {
+  color: var(--mb-text);
+}
+.bk-about summary:focus-visible {
+  outline: none;
+}
+.bk-about summary:focus-visible span {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.bk-about summary svg {
+  transition: transform .15s;
+}
+.bk-about[open] summary svg {
+  transform: rotate(180deg);
+}
+.bk-about-body {
+  margin-inline: .8rem;
+  padding-block: .8rem;
+  font-size: .88rem;
+  border-top: 1px solid var(--mb-line);
+}
+.bk-about-body .mb-small {
+  margin-top: .8rem;
+}
+.bk-rich {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.bk-rich > :first-child {
+  margin-top: 0;
+}
+.bk-rich > :last-child {
+  margin-bottom: 0;
+}
+.bk-rich p,
+.bk-rich ul,
+.bk-rich ol,
+.bk-rich blockquote,
+.bk-rich table {
+  margin: 0 0 .6rem;
+}
+.bk-rich h4 {
+  margin: .9rem 0 .3rem;
+  font-size: .9rem;
+  font-weight: 600;
+}
+.bk-rich ul,
+.bk-rich ol {
+  padding-inline-start: 1.2rem;
+}
+.bk-rich blockquote {
+  padding-inline-start: .7rem;
+  border-inline-start: 2px solid var(--mb-line);
+}
+.bk-rich a {
+  color: var(--mb-accent);
+}
+.bk-rich img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--mb-radius-s);
+}
+.bk-rich table {
+  border-collapse: collapse;
+}
+.bk-rich th,
+.bk-rich td {
+  padding: .2rem .5rem .2rem 0;
+  text-align: start;
+  vertical-align: top;
+}

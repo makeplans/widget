@@ -1,6 +1,6 @@
 ---
 title: "Makeplans widget: themes"
-description: "A theme is the whole look of the Makeplans booking widget, its markup and layout, named after the city it was designed in. So far: San Francisco."
+description: "A theme is the whole look of the Makeplans booking widget, its markup and layout, named after a city: San Francisco, Copenhagen, Tokyo and Berlin."
 layout: demo
 head: |
   <link rel="stylesheet" href="demo.css">
@@ -10,30 +10,48 @@ head: |
     <p class="lead">A theme is the whole look of the widget: what is on the card and where. <code>theme</code> on the tag chooses it. As in Makeplans, a theme has the name of the city it was designed in.</p>
 
     <h2 id="san-francisco">San Francisco</h2>
-    <p>The default, and so far the only one. A card with the steps on a line at the top, the days as a strip of five, and the times of the chosen day in a grid, morning and afternoon. Without <code>theme</code> on the tag you get this one.</p>
+    <p>The default. A card with the steps on a line at the top, the days as a strip of five, and the times of the chosen day in a grid, morning and afternoon. Without <code>theme</code> on the tag you get this one.</p>
     <div class="example" data-show>
       <makeplans-booking account="example" service-id="1" theme="san-francisco"></makeplans-booking>
+    </div>
+
+    <h2 id="copenhagen">Copenhagen</h2>
+    <p>A wide card in three parts: what is being booked and the steps in a rail, the month as a calendar where the days with free times can be chosen, and the times of the chosen day beside it. The form is as wide, with what is being booked where the times were. Where there is no room, the parts are under each other.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="1" theme="copenhagen"></makeplans-booking>
+    </div>
+
+    <h2 id="tokyo">Tokyo</h2>
+    <p>The next free time, with its day, in a band at the top, and a button that chooses it among the days and times under it. The steps stay on the page: one that is done is a line saying what was chosen, with a way to change it.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="1" theme="tokyo"></makeplans-booking>
+    </div>
+
+    <h2 id="berlin">Berlin</h2>
+    <p>A poster: black, the chosen day as a headline in heavy capitals and the times as large numerals. Berlin has its own colours whatever the <code>scheme</code>; <code>accent</code> still sets the main one. Its letters are Archivo, a font that comes with the widget and is fetched only where this theme is shown.</p>
+    <div class="example" data-show>
+      <makeplans-booking account="example" service-id="1" theme="berlin"></makeplans-booking>
     </div>
 
     <h2 id="all">A theme draws all of it</h2>
     <p>Every step is the theme's: the list of services to choose from, the times or the events, the form and the confirmation. Leave out <code>service-id</code> and it starts with your services.</p>
     <div class="example" data-show>
-      <makeplans-booking account="example" theme="san-francisco"></makeplans-booking>
+      <makeplans-booking account="example" theme="tokyo"></makeplans-booking>
     </div>
     <p>The next free times of <code>&lt;makeplans-slots&gt;</code> and the popup they open are the theme's too.</p>
     <div class="example" data-show>
-      <makeplans-slots account="example" service-id="2" count="3" theme="san-francisco"></makeplans-slots>
+      <makeplans-slots account="example" service-id="2" count="3" theme="copenhagen"></makeplans-slots>
 
-      <makeplans-booking mode="popup" account="example" service-id="2" theme="san-francisco"></makeplans-booking>
+      <makeplans-booking mode="popup" account="example" service-id="2" theme="copenhagen"></makeplans-booking>
     </div>
 
     <h2 id="scheme">A theme and a colour scheme</h2>
-    <p>A theme decides the layout, a <a href="schemes.html">colour scheme</a> the colours, corners and shadow. Any scheme goes with any theme, and so do <code>accent</code>, the variables and the parts in <a href="styling.html">Match your brand</a>.</p>
+    <p>A theme decides the layout, a <a href="schemes.html">colour scheme</a> the colours, corners and shadow. Any scheme goes with any theme but Berlin, and so do <code>accent</code>, the variables and the parts in <a href="styling.html">Match your brand</a>.</p>
     <div class="example" data-show>
-      <makeplans-booking account="example" service-id="3" theme="san-francisco" scheme="dark" accent="#f2c14e"></makeplans-booking>
+      <makeplans-booking account="example" service-id="3" theme="tokyo" scheme="warm"></makeplans-booking>
     </div>
 
-    <p class="note">More themes will come, each a different layout with a city's name. A name the widget has no theme of shows San Francisco. For developers: a theme is a folder of HTML and CSS with no code, described under <a href="../docs.html#a-new-theme">A new theme</a> in the documentation. For a layout that is yours alone, see <a href="custom.html">your own markup</a>.</p>
+    <p class="note">A name the widget has no theme of shows San Francisco. For developers: a theme is a folder of HTML and CSS with no code, described under <a href="../docs.html#a-new-theme">A new theme</a> in the documentation. For a layout that is yours alone, see <a href="custom.html">your own markup</a>.</p>
   </div>
   <script src="show-code.js"></script>
   <script src="dummy.js"></script>

@@ -1,0 +1,207 @@
+/* Theme "berlin": a poster. Black, with the chosen day as a headline in
+   heavy, narrow capitals, the days as a strip between two rules and the times
+   as large numerals in two columns. It has its own colours, whatever the
+   scheme: accent and the variables still change them. It comes after base.css.
+
+   It starts from the standard set of components and changes what makes it
+   Berlin in the rules after it. */
+@import "../../components/standard.css";
+
+:host,
+:host([scheme]) {
+  --mb-accent: #e8ff3a;
+  --mb-on-accent: #101010;
+  --mb-action: var(--mb-accent);
+  --mb-on-action: var(--mb-on-accent);
+  --mb-bg: #101010;
+  --mb-soft: #1f1f1f;
+  --mb-text: #fff;
+  --mb-muted: #a8a8a8;
+  --mb-line: #3a3a3a;
+  --mb-error: #ffb4a8;
+  --mb-error-bg: #4a211c;
+  --mb-ok: #101010;
+  --mb-ok-bg: var(--mb-accent);
+  --mb-radius: 0;
+  --mb-radius-s: 0;
+  --mb-shadow: none;
+  --mb-backdrop: rgba(0, 0, 0, .8);
+  /* The heavy, narrow letters: Archivo, which comes with the theme
+     (fonts.json), and the nearest the device has until it is there */
+  --bk-display: "Makeplans Archivo", Impact, "Arial Narrow", sans-serif;
+  color-scheme: dark;
+}
+
+.mb-card {
+  max-width: 440px;
+  padding: 1.6rem 1.5rem;
+  border: 0;
+}
+h3,
+.bk-headline,
+.bk-day b,
+.bk-slot,
+.bk-service b,
+.mb-go {
+  font-family: var(--bk-display);
+  font-stretch: 75%;
+  text-transform: uppercase;
+}
+h3 {
+  margin-bottom: .5rem;
+  font-size: 2.4rem;
+  font-weight: 900;
+  line-height: .95;
+}
+/* Over the headline of the day, the heading of the step is a label */
+[data-step="time"] h3 {
+  font-family: inherit;
+  font-stretch: normal;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .16em;
+  line-height: 1.4;
+  color: var(--mb-accent);
+}
+.bk-headline {
+  margin: 0 0 1rem;
+  font-size: min(4.6rem, 17.5cqi);
+  font-weight: 900;
+  line-height: .9;
+  letter-spacing: -.02em;
+}
+.bk-steps,
+.mb-meta,
+.bk-part,
+.mb-small,
+.bk-field > span {
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.bk-steps b {
+  border-radius: 0;
+}
+.bk-days {
+  gap: 0;
+  border-block: 2px solid var(--mb-text);
+}
+.bk-day {
+  padding: .55rem 0 .45rem;
+  background: none;
+  border: 0;
+}
+.bk-day small {
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.bk-day b {
+  font-size: 1.9rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.bk-day:hover {
+  color: var(--mb-accent);
+}
+.bk-day[aria-checked="true"]:hover {
+  color: var(--mb-on-accent);
+}
+.bk-slots {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1.2rem;
+}
+/* What a time costs is under it, where there is room for all of it */
+.bk-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: .35rem .5rem;
+  font-size: min(2.2rem, 9.5cqi);
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: start;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--mb-line);
+}
+.bk-slot small {
+  margin: 0 0 .15rem;
+  font-family: system-ui, sans-serif;
+  font-stretch: normal;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  white-space: normal;
+}
+.bk-slot:hover {
+  color: var(--mb-accent);
+}
+.bk-slot[aria-checked="true"] {
+  font-weight: 800;
+  color: var(--mb-on-accent);
+}
+@container (max-width: 330px) {
+  .bk-slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.mb-go {
+  padding: 1rem 1.2rem;
+  font-size: 1.4rem;
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+.mb-go[data-continue]:disabled {
+  font-weight: 900;
+}
+.mb-small {
+  border-width: 2px;
+}
+.bk-services {
+  gap: 0;
+}
+.bk-service,
+.bk-service-row {
+  border-width: 0 0 1px;
+}
+.bk-service {
+  padding: 1rem .3rem;
+}
+.bk-service-row > .bk-service {
+  border: 0;
+}
+.bk-service b {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.bk-service:hover b {
+  color: var(--mb-accent);
+}
+.mb-chosen {
+  padding: .7rem 0;
+  background: none;
+  border-block: 1px solid var(--mb-line);
+}
+.bk-field input,
+.bk-field select,
+.bk-field textarea {
+  background: var(--mb-soft);
+  border-width: 0 0 2px;
+  border-color: var(--mb-muted);
+}
+.bk-check input {
+  border: 0;
+}
+.mb-check {
+  border-radius: 0;
+}
+.mb-done h3 {
+  font-size: 2.6rem;
+}
+dialog.mb-host {
+  width: min(440px, calc(100vw - 1.5rem));
+}

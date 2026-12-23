@@ -84,6 +84,9 @@ link or button with `data-booking-open` opens it. Demo: `demo/popup.html`.
 Give the link your booking site as its address, as above, and it still works
 if the script should fail to load.
 
+On a phone the popup is a sheet: it comes up from the bottom of the screen
+and is as wide as it. On a wider screen it is a dialog near the top.
+
 ## The next free times
 
 `<makeplans-slots>` shows the next free times as buttons. A click opens the
@@ -103,16 +106,26 @@ Demos: `demo/themes.html`, `demo/schemes.html` and `demo/styling.html`.
 
 **Pick a theme.** A theme is the whole look of the widget: its markup and its
 layout. As in Makeplans, a theme has the name of the city it was designed in.
-So far there is one, `san-francisco`, which is the default: a card with the
-steps on a line at the top, the days as a strip of five and the times of the
-chosen day in a grid.
+There are four:
+
+| `theme` | |
+|---|---|
+| `san-francisco` | The default. A card with the steps on a line at the top, the days as a strip of five and the times of the chosen day in a grid. |
+| `copenhagen` | A wide card in three parts: what is being booked and the steps in a rail, the month as a calendar where the days with free times can be chosen, and the times of the chosen day beside it. The form and the confirmation are as wide, with what is booked where the times were. Narrow, the parts are under each other. |
+| `tokyo` | The next free time, with its day, in a band at the top, and a button that chooses it among the days and times under it. The steps stay on the page: one that is done is a line saying what was chosen. |
+| `berlin` | A poster: black, the chosen day as a headline in heavy capitals and the times as large numerals. |
 
 ```html
-<makeplans-booking account="youraccount" service-id="15" theme="san-francisco"></makeplans-booking>
+<makeplans-booking account="youraccount" service-id="15" theme="tokyo"></makeplans-booking>
 ```
 
 A theme decides the layout and a colour scheme the colours: any scheme goes
-with any theme, and so does everything else here.
+with any theme, and so does everything else here. The exception is
+`berlin`, which has its own colours whatever the `scheme`; `accent` and
+the variables still change them. Its letters are Archivo, a font that comes
+with the widget as files beside the script (`makeplans-berlin-*.woff2`). They
+are fetched from where the script is, only on a page that shows `berlin`;
+nothing is loaded from anyone else.
 
 **Pick a colour scheme.** `light` (default), `dark`, `auto` (dark or light after the
 visitor's device), `warm` or `mono`:
@@ -288,7 +301,7 @@ There is no waitlist in the widget: a full event can't be chosen.
 | `descriptions` | Without `service-id`: `false` lists the services without their descriptions. |
 | `resource-id` | Only this resource of the service. Without it, any free resource. |
 | `mode` | `inline` (default) sits in the page. `popup` is a dialog, opened by anything with `data-booking-open`. |
-| `theme` | The whole look: markup and layout. So far only `san-francisco` (default), which is also shown for a name there is no theme of. |
+| `theme` | The whole look: markup and layout. `san-francisco` (default), `copenhagen`, `tokyo` or `berlin`. A name there is no theme of shows the default. |
 | `scheme` | The colours of the theme: `light` (default), `dark`, `auto`, `warm` or `mono`. |
 | `accent` | Your main colour, as `#rrggbb`. |
 | `logo` | The Makeplans logo at the foot of the card, linked to makeplans.com. `color` (default) has the red icon, `mono` is in one colour (the default with `scheme="mono"`), `false` leaves it out. The logo is a file beside the script; where it can't be loaded (or with a bundler), the name is written as text. |
@@ -413,6 +426,10 @@ own, a different layout, and a complete, small one to copy from. The parts:
 | `data-days`, `data-slots` | Where days and times go. `data-slots` carries `data-morning` and `data-afternoon`. |
 | `data-loading`, `data-picker`, `data-empty`, `data-empty-text`, `data-retry` | Shown while loading, when there are times, and when there are none or they can't be fetched. While times are fetched again (for another number of people, say), the ones there stay: `data-picker` gets `data-stale` and can't be used until the new ones have come, so dim it if you like. |
 | `data-page="-1"`, `data-page="1"`, `data-month` | Earlier and later days, and the month shown. |
+| `data-span="month"` on `data-days`, `data-weekdays` | Optional: the days as a month and not five at a time. `data-days` then gets every day of the month of the chosen day, in whole weeks; a day without free times is `disabled`, one of the month before or after has `data-outside`, and today has `data-today`. `data-page` goes to the month before or after with free times, `data-month` names the month and its year, and `data-weekdays` is filled with the seven weekdays' names. |
+| `data-day-title` | Optional: filled with the chosen day by name, or with `data-day-title="short"` its short form. |
+| `data-next-up` | Optional: an element that offers the next free time, shown whenever `data-picker` is. In it `data-next-time`, `data-next-day` and `data-next-price` are filled in, and a button marked `data-next-slot` chooses that time as a press on it among the times does; it has `aria-pressed` when that is the time chosen. |
+| `data-flow="page"` on any element, `data-state` | Optional: with it the steps of the booking all stay on the page until it is made, not one at a time. Every step says where it is with `data-state`: `done`, `current` or `todo` (also without `data-flow`), and the styles decide what a done one and a coming one show. |
 | `data-continue`, `data-back`, `data-submit`, `data-close`, `data-again` | Buttons. `data-again` starts a new booking after one is through. |
 | `data-when`, `data-zone`, `data-duration`, `data-email`, `data-resource` | Filled with the chosen time, the name of the time zone shown, the length of a time, the email typed and the name of the resource (with `resource-id`). |
 | `<select data-zone-select>` | Filled with the time zones to choose from. Optional: without it the times stay in the visitor's zone, or the one `timezone` names. |
@@ -528,14 +545,72 @@ Every theme has the same three files, with these names. The build stops if
 one is missing.
 
 ```
-src/themes/san-francisco/
+src/themes/tokyo/
   booking.html   the markup of <makeplans-booking>
   booking.css    its styles
   slots.css      the styles of <makeplans-slots>
 ```
 
-To make one, copy the folder of `san-francisco` under the new name and change
-the three files. A theme has no code of its own.
+To make one, copy the folder of the theme nearest to what you want under the
+new name and change the three files. A theme has no code of its own.
+
+A theme with letters of its own has two things more, as `berlin` does: the
+font files in `fonts/`, with the licence they come under, and
+`fonts.json`, which lists each with the `family` the styles name it by, its
+`file`, and its `weight`, `stretch` and `unicodeRange` where it has
+them. The build puts the files in `dist/` as
+`makeplans-<theme>-<file>`, and the widget tells the page of them the first
+time the theme is shown, so the browser fetches one only when there is text
+for it. Fonts are never loaded from a third party.
+
+**What a theme's styles are made of.** Three layers, in this order:
+
+| | | |
+|---|---|---|
+| `src/schemes.css` | The colours, corners, shadow and heading font, as variables. | Always there. |
+| `src/base.css` | What the code counts on, not a matter of looks: `[hidden]`, `.mb-sr` (for screen readers only), the dialog of the popup without its width, the popup as a sheet on a phone, the dimming of times that are fetched again. | Always there. A theme can change any of it in its own rules. |
+| `src/components/` | The standard components: a ready-made look for each part of the widget, written with the variables only. | Only what the theme imports. |
+| the theme's `booking.css` | What makes it this theme. | |
+
+**The standard components.** A new theme does not have to draw every view.
+One line at the top of its `booking.css` gives it a whole widget, every
+view styled, and the rules after that line change what the theme wants
+different:
+
+```css
+@import "../../components/standard.css";
+```
+
+`berlin`, `tokyo` and `copenhagen` are written so, and
+`san-francisco` is the standard set as it is. A theme that draws a part
+itself leaves the set and imports the components it still wants one by one:
+
+| Component | |
+|---|---|
+| `card.css` | The card, its headings, links and icons. |
+| `summary.css` | The line that says what is chosen, with the way to change it. |
+| `steps.css` | The steps on a line. |
+| `meta.css` | The length of a time, and the time zone and how many as lists to choose from. |
+| `states.css` | The error message, the blocks shown while loading, and nothing to show. |
+| `services.css` | The categories and the services, one to a row. |
+| `description.css` | A description as written in Makeplans, and the line that opens it. |
+| `events.css` | A service's events as a list. |
+| `calendar.css` | A service's events as a calendar of a week or a month. |
+| `days.css` | The days as a strip of five. |
+| `times.css` | The times of a day in a grid, morning and afternoon. |
+| `buttons.css` | The button that moves the booking on, and the smaller ones. |
+| `form.css` | The fields of the form. |
+| `done.css` | The confirmation, in every state a booking can be in. |
+| `logo.css` | The Makeplans logo as the card's last line. |
+| `popup.css` | The popup's width and its close button. |
+| `focus.css` | The outline of what has the keyboard focus, forced colours, reduced motion. |
+| `slots-row.css` | For `slots.css`: the row of `<makeplans-slots>`. |
+
+A component styles the class names the themes' markup uses (`bk-…`,
+`mb-…`), so a theme that imports one keeps those names in its
+`booking.html`. `@import` names a file beside the one that has the line;
+the build writes it in, and a file many themes import is in the built script
+once.
 
 **`booking.html`** is all the widget shows, in one element:
 
@@ -544,8 +619,12 @@ the three files. A theme has no code of its own.
   popup, and marks it `data-wide` while a calendar of events shows.
 - In it are the five steps, each an element marked `data-step`: `category`,
   `service`, `time`, `details` and `done`. The code shows one at a time, in
-  that order: a theme chooses how each step looks, not which are on screen
-  together.
+  that order. A theme whose card says `data-flow="page"` keeps them all on
+  the page, and styles each by its `data-state`, as `tokyo` does.
+- How the days are drawn is the theme's choice among what the code can do:
+  five at a time or a month (`data-span="month"` on `data-days`, as
+  `copenhagen`), with the next free time over them or not (`data-next-up`,
+  as `tokyo`).
 - What the code fills in is marked with the `data-` attributes and
   `<template data-part>` elements listed under
   [Your own markup](#your-own-markup-for-developers). They are the same for a
@@ -558,7 +637,9 @@ the three files. A theme has no code of its own.
 `booking.html`, because the code writes them:
 
 - the popup: `dialog.mb-host` around the card, which needs a width, and its
-  close button `.mb-close`
+  close button `.mb-close`. On a screen up to 520px wide `src/base.css`
+  makes the popup a sheet at the bottom, as wide as the screen, whatever the
+  theme's width.
 - the fields of an account's own booking form: `.bk-field`, and `.bk-check`
   for a checkbox
 
@@ -568,17 +649,14 @@ and an `i` for each time while they load.
 
 In both stylesheets the colours, corners, shadow and heading font are the
 variables in `src/schemes.css`, so that every scheme and `accent` work with
-the theme.
-
-`src/base.css` comes before `booking.css` in every theme and holds what is
-not a matter of looks: `[hidden]`, `.mb-sr` (for screen readers only), the
-dialog of the popup without its width, and the dimming of times that are
-fetched again.
+the theme. A theme with colours of its own sets those variables for
+`:host, :host([scheme])` in both files, as `berlin` does.
 
 Then:
 
 1. `npm test` builds the widget and checks that the theme has its three
    files, its steps and its parts, and that every i18n key it names exists.
+   The build stops at an `@import` of a file there is none of.
 2. Add it to `demo/themes.html` and to the list of themes under
    [Make it yours](#make-it-yours).
 
@@ -653,8 +731,11 @@ are changed, the events are listed.
 - A booking is changed or cancelled on its page on your booking site; the
   widget links to it.
 - The ready-made widget has no panel mode (a form that unfolds in place).
-- A theme is markup and layout. One that picks a time differently (a month
-  calendar, say) also needs its own code for drawing the days.
+- A theme is markup and layout. The days are five at a time or a month, with
+  or without the next free time over them; one that picks a time in yet another way (hours on an
+  axis, say) also needs code for it.
+- `theme` is read when the widget starts: changing it afterwards does
+  nothing.
 
 ## Licence
 

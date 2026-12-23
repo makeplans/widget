@@ -1,0 +1,56 @@
+/* Standard component: the button that moves the booking on, and the smaller ones.
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+/* The button that moves the booking on */
+.mb-go {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin-top: .3rem;
+  padding: .85rem 1rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  color: var(--mb-on-action);
+  background: var(--mb-action);
+  border: 0;
+  border-radius: var(--mb-radius-s);
+  cursor: pointer;
+  transition: transform .15s, background .2s, color .2s;
+}
+.mb-go:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.mb-go[data-continue]:disabled {
+  font-weight: 600;
+  color: var(--mb-muted);
+  background: var(--mb-soft);
+  cursor: default;
+}
+.mb-go[data-submit]:disabled,
+.mb-go[data-verify]:disabled {
+  opacity: .7;
+  cursor: progress;
+}
+.mb-small {
+  display: inline-block;
+  padding: .45rem .8rem;
+  font-size: .88rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--mb-accent);
+  background: none;
+  border: 1.5px solid var(--mb-accent);
+  border-radius: var(--mb-radius-s);
+  cursor: pointer;
+}
+.mb-link {
+  padding: 0;
+  font-size: .88rem;
+  text-decoration: underline;
+  color: var(--mb-accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}

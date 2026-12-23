@@ -963,13 +963,32 @@ function bookingStyles(root, css) {
   root.adoptedStyleSheets = [bookingSheets[css]];
 }
 
+// A theme's own fonts, which are files beside the script as the logo is.
+// They are made known to the page the first time the theme is shown, and
+// the browser fetches one when there is text for it: a page without the
+// theme loads none of them. A shadow root can't declare a font, so the page
+// is told. Where the script's address isn't known (a bundler) the theme is
+// shown in the next font it names.
+function bookingFonts(theme) {
+  if (theme.fontsKnown || !theme.fonts || !theme.fonts.length) return theme;
+  theme.fontsKnown = true;
+  if (!bookingScript || typeof FontFace === 'undefined' || !document.fonts) return theme;
+  theme.fonts.forEach(function(font) {
+    try {
+      document.fonts.add(new FontFace(font.family, 'url("' + new URL(font.file, bookingScript).href + '") format("woff2")',
+        {weight: font.weight || 'normal', stretch: font.stretch || 'normal', style: font.style || 'normal', unicodeRange: font.unicodeRange || 'U+0-10FFFF', display: 'swap'}));
+    } catch (e) {}
+  });
+  return theme;
+}
+
 // The theme an element names with theme="…", or the default one: also for a
 // name there is no theme of, which is said once in the console
 var bookingDefaultTheme = 'san-francisco';
 var bookingUnknownThemes = {};
 function bookingThemeOf(el) {
   var name = el.getAttribute('theme');
-  if (name && Object.prototype.hasOwnProperty.call(bookingTheme.themes, name)) return bookingTheme.themes[name];
+  if (name && Object.prototype.hasOwnProperty.call(bookingTheme.themes, name)) return bookingFonts(bookingTheme.themes[name]);
   if (name && !bookingUnknownThemes[name]) {
     bookingUnknownThemes[name] = true;
     console.warn('<' + el.localName + '> has theme="' + name + '", and there is no such theme: ' + bookingDefaultTheme + ' is shown. The themes are ' + Object.keys(bookingTheme.themes).join(', ') + '.');
@@ -1082,6 +1101,9 @@ class MakeplansBooking extends HTMLElement {
       // it. A day of the month before or after goes to that month.
       else if (button.hasAttribute('data-calendar-pick')) { self.picked = self.period = button.getAttribute('data-key'); self.store.set({slot: null}); }
       else if (button.hasAttribute('data-page')) self.turn(+button.getAttribute('data-page'));
+      // The next free time, where a theme offers it over the days: chosen as
+      // a time among them is, and the way on is the same button
+      else if (button.hasAttribute('data-next-slot')) self.choose(button.getAttribute('data-key'));
       else if (button.hasAttribute('data-continue')) { if (self.elsewhere) self.handoff(); else self.go('details'); }
       else if (button.hasAttribute('data-back')) self.go('time');
       else if (button.hasAttribute('data-service') || button.hasAttribute('data-choose')) self.pick(button.getAttribute('data-key'));
@@ -1103,7 +1125,7 @@ class MakeplansBooking extends HTMLElement {
       if (event.key === 'Enter' && event.target.hasAttribute('data-code')) return self.verify();
       var step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[event.key];
       if (!step || event.target.getAttribute('role') !== 'radio') return;
-      var radios = Array.from(event.target.closest('[data-days], [data-slots]').querySelectorAll('[role=radio]'));
+      var radios = Array.from(event.target.closest('[data-days], [data-slots]').querySelectorAll('[role=radio]:not(:disabled)'));
       var next = radios[radios.indexOf(event.target) + (getComputedStyle(event.target).direction === 'rtl' ? -step : step)];
       if (next) { event.preventDefault(); next.focus(); next.click(); }
     });
@@ -1414,7 +1436,7 @@ class MakeplansBooking extends HTMLElement {
       var label = bookingField(entry, i18n, self.language);
       if (!label) return;
       self.places[label.querySelector('[name]').name] = entry;
-      form.insertBefore(label, before);
+      before.parentNode.insertBefore(label, before);
     });
     // The account's own country is where a country starts
     if (this.places.country_code && !this.store.fields.country_code && account && account.country_code) this.store.fields.country_code = String(account.country_code).toUpperCase();
@@ -1510,11 +1532,26 @@ class MakeplansBooking extends HTMLElement {
   turn(by) {
     var days = this.days();
     var from = this.first;
-    this.first = Math.max(0, Math.min(from + by * 5, days.length - 5));
-    this.day = days[by > 0 ? Math.max(this.first, from + 5) : this.first];
+    // A month of days: to the month before or after with a free day, and its first one
+    if (this.monthly()) {
+      var month = bookingMonthOf(this.day);
+      var others = days.filter(function(day) { return by > 0 ? bookingMonthOf(day) > month : bookingMonthOf(day) < month; });
+      if (!others.length) return;
+      var to = bookingMonthOf(others[by > 0 ? 0 : others.length - 1]);
+      this.day = others.filter(function(day) { return bookingMonthOf(day) === to; })[0];
+    } else {
+      this.first = Math.max(0, Math.min(from + by * 5, days.length - 5));
+      this.day = days[by > 0 ? Math.max(this.first, from + 5) : this.first];
+    }
     this.store.set({slot: null});
     // An arrow that just became disabled can't keep the focus
     if (this.root.querySelector('[data-page="' + by + '"]').disabled) this.part('days').querySelector('[aria-checked="true"]').focus();
+  }
+
+  // The days are a strip of five, or the weeks of a month where the theme's
+  // [data-days] says data-span="month"
+  monthly() {
+    return this.part('days').getAttribute('data-span') === 'month';
   }
 
   days() {
@@ -1626,7 +1663,17 @@ class MakeplansBooking extends HTMLElement {
     // Until the categories are there, the step line is the one without them
     var place = function(name) { return steps.indexOf(name === 'category' && !self.sorted ? 'service' : name); };
 
-    this.root.querySelectorAll('[data-step]').forEach(function(el) { el.hidden = el.getAttribute('data-step') !== step; });
+    // One step is shown at a time. A theme whose card says data-flow="page"
+    // keeps them all on the page, the booking's own steps that is, until it
+    // is made: each says with data-state if it is done, current or to do,
+    // and the theme shows a done one as a line and a coming one as a name
+    var paged = !!this.root.querySelector('[data-flow="page"]') && step !== 'done';
+    this.root.querySelectorAll('[data-step]').forEach(function(el) {
+      var name = el.getAttribute('data-step');
+      var at = steps.indexOf(name);
+      el.hidden = name !== step && (!paged || name === 'done' || at < 0);
+      el.setAttribute('data-state', name === step ? 'current' : (at < place(step) ? 'done' : 'todo'));
+    });
     // An item says which step it is for with data-for, and is then numbered
     // here; without it the items are time, details and done
     this.root.querySelectorAll('[data-steps] li').forEach(function(li, i) {
@@ -1663,6 +1710,11 @@ class MakeplansBooking extends HTMLElement {
     picker.toggleAttribute('data-stale', stale);
     picker.inert = stale;
     if (stale) picker.setAttribute('aria-busy', 'true'); else picker.removeAttribute('aria-busy');
+    // A theme with [data-next-up] names the next free time there, with a
+    // button that chooses it, wherever the days and their times are shown
+    var hero = this.root.querySelector('[data-next-up]');
+    var offered = !!hero && !picker.hidden;
+    if (hero) hero.hidden = !offered;
     // As a calendar of a week or a month, where the service shows its events
     // so, or the page says how (event-template, whatever the service says),
     // and the markup has a place for it. Not the one event of an element with event-id.
@@ -1701,6 +1753,7 @@ class MakeplansBooking extends HTMLElement {
       if (days.indexOf(this.day) < 0) this.day = days[0];
       this.seen = slot;
       this.renderPicker(days, slot);
+      if (offered) this.renderNext();
     }
 
     // The done step shows the parts marked for the booking's state; a part
@@ -1981,14 +2034,48 @@ class MakeplansBooking extends HTMLElement {
     if (!(at >= this.first && at < this.first + 5)) this.first = Math.max(0, Math.min(Math.floor(at / 5) * 5, days.length - 5));
     var shown = days.slice(this.first, this.first + 5);
     var buttons = this.root.querySelectorAll('[data-page]');
-    if (buttons.length === 2) {
-      buttons[0].disabled = this.first === 0;
-      buttons[1].disabled = this.first + 5 >= days.length;
+    var monthly = this.monthly();
+    var month = bookingMonthOf(this.day);
+    var today = bookingParts(new Date()).day;
+    if (monthly) {
+      // The month of the day chosen, in whole weeks: from the first day of
+      // the week it starts in to the last day of the week it ends in. A day
+      // with no free time is there, and can't be chosen.
+      var end = bookingDayAfter(bookingMonthAfter(month, 1), -1);
+      shown = [];
+      for (var day = bookingWeekOf(self.language, month); day <= end || shown.length % 7; day = bookingDayAfter(day, 1)) shown.push(day);
+      if (buttons.length === 2) {
+        buttons[0].disabled = !days.some(function(d) { return d < month; });
+        buttons[1].disabled = !days.some(function(d) { return d > end; });
+      }
+      this.part('month').textContent = bookingDay(self.language, month, {month: 'long', year: 'numeric'});
+      var names = this.part('weekdays');
+      names.replaceChildren.apply(names, shown.slice(0, 7).map(function(d) {
+        var name = document.createElement('span');
+        name.textContent = bookingDay(self.language, d, {weekday: 'short'});
+        return name;
+      }));
+    } else {
+      if (buttons.length === 2) {
+        buttons[0].disabled = this.first === 0;
+        buttons[1].disabled = this.first + 5 >= days.length;
+      }
+      var months = [shown[0], shown[shown.length - 1]].map(function(day) { return bookingDay(self.language, day, {month: 'long'}); });
+      this.part('month').textContent = months[0] === months[1] ? months[0] : months.join(' – ');
     }
-    var months = [shown[0], shown[shown.length - 1]].map(function(day) { return bookingDay(self.language, day, {month: 'long'}); });
-    this.part('month').textContent = months[0] === months[1] ? months[0] : months.join(' – ');
+    // The day chosen by name, where a theme has a place for it: in full, or
+    // short with data-day-title="short"
+    this.root.querySelectorAll('[data-day-title]').forEach(function(el) {
+      var short = el.getAttribute('data-day-title') === 'short';
+      el.textContent = bookingDay(self.language, self.day, {weekday: short ? 'short' : 'long', day: 'numeric', month: short ? 'short' : 'long'});
+    });
 
     this.fill(this.part('days'), 'day', shown, function(button, day) {
+      if (monthly) {
+        button.disabled = days.indexOf(day) < 0;
+        button.toggleAttribute('data-outside', bookingMonthOf(day) !== month);
+        button.toggleAttribute('data-today', day === today);
+      }
       button.setAttribute('data-key', day);
       button.setAttribute('aria-checked', day === self.day);
       if (button.hasAttribute('part')) button.part.toggle('selected', day === self.day);
@@ -2013,6 +2100,34 @@ class MakeplansBooking extends HTMLElement {
     var go = this.part('continue');
     go.disabled = !slot;
     go.textContent = slot ? go.getAttribute('data-label') + ' · ' + bookingFormat(self.language, slot.start, {weekday: 'short', day: 'numeric', month: 'short'}) + ', ' + bookingTime(self.language, slot.start) : go.getAttribute('data-idle');
+  }
+
+  // The next free time, for a theme that offers it over the days ([data-next-up])
+  renderNext() {
+    var self = this;
+    var slots = this.store.slots;
+    var first = slots[0];
+    var hero = this.part('next-up');
+    var today = bookingParts(new Date()).day;
+    // "today" and "tomorrow" as the language says them, and nothing for other days
+    var near = function(day) {
+      var days = Math.round((Date.parse(day + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 86400000);
+      try {
+        if (days === 0 || days === 1) return new Intl.RelativeTimeFormat(self.language, {numeric: 'auto'}).format(days, 'day');
+      } catch (e) {}
+      return '';
+    };
+    var put = function(node, name, text) {
+      node.querySelectorAll('[data-' + name + ']').forEach(function(el) { el.textContent = text || ''; });
+    };
+    var named = bookingDay(self.language, first.day, {weekday: 'long', day: 'numeric', month: 'long'});
+    put(hero, 'next-time', bookingTime(self.language, first.start));
+    put(hero, 'next-day', near(first.day) ? near(first.day) + ', ' + named : named);
+    put(hero, 'next-price', bookingPrice(self.language, first.raw.price != null ? first.raw.price : this.store.price, this.currency));
+    hero.querySelectorAll('[data-next-slot]').forEach(function(button) {
+      button.setAttribute('data-key', first.id);
+      button.setAttribute('aria-pressed', self.store.slot === first ? 'true' : 'false');
+    });
   }
 
   // The times of a day: morning and afternoon, each a heading and a grid

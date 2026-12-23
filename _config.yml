@@ -27,6 +27,7 @@ exclude:
   - package.json
   - package-lock.json
   - PRODUCT.md
+  - docs/
   - LICENSE
   - vendor
 

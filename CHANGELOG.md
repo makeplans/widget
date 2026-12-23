@@ -29,6 +29,19 @@ Changed names:
 
 New:
 
+- Three more themes. `copenhagen` shows the month as a calendar with the
+  times of the chosen day beside it, `tokyo` has the next free time in a
+  band over the days and keeps the steps on the page, and `berlin` is a
+  poster in black with its own colours and its own font, Archivo. The font
+  is two files beside the script, fetched only on a page that shows
+  `berlin`.
+- For a page's own markup, the same three ways of drawing are there to use:
+  the days as a month (`data-span="month"` on `data-days`), the next free
+  time named over them, with a button that chooses it (`data-next-up`),
+  and the steps kept on the page (`data-flow="page"`, with `data-state`
+  on every step). `data-day-title` is filled with the chosen day by name.
+- On a phone the popup is a sheet: at the bottom of the screen and as wide
+  as it, in every theme.
 - `theme` works on `<makeplans-slots>` as on `<makeplans-booking>`.
 - A `theme` there is no theme of shows `san-francisco` and says so in the
   console, which is also what an unchanged `theme="dark"` gets.
@@ -39,7 +52,14 @@ For those who work on the widget:
 - A theme is a folder, `src/themes/<name>/`, with `booking.html`,
   `booking.css` and `slots.css`. `src/base.css` holds what every theme
   gets, and the build and the tests check each theme.
+- `src/components/` has a standard look for each part of the widget. A
+  theme gets them all with `@import "../../components/standard.css";` and
+  changes what it wants after that line, or imports them one by one. A
+  shared file is in the built script once.
+- A theme can come with fonts: files in its `fonts/` folder, listed in
+  `fonts.json`.
 - `src/themes.css` is `src/schemes.css`, and `src/texts/` is `src/i18n/`.
+- Two new i18n keys, `next_time` and `choose_this`, in every language.
 
 ## 0.5.0
 

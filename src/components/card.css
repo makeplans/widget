@@ -1,0 +1,39 @@
+/* Standard component: the card itself, its headings, links and icons.
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+svg {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mb-card {
+  container-type: inline-size;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 1.4rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: start;
+  color: var(--mb-text);
+  background: var(--mb-bg);
+  border: 1px solid var(--mb-line);
+  border-radius: var(--mb-radius);
+  box-shadow: var(--mb-shadow);
+}
+h3 {
+  margin: 0 0 .2rem;
+  font-family: var(--mb-heading-font);
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+a {
+  color: var(--mb-accent);
+}

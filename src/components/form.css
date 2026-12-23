@@ -1,0 +1,70 @@
+/* Standard component: the fields of the form.
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+.bk-field {
+  display: block;
+  margin: 0 0 .7rem;
+  font-size: .82rem;
+  font-weight: 600;
+}
+.bk-field em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--mb-muted);
+}
+.bk-field input,
+.bk-field select,
+.bk-field textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin: .25rem 0 0;
+  padding: .6rem .7rem;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--mb-text);
+  background: var(--mb-bg);
+  border: 1px solid var(--mb-line);
+  border-radius: var(--mb-radius-s);
+}
+.bk-field input:focus,
+.bk-field select:focus,
+.bk-field textarea:focus {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 1px;
+}
+.bk-field [aria-invalid="true"] {
+  border-color: var(--mb-error);
+}
+.bk-field textarea {
+  min-height: 3.6rem;
+  resize: vertical;
+}
+/* The account's terms, for the visitor to accept */
+.bk-check {
+  margin-top: .9rem;
+  font-size: .88rem;
+  font-weight: 400;
+}
+.bk-check input {
+  display: inline-block;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  margin-inline-end: .45rem;
+  padding: 0;
+  vertical-align: -.18em;
+  accent-color: var(--mb-accent);
+}
+.bk-check a {
+  margin-inline-start: .3rem;
+  color: var(--mb-accent);
+}
+.bk-field small {
+  display: block;
+  margin-top: .3rem;
+  font-size: .95em;
+  font-weight: 400;
+  color: var(--mb-error);
+}

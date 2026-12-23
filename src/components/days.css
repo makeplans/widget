@@ -1,0 +1,71 @@
+/* Standard component: the days as a strip of five, with arrows to earlier and later ones.
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+/* Day strip */
+.bk-daynav {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) 1.6rem;
+  gap: .35rem;
+  align-items: stretch;
+  margin-bottom: .9rem;
+}
+.bk-arrow {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 1.2rem;
+  color: var(--mb-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.bk-arrow:disabled {
+  opacity: .3;
+  cursor: default;
+}
+.bk-arrow:dir(rtl) svg {
+  transform: scaleX(-1);
+}
+.bk-days {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .35rem;
+}
+.bk-day {
+  padding: .45rem 0 .5rem;
+  text-align: center;
+  color: var(--mb-text);
+  background: var(--mb-soft);
+  border: 1px solid transparent;
+  border-radius: var(--mb-radius-s);
+  cursor: pointer;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.bk-day small {
+  display: block;
+  font-size: .72rem;
+  text-transform: capitalize;
+  opacity: .75;
+}
+.bk-day b {
+  display: block;
+  font-size: 1.05rem;
+}
+.bk-day[aria-checked="true"] small {
+  opacity: 1;
+}
+.bk-day:hover {
+  border-color: var(--mb-accent);
+}
+.bk-day[aria-checked="true"] {
+  color: var(--mb-on-accent);
+  background: var(--mb-accent);
+}
+/* Loading: the day strip and time grid as blocks, so the card keeps its size */
+.mb-skeleton .bk-days {
+  margin: 0 1.95rem .9rem;
+}
+.mb-skeleton .bk-days i {
+  height: 3.3rem;
+}

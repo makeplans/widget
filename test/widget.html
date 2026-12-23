@@ -374,6 +374,97 @@
           console.warn = warn;
         }
       },
+      'themes: berlin names the day chosen over the days, and books as any theme': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="301" theme="berlin"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        assert(root.querySelector('.bk-headline[data-day-title]').textContent && root.querySelectorAll('[data-days] [data-day]').length <= 5, 'the day as a headline, over a strip of days');
+        root.querySelectorAll('[data-day]')[root.querySelectorAll('[data-day]').length - 1].click();
+        assert(root.querySelector('[data-day-title]').textContent.indexOf(String(+widget.day.slice(8))) >= 0, 'which follows the day chosen: ' + root.querySelector('[data-day-title]').textContent);
+        await book(root);
+        assert(step(root) === 'done' && lastBooking().service_id === 301, 'and books');
+      },
+      'themes: a theme\'s own font is made known only where the theme is shown, and fetched when used': async function() {
+        var faces = function() { return Array.from(document.fonts).filter(function(face) { return /Makeplans Archivo/.test(face.family); }); };
+        assert(faces().length === 2, 'berlin, shown in the test before this one, has its two files known: ' + faces().length);
+        await document.fonts.ready;
+        await wait(300);
+        var states = faces().map(function(face) { return face.status; }).sort().join(', ');
+        assert(states === 'loaded, unloaded', 'the one with the letters on screen is fetched, the other not: ' + states);
+        var frame = document.createElement('iframe');
+        frame.srcdoc = '<makeplans-booking account="example" service-id="306"></makeplans-booking><scr' + 'ipt src="' + new URL('../dist/makeplans-widget.js', location.href).href + '"></scr' + 'ipt>';
+        stage.appendChild(frame);
+        await new Promise(function(done) { frame.onload = done; });
+        await wait(200);
+        assert(frame.contentDocument.querySelector('makeplans-booking').shadowRoot && Array.from(frame.contentDocument.fonts).length === 0, 'a page with another theme knows no font of it');
+      },
+      'themes: copenhagen shows the days as a month, those without times out of reach': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="302" theme="copenhagen"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var free = widget.days();
+        var month = widget.day.slice(0, 7);
+        var days = Array.from(root.querySelectorAll('[data-days] [data-day]'));
+        var open = days.filter(function(button) { return !button.disabled; }).map(function(button) { return button.getAttribute('data-key'); });
+        assert(days.length >= 28 && days.length % 7 === 0, 'whole weeks: ' + days.length);
+        assert(days.some(function(button) { return button.getAttribute('data-key') === month + '-01'; }), 'of the month of the day chosen');
+        assert(open.length && open.every(function(day) { return free.indexOf(day) >= 0; }) && free.every(function(day) { return open.indexOf(day) >= 0 || !root.querySelector('[data-key="' + day + '"]'); }), 'the days with times can be chosen, and only those');
+        assert(root.querySelectorAll('[data-weekdays] span').length === 7 && root.querySelector('[data-month]').textContent && root.querySelector('[data-day-title]').textContent, 'with the weekdays, the month and the day named');
+        var later = free.filter(function(day) { return day.slice(0, 7) > month; })[0];
+        assert(root.querySelector('[data-page="-1"]').disabled && root.querySelector('[data-page="1"]').disabled === !later, 'the arrows go to a month with times');
+        if (later) {
+          root.querySelector('[data-page="1"]').click();
+          assert(widget.day === later && root.querySelector('[data-key="' + later + '"]').getAttribute('aria-checked') === 'true', 'the next month, on its first day with times');
+          root.querySelector('[data-page="-1"]').click();
+          assert(widget.day.slice(0, 7) === month, 'and back');
+        }
+        var other = open[open.length - 1];
+        root.querySelector('[data-key="' + other + '"]').click();
+        assert(widget.day === other && root.querySelectorAll('[data-slot]').length === widget.store.slots.filter(function(s) { return s.day === other; }).length, 'a day shows its times');
+        await book(root);
+        assert(step(root) === 'done' && lastBooking().service_id === 302, 'and books');
+      },
+      'themes: tokyo offers the next free time over the days, and keeps the steps on the page': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="303" theme="tokyo"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var first = widget.store.slots[0];
+        var steps = function() { return Array.from(root.querySelectorAll('[data-step]')).filter(function(el) { return !el.hidden; }).map(function(el) { return el.getAttribute('data-step') + ' ' + el.getAttribute('data-state'); }).join(', '); };
+        assert(showing(root, '[data-next-up]') && showing(root, '[data-days]') && root.querySelectorAll('[data-slot]').length, 'the next free time, with the days and times under it');
+        assert(root.querySelector('[data-next-up] [data-next-slot]').getAttribute('data-key') === first.id && root.querySelector('[data-next-time]').textContent && root.querySelector('[data-next-day]').textContent, 'which is the first there is');
+        assert(widget.day === first.day, 'on its day');
+        assert(steps() === 'time current, details todo', 'the steps to come are on the page: ' + steps());
+        var next = root.querySelector('[data-next-up] [data-next-slot]');
+        assert(next.getAttribute('aria-pressed') === 'false' && root.querySelector('[data-continue]').disabled, 'nothing is chosen before the visitor does');
+        next.click();
+        next = root.querySelector('[data-next-up] [data-next-slot]');
+        assert(widget.store.slot === first && steps() === 'time current, details todo' && next.getAttribute('aria-pressed') === 'true' && root.querySelector('[data-slot][aria-checked="true"]').getAttribute('data-key') === first.id, 'its button chooses it among the times, and goes nowhere: ' + steps());
+        assert(root.querySelectorAll('.mb-go:not([hidden])').length && Array.from(root.querySelectorAll('[data-step="time"] .mb-go')).filter(function(b) { return !b.closest('[hidden]'); }).length === 1 && !root.querySelector('[data-continue]').disabled, 'the one button on is Continue');
+        root.querySelector('[data-continue]').click();
+        assert(steps() === 'time done, details current', 'which goes on: ' + steps());
+        assert(getComputedStyle(root.querySelector('[data-step="time"] .bk-body')).display === 'none' && root.querySelector('[data-step="time"] .bk-sum [data-when]').textContent, 'the time is a line saying when');
+        root.querySelector('[data-step="time"] [data-back]').click();
+        assert(steps() === 'time current, details todo', 'which can be changed');
+        var other = root.querySelectorAll('[data-slot]')[1];
+        other.click();
+        root.querySelector('[data-continue]').click();
+        assert(widget.store.slot.id === other.getAttribute('data-key') && steps() === 'time done, details current', 'for a time chosen among the others');
+        type(root, 'name', 'Kari Nordmann');
+        type(root, 'email', 'kari@example.org');
+        root.querySelector('[data-submit]').click();
+        await wait();
+        assert(steps() === 'done current' && lastBooking().service_id === 303, 'and once booked only that is shown: ' + steps());
+      },
+      'popup: on a phone it is a sheet at the bottom of the screen, in every theme': async function() {
+        var rules = Array.from(document.createElement('div').attachShadow({mode: 'open'}).adoptedStyleSheets || []);
+        await mount('<makeplans-booking mode="popup" account="example" service-id="305" theme="copenhagen"></makeplans-booking>');
+        var sheets = stage.querySelector('makeplans-booking').shadowRoot.adoptedStyleSheets;
+        var phone = Array.from(sheets[0].cssRules).filter(function(rule) { return rule.media && /max-width: 520px/.test(rule.media.mediaText); })
+          .map(function(rule) { return rule.cssText; }).join(' ');
+        assert(/dialog\.mb-host\.mb-host\s*\{[^}]*min-width: 100vw/.test(phone) && /margin: auto 0px 0px/.test(phone), 'as wide as the screen, from the bottom: ' + phone.slice(0, 200));
+      },
+      'themes: a theme without the steps on the page shows one at a time': async function() {
+        var widget = await mount('<makeplans-booking account="example" service-id="304"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        assert(Array.from(root.querySelectorAll('[data-step]')).filter(function(el) { return !el.hidden; }).length === 1 && root.querySelector('[data-step="time"]').getAttribute('data-state') === 'current' && root.querySelector('[data-step="details"]').getAttribute('data-state') === 'todo', 'one step, the others marked to do');
+      },
       'ready-made: draws itself in the page language and books with a code': async function() {
         var confirmed = null;
         document.addEventListener('makeplans-booking:confirmed', function(event) { confirmed = event.detail; }, {once: true});

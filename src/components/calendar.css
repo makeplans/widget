@@ -1,0 +1,392 @@
+/* Standard component: the events of a service as a calendar of a week or a month, and the event chosen in it.
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+/* A calendar of events: the seven days of a week beside each other, or the
+   weeks of a month under each other, each day with its events. The card is
+   wide for it, and as it was for the form. */
+.mb-card[data-wide] {
+  max-width: 1100px;
+}
+.bk-cal {
+  margin-bottom: .9rem;
+}
+.bk-calnav {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin-bottom: .7rem;
+}
+.bk-calnav > b {
+  flex: 1;
+  font-weight: 600;
+}
+.bk-calnav .mb-small:disabled {
+  opacity: .45;
+  cursor: default;
+}
+.bk-caldays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--mb-line);
+  border-radius: var(--mb-radius-s);
+  overflow: hidden;
+}
+.bk-calday {
+  min-width: 0;
+  padding: 0 .3rem .5rem;
+  border-inline-start: 1px solid var(--mb-line);
+}
+.bk-calday:first-child {
+  border-inline-start: 0;
+}
+.bk-calhead {
+  display: grid;
+  margin: 0 -.3rem .4rem;
+  padding: .45rem .3rem;
+  text-align: center;
+  background: var(--mb-soft);
+}
+.bk-calhead small {
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--mb-muted);
+}
+.bk-calhead b {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.bk-calday[data-today] .bk-calhead b {
+  color: var(--mb-accent);
+}
+/* A day with nothing */
+.bk-calday[data-none] > [data-day-events]::before {
+  content: "–";
+  display: block;
+  margin-top: .5rem;
+  font-size: .8rem;
+  text-align: center;
+  color: var(--mb-muted);
+}
+.bk-calevent {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: .3rem;
+  padding: .4rem .45rem;
+  text-align: start;
+  color: var(--mb-text);
+  background: var(--mb-bg);
+  border: 1.5px solid var(--mb-line);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.bk-calevent:hover,
+.bk-calevent[aria-current="true"] {
+  border-color: var(--mb-accent);
+}
+.bk-calevent[aria-current="true"] {
+  background: var(--mb-soft);
+}
+.bk-calevent b,
+.bk-calevent span {
+  display: block;
+  font-size: .82rem;
+  overflow-wrap: anywhere;
+}
+.bk-calevent b {
+  font-weight: 600;
+}
+.bk-calevent small {
+  display: inline-block;
+  margin-top: .25rem;
+  padding: .05rem .4rem;
+  font-size: .7rem;
+  border-radius: 8px;
+  background: var(--mb-soft);
+}
+.bk-calevent small:empty {
+  display: none;
+}
+.bk-calevent[aria-current="true"] small {
+  background: var(--mb-bg);
+}
+.bk-calevent:disabled {
+  cursor: default;
+  opacity: .55;
+  border-color: var(--mb-line);
+}
+.bk-calnone {
+  margin: .7rem 0 0;
+  font-size: .9rem;
+  text-align: center;
+  color: var(--mb-muted);
+}
+/* The day as a button: only in a month with no room for every day's events */
+.bk-calpick {
+  display: none;
+}
+/* A month: the weeks under each other, the weekday on the first only */
+.bk-cal[data-span="month"] .bk-calday {
+  min-height: 5.2rem;
+  padding-bottom: .25rem;
+  border-top: 1px solid var(--mb-line);
+}
+.bk-cal[data-span="month"] .bk-calday:nth-child(-n+7) {
+  border-top: 0;
+}
+.bk-cal[data-span="month"] .bk-calday:nth-child(7n+1) {
+  border-inline-start: 0;
+}
+.bk-cal[data-span="month"] .bk-calhead {
+  display: flex;
+  align-items: baseline;
+  gap: .35rem;
+  margin: 0 0 .15rem;
+  padding: .35rem .2rem .15rem;
+  text-align: start;
+  background: none;
+}
+.bk-cal[data-span="month"] .bk-calhead b {
+  font-size: .85rem;
+}
+.bk-cal[data-span="month"] .bk-calday:nth-child(n+8) .bk-calhead small {
+  display: none;
+}
+.bk-cal[data-span="month"] .bk-calday[data-none] > [data-day-events]::before {
+  content: none;
+}
+/* A day of the month before or after, in the first or last week */
+.bk-cal[data-span="month"] .bk-calday[data-outside] .bk-calhead b {
+  font-weight: 400;
+  color: var(--mb-muted);
+}
+.bk-cal[data-span="month"] .bk-calday[data-outside] .bk-calevent {
+  opacity: .65;
+}
+.bk-cal[data-span="month"] .bk-calday[data-outside] .bk-calevent:disabled {
+  opacity: .4;
+}
+.bk-cal[data-span="month"] .bk-calevent {
+  padding: .3rem .35rem;
+}
+.bk-cal[data-span="month"] .bk-calevent b,
+.bk-cal[data-span="month"] .bk-calevent span {
+  font-size: .78rem;
+}
+/* The event chosen, under the calendar */
+.bk-chosen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .2rem 1.2rem;
+  align-items: start;
+  margin-top: .9rem;
+  padding: 1rem;
+  border: 1.5px solid var(--mb-accent);
+  border-radius: var(--mb-radius-s);
+}
+.bk-chosen[hidden] {
+  display: none;
+}
+.bk-chosen > * {
+  grid-column: 1;
+}
+.bk-chosen > b {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.bk-chosen > p {
+  margin: 0;
+  font-size: .88rem;
+  color: var(--mb-muted);
+}
+.bk-chosen > p span:not(:empty) + span:not(:empty)::before {
+  content: " · ";
+}
+.bk-chosen > .bk-rich {
+  margin-top: .4rem;
+  font-size: .9rem;
+}
+.bk-chosen > .bk-rich:empty {
+  display: none;
+}
+.bk-chosengo {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  display: grid;
+  gap: .5rem;
+  justify-items: end;
+}
+.bk-chosengo span {
+  font-weight: 600;
+}
+.bk-chosengo .mb-go {
+  width: auto;
+  margin: 0;
+  padding-inline: 1.3rem;
+}
+@container (max-width: 760px) {
+  .bk-calevent {
+    padding: .35rem .3rem;
+  }
+  .bk-calevent span {
+    font-size: .74rem;
+  }
+}
+/* No room for seven: the days under each other, those with nothing left out */
+@container (max-width: 640px) {
+  .bk-caldays {
+    display: block;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .bk-calday {
+    padding: 0;
+    border: 0;
+  }
+  .bk-calday[data-none] {
+    display: none;
+  }
+  .bk-calhead {
+    display: block;
+    margin: .8rem 0 .35rem;
+    padding: 0;
+    text-align: start;
+    background: none;
+  }
+  .bk-calday:first-child .bk-calhead {
+    margin-top: 0;
+  }
+  .bk-calhead b {
+    margin-inline-start: .3rem;
+    font-size: .72rem;
+    letter-spacing: .06em;
+    color: var(--mb-muted);
+  }
+  .bk-calevent {
+    display: grid;
+    grid-template-columns: minmax(3.4rem, max-content) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .4rem;
+    padding: .65rem .7rem;
+    border-radius: var(--mb-radius-s);
+  }
+  .bk-calevent b,
+  .bk-calevent span {
+    font-size: .9rem;
+  }
+  .bk-calevent b {
+    white-space: nowrap;
+  }
+  .bk-calevent small {
+    margin: 0;
+  }
+  /* A month keeps its weeks, with only the date in each day and a dot where
+     there are events. A day is pressed for its events, listed under the month. */
+  .bk-cal[data-span="month"] .bk-caldays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: .2rem;
+  }
+  .bk-cal[data-span="month"] .bk-calday {
+    display: contents;
+  }
+  .bk-cal[data-span="month"] .bk-calhead {
+    display: none;
+  }
+  .bk-cal[data-span="month"] .bk-calday:nth-child(-n+7) .bk-calhead {
+    display: block;
+    order: -1;
+    margin: 0;
+    padding: 0 0 .2rem;
+    text-align: center;
+  }
+  .bk-cal[data-span="month"] .bk-calhead b {
+    display: none;
+  }
+  .bk-cal[data-span="month"] .bk-calpick {
+    position: relative;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.6rem;
+    padding: 0 0 .3rem;
+    font: inherit;
+    font-size: .9rem;
+    color: var(--mb-text);
+    background: none;
+    border: 1.5px solid transparent;
+    border-radius: var(--mb-radius-s);
+    cursor: pointer;
+  }
+  .bk-cal[data-span="month"] .bk-calpick:disabled {
+    color: var(--mb-muted);
+    cursor: default;
+  }
+  .bk-cal[data-span="month"] .bk-calday[data-outside] .bk-calpick {
+    opacity: .5;
+  }
+  .bk-cal[data-span="month"] .bk-calday[data-today] .bk-calpick {
+    font-weight: 600;
+    color: var(--mb-accent);
+  }
+  .bk-cal[data-span="month"] .bk-calday:not([data-none]) .bk-calpick::after {
+    content: "";
+    position: absolute;
+    bottom: .3rem;
+    left: 50%;
+    width: .3rem;
+    height: .3rem;
+    margin-left: -.15rem;
+    border-radius: 50%;
+    background: var(--mb-accent);
+  }
+  .bk-cal[data-span="month"] .bk-calday[data-picked] .bk-calpick {
+    background: var(--mb-soft);
+    border-color: var(--mb-accent);
+  }
+  .bk-cal[data-span="month"] .bk-calevents {
+    display: none;
+  }
+  .bk-cal[data-span="month"] .bk-calday[data-picked] .bk-calevents {
+    display: block;
+    order: 1;
+    grid-column: 1 / -1;
+    margin-top: .6rem;
+  }
+  .bk-cal[data-span="month"] .bk-calday[data-picked] .bk-calevents::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: .35rem;
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--mb-muted);
+  }
+  .bk-cal[data-span="month"] .bk-calevent {
+    padding: .65rem .7rem;
+  }
+  .bk-cal[data-span="month"] .bk-calevent b,
+  .bk-cal[data-span="month"] .bk-calevent span {
+    font-size: .9rem;
+  }
+  .bk-chosen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bk-chosengo {
+    grid-column: 1;
+    grid-row: auto;
+    justify-items: stretch;
+    margin-top: .6rem;
+  }
+  .bk-chosengo .mb-go {
+    width: 100%;
+  }
+}

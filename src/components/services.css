@@ -1,0 +1,86 @@
+/* Standard component: the categories and the services, one to a row.
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+/* Categories and services: one to a row, and a click chooses it */
+[data-step="category"] h3,
+[data-step="service"] h3 {
+  margin-bottom: .9rem;
+}
+.bk-services {
+  display: grid;
+  gap: .45rem;
+}
+.bk-service {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .75rem .8rem;
+  text-align: start;
+  color: var(--mb-text);
+  background: var(--mb-bg);
+  border: 1.5px solid var(--mb-line);
+  border-radius: var(--mb-radius-s);
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.bk-service b {
+  flex: 1;
+  font-size: .95rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.bk-service small {
+  font-size: .82rem;
+  white-space: nowrap;
+  color: var(--mb-muted);
+}
+.bk-service small:empty {
+  display: none;
+}
+.bk-service [data-price] {
+  color: var(--mb-text);
+}
+.bk-service svg {
+  flex: none;
+  color: var(--mb-muted);
+}
+.bk-service:dir(rtl) svg {
+  transform: scaleX(-1);
+}
+.bk-service:hover,
+.bk-service[aria-current="true"] {
+  border-color: var(--mb-accent);
+}
+.bk-service[aria-current="true"] {
+  background: var(--mb-soft);
+}
+@media (pointer: coarse) {
+  .bk-service {
+    padding-block: .9rem;
+  }
+}
+/* A service with a description is one card: the row that chooses it, a
+   line that opens the description, and the description with a way on */
+.bk-service-row {
+  background: var(--mb-bg);
+  border: 1.5px solid var(--mb-line);
+  border-radius: var(--mb-radius-s);
+  transition: background .15s, border-color .15s;
+}
+.bk-service-row > .bk-service {
+  box-sizing: border-box;
+  width: 100%;
+  background: none;
+  border: 0;
+}
+.bk-service-row:has(> .bk-service:hover),
+.bk-service-row:has(> .bk-service[aria-current="true"]) {
+  border-color: var(--mb-accent);
+}
+.bk-service-row:has(> .bk-service[aria-current="true"]) {
+  background: var(--mb-soft);
+}
+.mb-skeleton.bk-services i {
+  height: 2.9rem;
+}

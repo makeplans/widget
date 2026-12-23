@@ -1,0 +1,32 @@
+/* Standard component: the Makeplans logo as the last line of the card.
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+/* The Makeplans logo, as the card's last line; logo="false" takes it out */
+.mb-logo {
+  display: flex;
+  justify-content: center;
+  margin: 1.1rem -1.4rem -1.4rem;
+  padding: .7rem 1.4rem;
+  font-size: .72rem;
+  color: var(--mb-muted);
+  border-top: 1px solid var(--mb-line);
+}
+.mb-logo a {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 4px;
+}
+.mb-logo img {
+  width: auto;
+  height: .85rem;
+}
+.mb-logo b {
+  color: var(--mb-text);
+}
+.mb-logo a:hover {
+  color: var(--mb-text);
+}

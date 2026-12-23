@@ -1,0 +1,39 @@
+/* Theme "berlin", the ready-made <makeplans-slots>: the next free times as
+   black blocks with heavy numerals. The colours are the theme's own, as in
+   its booking.css. */
+:host,
+:host([scheme]) {
+  --mb-accent: #e8ff3a;
+  --mb-on-accent: #101010;
+  --mb-action: var(--mb-accent);
+  --mb-on-action: var(--mb-on-accent);
+  --mb-bg: #101010;
+  --mb-soft: #1f1f1f;
+  --mb-text: #fff;
+  --mb-muted: #a8a8a8;
+  --mb-line: #3a3a3a;
+  --mb-error: #ffb4a8;
+  --mb-error-bg: #4a211c;
+  --mb-ok: #101010;
+  --mb-ok-bg: var(--mb-accent);
+  --mb-radius: 0;
+  --mb-radius-s: 0;
+  --mb-shadow: none;
+  --mb-backdrop: rgba(0, 0, 0, .8);
+  /* The heavy, narrow letters: Archivo, which comes with the theme
+     (fonts.json), and the nearest the device has until it is there */
+  --bk-display: "Makeplans Archivo", Impact, "Arial Narrow", sans-serif;
+  color-scheme: dark;
+}
+@import "../../components/slots-row.css";
+
+/* The poster */
+button {
+  padding: .35rem .7rem;
+  font-family: var(--bk-display);
+  font-stretch: 75%;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  border-color: var(--mb-bg);
+}

@@ -1,0 +1,199 @@
+/* Theme "tokyo": the next free time in a band at the top, with a button that
+   chooses it, over the days and their times. The steps stay on the page: one that is done
+   is a line with what was chosen, one to come is its name. Every colour,
+   corner and shadow is a variable from schemes.css. It comes after base.css.
+
+   It starts from the standard set of components and changes what makes it
+   Tokyo in the rules after it. */
+@import "../../components/standard.css";
+
+.mb-card {
+  max-width: 440px;
+  padding: 0;
+  overflow: hidden;
+}
+.mb-status {
+  margin: 1.1rem 1.4rem 0;
+}
+/* The steps, under each other (the card says data-flow="page") */
+.bk-step,
+.mb-done {
+  padding: 1.2rem 1.4rem;
+  border-bottom: 1px solid var(--mb-line);
+}
+.mb-done {
+  padding-block: 1.8rem;
+}
+.bk-sum,
+.bk-todo {
+  display: none;
+  margin: 0;
+}
+[data-state="done"] > .bk-body,
+[data-state="todo"] > .bk-body {
+  display: none;
+}
+[data-state="done"] > .bk-sum {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: .75rem;
+}
+[data-state="todo"] > .bk-todo {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  font-size: .95rem;
+  font-weight: 500;
+  color: var(--mb-muted);
+}
+.bk-sum::before,
+.bk-todo::before {
+  content: '';
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+}
+/* Done: a check */
+.bk-sum::before {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  background: var(--mb-accent);
+}
+.bk-sum::after {
+  content: '';
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  justify-self: center;
+  width: .3rem;
+  height: .6rem;
+  margin-top: -.15rem;
+  border: solid var(--mb-on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.bk-todo::before {
+  border: 2px solid var(--mb-line);
+}
+.bk-sum > small {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--mb-muted);
+}
+.bk-sum > b {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: .95rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.bk-sum > b small {
+  font-weight: 400;
+  color: var(--mb-muted);
+}
+.bk-sum > b small:not(:empty)::before {
+  content: ' · ';
+}
+.bk-sum > button {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+.bk-step h3 {
+  margin-bottom: .9rem;
+}
+/* The line of a button that is not shown takes no room */
+.bk-body > p:has(> [data-more-events][hidden]) {
+  display: none;
+}
+/* The next free time: a band over the days, with a button that chooses it */
+.bk-next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .1rem 1rem;
+  margin: -1.2rem -1.4rem 1.2rem;
+  padding: 1.1rem 1.4rem;
+  background: color-mix(in srgb, var(--mb-accent) 11%, var(--mb-bg));
+}
+.bk-next p {
+  grid-column: 1;
+  margin: 0;
+}
+.bk-next-label {
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--mb-accent);
+}
+/* The day and the time together, as no time is said without its day */
+.bk-next-when {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.bk-next-when span {
+  display: inline-block;
+}
+.bk-next-when span::first-letter {
+  text-transform: uppercase;
+}
+.bk-next-when b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+/* It chooses the time among those under it; the way on is the one button there */
+.bk-next .mb-small {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-height: 2.75rem;
+  white-space: nowrap;
+  background: var(--mb-bg);
+  border-radius: 999px;
+}
+.bk-next .mb-small[aria-pressed="true"] {
+  color: var(--mb-on-accent);
+  background: var(--mb-accent);
+}
+/* No room beside each other: the button under the time */
+@container (max-width: 360px) {
+  .bk-next {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bk-next .mb-small {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: .6rem;
+  }
+}
+.bk-step .mb-meta {
+  justify-content: center;
+  margin: 1rem 0 0;
+}
+/* Round, like the button of a ticket machine */
+.mb-go,
+.bk-slot {
+  border-radius: 999px;
+}
+/* Each step ends in a line, so the logo needs none over it */
+.mb-logo {
+  margin: 0;
+  padding: .8rem 1.4rem;
+  border-top: 0;
+}
+dialog.mb-host {
+  width: min(440px, calc(100vw - 1.5rem));
+}
+dialog.mb-host .mb-card {
+  padding-top: 0;
+}
+/* Room for the button that closes the popup */
+dialog.mb-host .bk-sum > button {
+  margin-inline-end: 2rem;
+}

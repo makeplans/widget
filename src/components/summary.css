@@ -1,0 +1,50 @@
+/* Standard component: the line that says what is chosen, with the way to change it.
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+.mb-resource {
+  margin: 0 0 .15rem;
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--mb-accent);
+}
+.mb-resource:empty,
+.mb-chosen small:empty {
+  display: none;
+}
+.mb-chosen small {
+  display: block;
+  font-size: .78rem;
+  font-weight: 400;
+  color: var(--mb-muted);
+}
+/* Details */
+.mb-chosen {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  margin: 0 0 1rem;
+  padding: .6rem .8rem;
+  font-size: .9rem;
+  font-weight: 600;
+  background: var(--mb-soft);
+  border-radius: var(--mb-radius-s);
+}
+.mb-chosen button {
+  padding: 0;
+  font-size: .85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  color: var(--mb-accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+/* Small text buttons still get a finger-sized height */
+.mb-chosen button,
+.mb-link {
+  min-height: 1.5rem;
+}

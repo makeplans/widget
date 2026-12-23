@@ -1,0 +1,74 @@
+/* Standard component: the confirmation, in each state a booking can be in.
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+.mb-when [data-total]:not(:empty)::before,
+.mb-when [data-count-text]:not(:empty)::before {
+  content: ' · ';
+}
+.mb-when [data-service-title]:not(:empty)::after,
+.mb-when [data-resource]:not(:empty)::after {
+  content: ' ·';
+}
+/* Done */
+.mb-done {
+  padding-top: .5rem;
+  text-align: center;
+}
+.mb-done h3 {
+  margin-top: .7rem;
+}
+.mb-done p {
+  margin: .3rem 0;
+  font-size: .92rem;
+}
+.mb-done .mb-when {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.mb-done .mb-small,
+.mb-done .mb-go {
+  margin-top: .7rem;
+}
+.mb-code {
+  max-width: 16rem;
+  margin: 1rem auto 0;
+  text-align: start;
+}
+.mb-code input {
+  font-size: 1.2rem;
+  letter-spacing: .15em;
+  text-align: center;
+}
+.mb-check span {
+  display: grid;
+}
+.mb-check {
+  display: inline-grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  font-size: 1.5rem;
+  color: var(--mb-ok);
+  background: var(--mb-ok-bg);
+  border-radius: 50%;
+  animation: mb-pop .45s cubic-bezier(.2, 1.4, .4, 1);
+}
+/* Not a success: a booking that lapsed */
+.mb-check:has([data-lapsed]:not([hidden])) {
+  color: var(--mb-muted);
+  background: var(--mb-soft);
+}
+/* What can be done with a booking that is made */
+.mb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+}
+.mb-actions:not(:has(a:not([hidden]))) {
+  display: none;
+}
+@keyframes mb-pop {
+  from { transform: scale(.4); opacity: 0; }
+}

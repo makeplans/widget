@@ -1,0 +1,10 @@
+/* Theme "copenhagen", the ready-made <makeplans-slots>: the next free times
+   as a row of buttons with the corners of the card's own.
+   Colours and corners are the variables from schemes.css. */
+@import "../../components/slots-row.css";
+
+/* Square, as the times in the card */
+button,
+i {
+  border-radius: var(--mb-radius-s);
+}

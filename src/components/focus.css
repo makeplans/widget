@@ -1,0 +1,35 @@
+/* Standard component: the outline of what has the keyboard focus, and what is done for forced colours and reduced motion.
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+.bk-day:focus-visible,
+.bk-slot:focus-visible,
+.bk-service:focus-visible,
+.bk-calevent:focus-visible,
+.bk-calpick:focus-visible,
+.bk-arrow:focus-visible,
+.mb-go:focus-visible,
+.mb-small:focus-visible,
+.mb-close:focus-visible,
+.mb-logo a:focus-visible,
+.mb-chosen button:focus-visible,
+.mb-link:focus-visible {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 2px;
+}
+/* Where the system replaces colours, the chosen day and time keep a mark */
+@media (forced-colors: active) {
+  .bk-service[aria-current="true"],
+  .bk-service-row:has(> .bk-service[aria-current="true"]),
+  .bk-day[aria-checked="true"],
+  .bk-slot[aria-checked="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mb-check,
+  .mb-skeleton i {
+    animation: none;
+  }
+}

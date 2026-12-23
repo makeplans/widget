@@ -1,0 +1,24 @@
+/* The standard set: every component, in the order they build on each other.
+   A theme that starts with this line has a whole widget, and changes what
+   it wants in the rules after it:
+
+     @import "../../components/standard.css";
+
+   A theme that draws a part itself imports the others one by one. */
+@import "card.css";
+@import "summary.css";
+@import "steps.css";
+@import "meta.css";
+@import "states.css";
+@import "services.css";
+@import "description.css";
+@import "events.css";
+@import "calendar.css";
+@import "days.css";
+@import "times.css";
+@import "buttons.css";
+@import "form.css";
+@import "done.css";
+@import "logo.css";
+@import "popup.css";
+@import "focus.css";
