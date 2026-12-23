@@ -1,9 +1,6 @@
-/* Template "steps": a card with three steps, the days as a strip of five and
+/* Theme "san-francisco": a card with three steps, the days as a strip of five and
    the times of the chosen day in a grid. Layout only; every colour, corner
-   and shadow is a variable from themes.css. */
-[hidden] {
-  display: none !important;
-}
+   and shadow is a variable from schemes.css. It comes after base.css. */
 svg {
   width: 1em;
   height: 1em;
@@ -12,18 +9,6 @@ svg {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-button,
-input,
-textarea {
-  font: inherit;
-}
-.mb-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 
 .mb-card {
@@ -48,10 +33,6 @@ h3 {
   font-size: 1.4rem;
   font-weight: 600;
   line-height: 1.2;
-}
-h3:focus,
-[tabindex="-1"]:focus {
-  outline: none;
 }
 a {
   color: var(--mb-accent);
@@ -159,13 +140,6 @@ a {
 }
 .mb-meta svg {
   color: var(--mb-accent);
-}
-/* Some languages write the time zone's name without a capital */
-[data-zone] {
-  display: inline-block;
-}
-[data-zone]::first-letter {
-  text-transform: uppercase;
 }
 /* The zone's name is what shows; the select that changes it lies over it,
    unseen, and opens the browser's own list */
@@ -1036,15 +1010,6 @@ a {
 }
 
 /* Loading: the day strip and time grid as blocks, so the card keeps its size */
-/* Times that are being fetched again: dimmed, after a moment, so a quick
-   answer changes nothing to the eye */
-[data-picker] {
-  transition: opacity .15s;
-}
-[data-picker][data-stale] {
-  opacity: .45;
-  transition-delay: .2s;
-}
 .mb-skeleton .bk-days {
   margin: 0 1.95rem .9rem;
 }
@@ -1262,30 +1227,13 @@ a {
   color: var(--mb-text);
 }
 
-/* Popup */
+/* Popup: the dialog itself is in base.css */
 dialog.mb-host {
-  box-sizing: border-box;
   width: min(430px, calc(100vw - 1.5rem));
-  /* From the top, not centred, so it doesn't move when a step is taller;
-     no taller than the screen has room for under that */
-  max-height: calc(100vh - max(.75rem, 8vh) - .75rem);
-  margin-top: max(.75rem, 8vh);
-  padding: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  color: var(--mb-text);
-  background: none;
-  border: 0;
   border-radius: var(--mb-radius);
 }
 dialog.mb-host:has(.mb-card[data-wide]) {
   width: min(1100px, calc(100vw - 1.5rem));
-}
-dialog.mb-host::backdrop {
-  background: var(--mb-backdrop);
-}
-dialog.mb-host[open] {
-  animation: mb-in .25s ease;
 }
 dialog.mb-host .mb-card {
   position: relative;
@@ -1313,9 +1261,6 @@ dialog.mb-host .mb-card {
 @keyframes mb-pop {
   from { transform: scale(.4); opacity: 0; }
 }
-@keyframes mb-in {
-  from { transform: translateY(8px); opacity: 0; }
-}
 /* Where the system replaces colours, the chosen day and time keep a mark */
 @media (forced-colors: active) {
   .bk-service[aria-current="true"],
@@ -1328,7 +1273,6 @@ dialog.mb-host .mb-card {
 }
 @media (prefers-reduced-motion: reduce) {
   .mb-check,
-  dialog.mb-host[open],
   .mb-skeleton i {
     animation: none;
   }

@@ -11,18 +11,21 @@ const path = require('path');
 
 const src = name => fs.readFileSync(path.join(__dirname, 'src', name), 'utf8');
 const css = text => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '').replace(/\s*([{};,])\s*/g, '$1').replace(/:\s+/g, ':');
-// Every src/templates/<name>.html with its <name>.css is a template="<name>"
-const templates = {};
-fs.readdirSync(path.join(__dirname, 'src', 'templates')).filter(file => file.endsWith('.html')).forEach(file => {
-  const name = file.replace('.html', '');
-  templates[name] = {html: src('templates/' + file).replace(/\n\s*/g, ''), css: css(src('templates/' + name + '.css'))};
+// Every folder src/themes/<name>/ is a theme="<name>", and holds the same
+// three files: booking.html and booking.css for <makeplans-booking>, and
+// slots.css for the ready-made <makeplans-slots>
+const themes = {};
+fs.readdirSync(path.join(__dirname, 'src', 'themes'), {withFileTypes: true}).filter(entry => entry.isDirectory()).map(entry => entry.name).sort().forEach(name => {
+  const has = file => fs.existsSync(path.join(__dirname, 'src', 'themes', name, file));
+  ['booking.html', 'booking.css', 'slots.css'].forEach(file => { if (!has(file)) throw new Error('The theme ' + name + ' has no ' + file); });
+  themes[name] = {html: src('themes/' + name + '/booking.html').replace(/\n\s*/g, ''), css: css(src('themes/' + name + '/booking.css')), slots: css(src('themes/' + name + '/slots.css'))};
 });
 // Every src/texts/<language>.json is a language the widget has
 const texts = {};
 fs.readdirSync(path.join(__dirname, 'src', 'texts')).filter(file => file.endsWith('.json')).sort().forEach(file => {
   texts[file.replace('.json', '')] = JSON.parse(src('texts/' + file));
 });
-const theme = 'var bookingTheme = ' + JSON.stringify({themes: css(src('themes.css')), templates: templates, times: css(src('times.css')), texts: texts}) + ';';
+const theme = 'var bookingTheme = ' + JSON.stringify({schemes: css(src('schemes.css')), base: css(src('base.css')), themes: themes, texts: texts}) + ';';
 
 // One scope for all the files, as they name each other's functions directly
 const bundle = parts => '(function() {\n' + parts.join('\n') + '\n})();\n';
@@ -33,7 +36,7 @@ if (!clientFile) throw new Error('@makeplans/client not found: run npm install, 
 const client = fs.readFileSync(clientFile, 'utf8').replace(/^export default .*\n/m, '').replace(/^export /gm, '');
 // The client is also the page's to use, and is there before the elements
 // start: a makeplans-booking:client listener may need it at once
-const code = [client + '\nwindow.Makeplans = Makeplans;\nwindow.MakeplansError = MakeplansError;'].concat(['makeplans-booking.js', 'makeplans-times.js'].map(src));
+const code = [client + '\nwindow.Makeplans = Makeplans;\nwindow.MakeplansError = MakeplansError;'].concat(['makeplans-booking.js', 'makeplans-slots.js'].map(src));
 
 fs.mkdirSync(path.join(__dirname, 'dist'), {recursive: true});
 const write = (name, parts) => {

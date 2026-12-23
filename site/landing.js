@@ -5,7 +5,7 @@
     sauna: {
       site: {host: 'fjordsauna.example', path: '/book', name: 'Fjord Sauna', nav: ['Sessions', 'Prices', 'Find us'], title: 'Wood-fired sauna by the fjord', text: 'Sessions all year round. Book a seat, or the whole sauna for you and your friends.', small: 'Open every day, 7 to 22',
         vars: {bg: '#17241f', text: '#f3ece1', title: '#f3ece1', muted: '#b9b0a2', rule: 'rgba(243, 236, 225, .14)', font: '"Bricolage Grotesque", system-ui, sans-serif', 'head-font': '"Bricolage Grotesque", system-ui, sans-serif', 'name-weight': '800', 'title-weight': '700', 'title-tracking': '-.02em'}},
-      theme: 'dark',
+      scheme: 'dark',
       art: '<svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice">'
         + '<circle cx="470" cy="222" r="62" fill="#e8854b"/>'
         + '<path d="M0 250 140 172 240 214 380 122 520 212 640 158 760 236 900 140 1040 206 1200 150V400H0Z" fill="#20372d"/>'
@@ -69,12 +69,12 @@
     var dark = own.querySelector('input[name="own-card"]:checked').value === 'dark';
     var vars = {accent: accent, 'on-accent': onColour(accent), radius: radius + 'px', 'radius-s': Math.round(radius / 2) + 'px'};
     if (font !== 'inherit') vars['heading-font'] = font;
-    return {widget: vars, theme: dark ? 'dark' : null, headFont: font === 'inherit' ? null : font};
+    return {widget: vars, scheme: dark ? 'dark' : null, headFont: font === 'inherit' ? null : font};
   }
 
   function apply(id) {
     var brand = BRANDS[id];
-    var look = id === 'own' ? ownLook() : {widget: brand.widget, theme: brand.theme || null};
+    var look = id === 'own' ? ownLook() : {widget: brand.widget, scheme: brand.scheme || null};
     var siteVars = Object.assign({}, brand.site.vars);
     if (look.headFont) siteVars['head-font'] = look.headFont;
     Object.keys(siteVars).forEach(function(k) { stage.style.setProperty('--site-' + k, siteVars[k]); });
@@ -90,7 +90,7 @@
     applied.forEach(function(k) { brandWidget.style.removeProperty('--mb-' + k); });
     applied = Object.keys(look.widget);
     applied.forEach(function(k) { brandWidget.style.setProperty('--mb-' + k, look.widget[k]); });
-    if (look.theme) brandWidget.setAttribute('theme', look.theme); else brandWidget.removeAttribute('theme');
+    if (look.scheme) brandWidget.setAttribute('scheme', look.scheme); else brandWidget.removeAttribute('scheme');
     stage.setAttribute('data-brand', id);
     requestAnimationFrame(relogo);
     own.hidden = id !== 'own';
@@ -114,7 +114,7 @@
 
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function writeCode(look) {
-    var attrs = [['account', 'youraccount'], ['service-id', '15']].concat(look.theme ? [['theme', look.theme]] : []);
+    var attrs = [['account', 'youraccount'], ['service-id', '15']].concat(look.scheme ? [['scheme', look.scheme]] : []);
     var html = '<span class="p">&lt;</span><span class="k">makeplans-booking</span>' + attrs.map(function(a) { return '\n  ' + a[0] + '=<span class="v">"' + esc(a[1]) + '"</span>'; }).join('') + '<span class="p">&gt;&lt;/makeplans-booking&gt;</span>';
     var keys = Object.keys(look.widget);
     if (keys.length) {

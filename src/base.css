@@ -1,0 +1,69 @@
+/* What every theme gets, before its own styles: what the widget's code counts
+   on rather than how a theme looks. A theme's booking.css comes after this
+   and can change any of it. */
+[hidden] {
+  display: none !important;
+}
+button,
+input,
+textarea {
+  font: inherit;
+}
+/* For screen readers only */
+.mb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* A heading that the code moves the focus to on a new step */
+h3:focus,
+[tabindex="-1"]:focus {
+  outline: none;
+}
+/* Some languages write the time zone's name without a capital */
+[data-zone] {
+  display: inline-block;
+}
+[data-zone]::first-letter {
+  text-transform: uppercase;
+}
+/* Times that are being fetched again: dimmed, after a moment, so a quick
+   answer changes nothing to the eye */
+[data-picker] {
+  transition: opacity .15s;
+}
+[data-picker][data-stale] {
+  opacity: .45;
+  transition-delay: .2s;
+}
+
+/* Popup: the dialog the code puts the card in. The theme gives it a width */
+dialog.mb-host {
+  box-sizing: border-box;
+  /* From the top, not centred, so it doesn't move when a step is taller;
+     no taller than the screen has room for under that */
+  max-height: calc(100vh - max(.75rem, 8vh) - .75rem);
+  margin-top: max(.75rem, 8vh);
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--mb-text);
+  background: none;
+  border: 0;
+}
+dialog.mb-host::backdrop {
+  background: var(--mb-backdrop);
+}
+dialog.mb-host[open] {
+  animation: mb-in .25s ease;
+}
+@keyframes mb-in {
+  from { transform: translateY(8px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.mb-host[open] {
+    animation: none;
+  }
+}

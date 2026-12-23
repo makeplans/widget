@@ -38,7 +38,7 @@ yourself, run `npm install` once (it builds the widget), then
 3. **Add the script** once on the page, anywhere:
 
    ```html
-   <script src="https://unpkg.com/@makeplans/widget@0.5" defer></script>
+   <script src="https://unpkg.com/@makeplans/widget@0.6" defer></script>
    ```
 
    Or host the file yourself: it is `dist/makeplans-widget.js` in the npm
@@ -86,37 +86,50 @@ if the script should fail to load.
 
 ## The next free times
 
-`<makeplans-times>` shows the next free times as buttons. A click opens the
+`<makeplans-slots>` shows the next free times as buttons. A click opens the
 booking widget on the page with that time already chosen; the last button,
 "More times", opens it on the full list. Demo: `demo/popup.html`. For a
 service with events it shows the next events, with their dates.
 
 ```html
-<makeplans-times account="youraccount" service-id="15" count="3"></makeplans-times>
+<makeplans-slots account="youraccount" service-id="15" count="3"></makeplans-slots>
 
 <makeplans-booking mode="popup" account="youraccount" service-id="15"></makeplans-booking>
 ```
 
 ## Make it yours
 
-Demos: `demo/themes.html` and `demo/styling.html`.
+Demos: `demo/themes.html`, `demo/schemes.html` and `demo/styling.html`.
 
-**Pick a theme.** `light` (default), `dark`, `auto` (dark or light after the
+**Pick a theme.** A theme is the whole look of the widget: its markup and its
+layout. As in Makeplans, a theme has the name of the city it was designed in.
+So far there is one, `san-francisco`, which is the default: a card with the
+steps on a line at the top, the days as a strip of five and the times of the
+chosen day in a grid.
+
+```html
+<makeplans-booking account="youraccount" service-id="15" theme="san-francisco"></makeplans-booking>
+```
+
+A theme decides the layout and a colour scheme the colours: any scheme goes
+with any theme, and so does everything else here.
+
+**Pick a colour scheme.** `light` (default), `dark`, `auto` (dark or light after the
 visitor's device), `warm` or `mono`:
 
 ```html
-<makeplans-booking account="youraccount" service-id="15" theme="dark"></makeplans-booking>
+<makeplans-booking account="youraccount" service-id="15" scheme="dark"></makeplans-booking>
 ```
 
-**Set your colour.** On any theme. The text on it turns dark or light by
+**Set your colour.** On any scheme. The text on it turns dark or light by
 itself:
 
 ```html
 <makeplans-booking account="youraccount" service-id="15" accent="#0a7d5a"></makeplans-booking>
 ```
 
-**Adjust a theme.** A theme is a set of variables that your stylesheet can
-set. The full list is at the top of `src/themes.css`:
+**Adjust a scheme.** A scheme is a set of variables that your stylesheet can
+set. The full list is at the top of `src/schemes.css`:
 
 ```css
 makeplans-booking { --mb-radius: 4px; --mb-action: #ffd24a; --mb-on-action: #222; }
@@ -133,13 +146,10 @@ makeplans-booking::part(button) { text-transform: uppercase; }
 
 The pieces are `card`, `steps`, `heading`, `category`, `service`, `day`, `slot`, `button` (the main
 action), `field` (the inputs), `status` (errors), `resource` and `logo`. The
-chosen day and time are also `selected`. On `<makeplans-times>` they are
-`time` and `more`.
+chosen day and time are also `selected`. On `<makeplans-slots>` they are
+`slot` and `more`.
 
-`theme` and `accent` work the same on `<makeplans-times>`.
-
-There is also `template`, which chooses the layout as `theme` chooses the
-colours. So far there is one, `steps`.
+`theme`, `scheme` and `accent` work the same on `<makeplans-slots>`.
 
 ## Several resources or services
 
@@ -156,7 +166,7 @@ booking in one shared popup. Demo: `demo/resources.html` (three saunas).
 
 ```html
 <!-- under each photo -->
-<makeplans-times account="youraccount" service-id="15" resource-id="3"></makeplans-times>
+<makeplans-slots account="youraccount" service-id="15" resource-id="3"></makeplans-slots>
 
 <!-- once on the page -->
 <makeplans-booking mode="popup" account="youraccount" service-id="15"></makeplans-booking>
@@ -256,7 +266,7 @@ on the visitor's details:
 <makeplans-booking account="youraccount" event-id="481"></makeplans-booking>
 ```
 
-**The next events as links.** `<makeplans-times>` with such a service shows
+**The next events as links.** `<makeplans-slots>` with such a service shows
 the next events that can be signed up for. To link to an event yourself:
 
 ```html
@@ -278,17 +288,17 @@ There is no waitlist in the widget: a full event can't be chosen.
 | `descriptions` | Without `service-id`: `false` lists the services without their descriptions. |
 | `resource-id` | Only this resource of the service. Without it, any free resource. |
 | `mode` | `inline` (default) sits in the page. `popup` is a dialog, opened by anything with `data-booking-open`. |
-| `theme` | `light` (default), `dark`, `auto`, `warm` or `mono`. |
+| `theme` | The whole look: markup and layout. So far only `san-francisco` (default), which is also shown for a name there is no theme of. |
+| `scheme` | The colours of the theme: `light` (default), `dark`, `auto`, `warm` or `mono`. |
 | `accent` | Your main colour, as `#rrggbb`. |
-| `template` | The layout. So far only `steps` (default). |
-| `logo` | The Makeplans logo at the foot of the card, linked to makeplans.com. `color` (default) has the red icon, `mono` is in one colour (the default with `theme="mono"`), `false` leaves it out. The logo is a file beside the script; where it can't be loaded (or with a bundler), the name is written as text. |
+| `logo` | The Makeplans logo at the foot of the card, linked to makeplans.com. `color` (default) has the red icon, `mono` is in one colour (the default with `scheme="mono"`), `false` leaves it out. The logo is a file beside the script; where it can't be loaded (or with a bundler), the name is written as text. |
 | `fields` | Which fields to ask for; `*` makes one required. Without it the form asks for what your booking form in Makeplans asks for (name, email, phone and message if your account doesn't say). |
 | `days-ahead` | How many days ahead to offer times: today and this many days after it, as the days are in the time zone shown. Default 14. |
 | `hours` | Only offer times within these hours of the day, such as `7-21`, in the time zone shown. Useful when visitors are in other time zones. |
 | `timezone` | The time zone the page starts in, such as `Europe/Oslo`. Default: the visitor's own. See below. |
 | `locale` | The customer's language for emails from Makeplans. Default: the widget's language, which is your page's. See [Languages](#languages-and-accessibility). |
 | `verification` | Only for accounts set to confirm bookings with a link in an email: `link`. See below. |
-| `count` | On `<makeplans-times>`: how many times to show. Default 3. |
+| `count` | On `<makeplans-slots>`: how many times to show. Default 3. |
 
 `account`, `service-id`, `event-id`, `category-id`, `categories`, `resource-id`, `events` and `timezone` on
 `<makeplans-booking>`
@@ -381,7 +391,7 @@ changes language without loading again puts in a new tag.
 The widget can be used with the keyboard alone, and is built for screen
 readers: days and times are radio groups moved through with the arrow keys,
 errors are tied to the field they belong to, and the popup returns the cursor
-to where it was opened from. The themes meet the WCAG AA contrast levels; if
+to where it was opened from. The schemes meet the WCAG AA contrast levels; if
 you set your own colours, check theirs.
 
 ## Your own markup (for developers)
@@ -434,7 +444,7 @@ own, a different layout, and a complete, small one to copy from. The parts:
 Anything but the required parts can be left out. With `mode="popup"` wrap the
 steps in `<dialog class="mb-host">`.
 
-`<makeplans-times>` with your own markup takes a `<template>` holding the link
+`<makeplans-slots>` with your own markup takes a `<template>` holding the link
 each time is made from.
 
 ### Events
@@ -485,13 +495,12 @@ page is this README in a layout of its own.
 - The client for the public API is the package `@makeplans/client`. The build
   takes it from `node_modules/` (or from its repository in the folder beside
   this one, `../makeplans-js`) and puts it in the widget's file.
-- `src/makeplans-booking.js`, `src/makeplans-times.js`: the elements.
-- `src/themes.css`: the themes, as variables only.
-- `src/times.css`: the ready-made `<makeplans-times>`.
-- `src/templates/<name>.html` and `<name>.css`: a template's markup and
-  layout, written with the theme variables. The build picks up every pair.
+- `src/makeplans-booking.js`, `src/makeplans-slots.js`: the elements.
+- `src/schemes.css`: the colour schemes, as variables only.
+- `src/base.css`: the styles every theme gets, before its own.
+- `src/themes/<name>/`: a theme, one folder for each. See below.
 - `src/texts/<language>.json`: the texts, one file for each language, with
-  the same keys in all of them. `{key}` in a template is a text. A new text
+  the same keys in all of them. `{key}` in a theme is a text. A new text
   goes into every file in the same change (`en.json` first: the tests then
   name the languages that lack it), and a new file is a new language.
 - `demo/`: one page per use case, on dummy data (`demo/dummy.js` lists the
@@ -503,6 +512,95 @@ page is this README in a layout of its own.
 
 The files in `src/` share one scope and name each other's functions directly;
 the build wraps them together.
+
+### A new theme
+
+A theme is a folder in `src/themes/`. The folder's name is the theme's name,
+the city it was designed in, in small letters with hyphens. Nothing is
+configured anywhere: the build takes every folder there, and
+`theme="<name>"` then shows it.
+
+Every theme has the same three files, with these names. The build stops if
+one is missing.
+
+```
+src/themes/san-francisco/
+  booking.html   the markup of <makeplans-booking>
+  booking.css    its styles
+  slots.css      the styles of <makeplans-slots>
+```
+
+To make one, copy the folder of `san-francisco` under the new name and change
+the three files. A theme has no code of its own.
+
+**`booking.html`** is all the widget shows, in one element:
+
+- The outermost element has the class `mb-card`, whatever it looks like. The
+  code reads the language and the background from it, moves it into the
+  popup, and marks it `data-wide` while a calendar of events shows.
+- In it are the five steps, each an element marked `data-step`: `category`,
+  `service`, `time`, `details` and `done`. The code shows one at a time, in
+  that order: a theme chooses how each step looks, not which are on screen
+  together.
+- What the code fills in is marked with the `data-` attributes and
+  `<template data-part>` elements listed under
+  [Your own markup](#your-own-markup-for-developers). They are the same for a
+  theme as for a page's own markup.
+- `{key}` is a text from `src/texts/`, in the language of the page.
+- The pieces carry the `part` names listed under
+  [Make it yours](#make-it-yours), so that a page can restyle them.
+
+**`booking.css`** styles that markup. Two things in it are not in
+`booking.html`, because the code writes them:
+
+- the popup: `dialog.mb-host` around the card, which needs a width, and its
+  close button `.mb-close`
+- the fields of an account's own booking form: `.bk-field`, and `.bk-check`
+  for a checkbox
+
+**`slots.css`** styles the row of `<makeplans-slots>`, whose markup the code
+writes: `.mt` around a `button` for each time, the last of them `.mt-more`,
+and an `i` for each time while they load.
+
+In both stylesheets the colours, corners, shadow and heading font are the
+variables in `src/schemes.css`, so that every scheme and `accent` work with
+the theme.
+
+`src/base.css` comes before `booking.css` in every theme and holds what is
+not a matter of looks: `[hidden]`, `.mb-sr` (for screen readers only), the
+dialog of the popup without its width, and the dimming of times that are
+fetched again.
+
+Then:
+
+1. `npm test` builds the widget and checks that the theme has its three
+   files, its steps and its parts, and that every text it names exists.
+2. Add it to `demo/themes.html` and to the list of themes under
+   [Make it yours](#make-it-yours).
+
+The theme shown without a `theme` attribute is named in
+`bookingDefaultTheme`, in `src/makeplans-booking.js`.
+
+## Moving from 0.5
+
+0.6 has the names Makeplans has. A theme is a whole look, markup and
+layout, and has the name of a city; what 0.5 called a theme, a set of
+colours, is a scheme. A free time is a slot in the names a page writes, as
+in the API, and still a time in what the visitor reads. The old names are
+not read.
+
+| 0.5 | 0.6 |
+| --- | --- |
+| `theme="dark"` (and `light`, `auto`, `warm`, `mono`) | `scheme="dark"` |
+| `template="steps"` | `theme="san-francisco"` |
+| `<makeplans-times>` | `<makeplans-slots>` |
+| `::part(time)` and `::part(times)` on it | `::part(slot)` and `::part(slots)` |
+| `data-booking-time` | `data-booking-slot` |
+| `data-times`, in `template[data-part="group"]` | `data-group-slots` |
+
+Until `theme="dark"` is changed, the widget is shown in the light scheme,
+with a warning in the console. A `<makeplans-times>` that is not changed
+shows nothing.
 
 ## Moving from 0.4
 
@@ -547,7 +645,7 @@ are changed, the events are listed.
 - A booking is changed or cancelled on its page on your booking site; the
   widget links to it.
 - The ready-made widget has no panel mode (a form that unfolds in place).
-- A template is markup and layout. One that picks a time differently (a month
+- A theme is markup and layout. One that picks a time differently (a month
   calendar, say) also needs its own code for drawing the days.
 
 ## Licence

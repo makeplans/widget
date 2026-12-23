@@ -10,10 +10,10 @@
 //    it. A part the page leaves out is skipped.
 // 2. Empty. The widget then draws itself in a shadow root, in the page's
 //    language (src/texts/), and two attributes choose how:
-//    template: the markup and layout, one of src/templates/. So far only
-//      "steps" (default).
-//    theme: the colours and styling, one of the blocks in themes.css: light
-//      (default), dark, auto, warm or mono. Any theme goes with any template.
+//    theme: the markup and layout, one of the folders in src/themes/. So
+//      far only "san-francisco" (default).
+//    scheme: the colours and styling, one of the blocks in schemes.css: light
+//      (default), dark, auto, warm or mono. Any scheme goes with any theme.
 //    Also accent="#0a7" (the main colour) and fields="name email
 //    phonenumber* notes" (which fields to ask for; * = required, and name
 //    and email always are). The card ends with the Makeplans logo, linked
@@ -46,7 +46,7 @@
 // mode: inline sits in the page, panel opens in place (under a bar, say; own
 // markup only), popup is a <dialog>. Any link with data-booking-open opens a
 // widget instead of following its href: the mode it names, else the inline
-// one, else the popup. data-booking-time (a slot timestamp) opens it with
+// one, else the popup. data-booking-slot (a slot timestamp) opens it with
 // that time chosen. On a page with several services or resources the link
 // says which with data-booking-service-id and data-booking-resource-id; a
 // widget without a resource-id of its own then shows that resource, and one
@@ -346,7 +346,7 @@ function bookingZoneOption(name) {
 // What the widgets on a page share. The free times of a service are fetched
 // once (bookingTimes), there is one client per account (bookingClients), and
 // one store per account, service and resource: <makeplans-booking> and
-// <makeplans-times> elements for the same thing show the same times, and a
+// <makeplans-slots> elements for the same thing show the same times, and a
 // time chosen or a field filled in one shows in the others.
 var bookingTimes = {};
 var bookingClients = {};
@@ -833,8 +833,8 @@ function bookingTaken(store, slot, resource) {
 }
 
 // The widget's own markup and styles in a shadow root, for an element the
-// page left empty. bookingTheme ({themes, templates: {name: {html, css}},
-// times, texts}) is added by the build. A template's outermost element is .mb-card,
+// page left empty. bookingTheme ({schemes, base, themes: {name: {html, css,
+// slots}}, texts}) is added by the build. A theme's outermost element is .mb-card,
 // and its optional form fields are marked data-field. Its pieces carry the
 // part names a page can style with ::part(): card, steps, heading, day,
 // slot, category, service, button, field, status, resource and logo; the
@@ -844,7 +844,7 @@ function bookingTexts(language) {
   return Object.assign({}, bookingTheme.texts.en, bookingTheme.texts[bookingSpoken(language)]);
 }
 
-// accent="#rrggbb" as the theme's main colour. Text on it is white or near
+// accent="#rrggbb" as the scheme's main colour. Text on it is white or near
 // black, whichever is easier to read.
 function bookingAccent(el) {
   var accent = /^#([0-9a-f]{6})$/i.exec(el.getAttribute('accent') || '');
@@ -859,7 +859,7 @@ function bookingAccent(el) {
 // file beside the script (dist/makeplans-logo.svg), not part of it; on a dark
 // card the one with a white name (-dark). logo="mono" is the logo in one
 // colour and logo="color" with its red icon: the default, but for
-// theme="mono". Where the script's address isn't known (a
+// scheme="mono". Where the script's address isn't known (a
 // bundler) or the file can't be loaded, the name is written as text.
 var bookingScript = document.currentScript && document.currentScript.src;
 function bookingLogo(el, root) {
@@ -872,7 +872,7 @@ function bookingLogo(el, root) {
     logo.querySelector('[data-logo-name]').hidden = false;
   };
   if (!bookingScript) return written();
-  var mono = (el.getAttribute('logo') || el.getAttribute('theme')) === 'mono';
+  var mono = (el.getAttribute('logo') || el.getAttribute('scheme')) === 'mono';
   var pick = function() {
     var rgb = getComputedStyle(root.querySelector('.mb-card')).backgroundColor.match(/[\d.]+/g) || [];
     var dark = rgb.length >= 3 && rgb[3] !== '0' && (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) < 110;
@@ -881,7 +881,7 @@ function bookingLogo(el, root) {
   };
   img.addEventListener('error', written);
   pick();
-  // theme="auto" turns with the system
+  // scheme="auto" turns with the system
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pick);
 }
 
@@ -963,16 +963,30 @@ function bookingStyles(root, css) {
   root.adoptedStyleSheets = [bookingSheets[css]];
 }
 
+// The theme an element names with theme="…", or the default one: also for a
+// name there is no theme of, which is said once in the console
+var bookingDefaultTheme = 'san-francisco';
+var bookingUnknownThemes = {};
+function bookingThemeOf(el) {
+  var name = el.getAttribute('theme');
+  if (name && Object.prototype.hasOwnProperty.call(bookingTheme.themes, name)) return bookingTheme.themes[name];
+  if (name && !bookingUnknownThemes[name]) {
+    bookingUnknownThemes[name] = true;
+    console.warn('<' + el.localName + '> has theme="' + name + '", and there is no such theme: ' + bookingDefaultTheme + ' is shown. The themes are ' + Object.keys(bookingTheme.themes).join(', ') + '.');
+  }
+  return bookingTheme.themes[bookingDefaultTheme];
+}
+
 function bookingThemed(el) {
   var texts = bookingTexts(el.language);
   var escape = function(text) {
     return text.replace(/[&<>"]/g, function(c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; });
   };
-  var template = bookingTheme.templates[el.getAttribute('template')] || bookingTheme.templates.steps;
-  var html = template.html.replace(/\{(\w+)\}/g, function(all, key) { return key in texts ? escape(texts[key]) : all; });
+  var theme = bookingThemeOf(el);
+  var html = theme.html.replace(/\{(\w+)\}/g, function(all, key) { return key in texts ? escape(texts[key]) : all; });
   var root = el.attachShadow({mode: 'open'});
   root.innerHTML = html;
-  bookingStyles(root, bookingTheme.themes + template.css);
+  bookingStyles(root, bookingTheme.schemes + bookingTheme.base + theme.css);
   bookingSpeak(root.querySelector('.mb-card'), el.language);
 
   var asked = {name: true, email: true};
@@ -2017,7 +2031,7 @@ class MakeplansBooking extends HTMLElement {
     var varies = prices.some(function(price) { return price !== prices[0]; });
     this.fill(list, 'group', groups, function(node, group) {
       node.querySelector('[data-label]').textContent = list.getAttribute(group.label);
-      self.fill(node.querySelector('[data-times]'), 'slot', group.slots, function(button, s) {
+      self.fill(node.querySelector('[data-group-slots]'), 'slot', group.slots, function(button, s) {
         button.setAttribute('data-key', s.raw.timestamp);
         button.setAttribute('aria-checked', s === slot);
         if (button.hasAttribute('part')) button.part.toggle('selected', s === slot);
@@ -2277,7 +2291,7 @@ class MakeplansBooking extends HTMLElement {
 customElements.define('makeplans-booking', MakeplansBooking);
 
 document.addEventListener('click', function(event) {
-  // By the path, as the times of a ready-made <makeplans-times> are in its shadow root
+  // By the path, as the times of a ready-made <makeplans-slots> are in its shadow root
   var trigger = event.composedPath().filter(function(el) { return el.hasAttribute && el.hasAttribute('data-booking-open'); })[0];
   if (!trigger || event.metaKey || event.ctrlKey || event.shiftKey) return;
   var mode = trigger.getAttribute('data-booking-open');
@@ -2295,5 +2309,5 @@ document.addEventListener('click', function(event) {
   if (!widget) return;
   event.preventDefault();
   widget.opener = trigger;
-  widget.open(trigger.getAttribute('data-booking-time') || trigger.getAttribute('data-booking-event-id'), resource, service);
+  widget.open(trigger.getAttribute('data-booking-slot') || trigger.getAttribute('data-booking-event-id'), resource, service);
 });

@@ -22,38 +22,38 @@ head: |
 ---
   <header>
     <h1>Three saunas, one service</h1>
-    <p>Each sauna is a resource of the same service. Under each photo, <code>&lt;makeplans-times resource-id="…"&gt;</code> shows that sauna's next free times, with nothing inside it. One <code>&lt;makeplans-booking mode="popup"&gt;</code> takes the booking for whichever is clicked.</p>
+    <p>Each sauna is a resource of the same service. Under each photo, <code>&lt;makeplans-slots resource-id="…"&gt;</code> shows that sauna's next free times, with nothing inside it. One <code>&lt;makeplans-booking mode="popup"&gt;</code> takes the booking for whichever is clicked.</p>
   </header>
   <main>
     <article>
       <img class="photo" src="photos/birch-sauna.jpg" alt="A log sauna among birch trees by a lake at sunset" width="960" height="720" style="object-position: center 60%">
       <div>
         <h2>Birch sauna</h2>
-        <makeplans-times count="3" account="example" service-id="1" resource-id="1" theme="warm" accent="#8a3b1c"></makeplans-times>
+        <makeplans-slots count="3" account="example" service-id="1" resource-id="1" scheme="warm" accent="#8a3b1c"></makeplans-slots>
       </div>
     </article>
     <article>
       <img class="photo" src="photos/lakeside-sauna.jpg" alt="A dark wooden sauna with steps down to a still lake" width="960" height="610" style="object-position: center 55%">
       <div>
         <h2>Lakeside sauna</h2>
-        <makeplans-times count="3" account="example" service-id="1" resource-id="2" theme="warm" accent="#8a3b1c"></makeplans-times>
+        <makeplans-slots count="3" account="example" service-id="1" resource-id="2" scheme="warm" accent="#8a3b1c"></makeplans-slots>
       </div>
     </article>
     <article>
       <img class="photo" src="photos/smoke-sauna.jpg" alt="Inside a smoke sauna: soot-black log walls, a stone stove and a birch whisk" width="960" height="640" style="object-position: center 45%">
       <div>
         <h2>Smoke sauna</h2>
-        <makeplans-times count="3" account="example" service-id="1" resource-id="3" theme="warm" accent="#8a3b1c"></makeplans-times>
+        <makeplans-slots count="3" account="example" service-id="1" resource-id="3" scheme="warm" accent="#8a3b1c"></makeplans-slots>
       </div>
     </article>
   </main>
-  <makeplans-booking mode="popup" account="example" service-id="1" theme="warm" accent="#8a3b1c"></makeplans-booking>
+  <makeplans-booking mode="popup" account="example" service-id="1" scheme="warm" accent="#8a3b1c"></makeplans-booking>
 
   <div style="max-width: 1000px; margin: 0 auto; padding: 0 1rem 1rem">
     <p>Under each photo:</p>
-    <pre style="padding: 1rem; overflow-x: auto; font-size: .85rem; color: #e8eaf0; background: #1c1f26; border-radius: 10px"><code style="background: none">&lt;makeplans-times account="example" service-id="1" resource-id="2" theme="warm" accent="#8a3b1c"&gt;&lt;/makeplans-times&gt;</code></pre>
+    <pre style="padding: 1rem; overflow-x: auto; font-size: .85rem; color: #e8eaf0; background: #1c1f26; border-radius: 10px"><code style="background: none">&lt;makeplans-slots account="example" service-id="1" resource-id="2" scheme="warm" accent="#8a3b1c"&gt;&lt;/makeplans-slots&gt;</code></pre>
     <p>Once on the page:</p>
-    <pre style="padding: 1rem; overflow-x: auto; font-size: .85rem; color: #e8eaf0; background: #1c1f26; border-radius: 10px"><code style="background: none">&lt;makeplans-booking mode="popup" account="example" service-id="1" theme="warm" accent="#8a3b1c"&gt;&lt;/makeplans-booking&gt;</code></pre>
+    <pre style="padding: 1rem; overflow-x: auto; font-size: .85rem; color: #e8eaf0; background: #1c1f26; border-radius: 10px"><code style="background: none">&lt;makeplans-booking mode="popup" account="example" service-id="1" scheme="warm" accent="#8a3b1c"&gt;&lt;/makeplans-booking&gt;</code></pre>
   </div>
   <p class="credit">Photos from Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Savusauna.jpg">Tanger</a> (public domain), <a href="https://commons.wikimedia.org/wiki/File:Eerikkil%C3%A4,_Tammela,_Finland_(03).jpg">Kanta-Hämeen kuvapankki</a> (CC0) and <a href="https://commons.wikimedia.org/wiki/File:Savusauna_rovaniemi.jpg">Yves Lemarcheix</a> (public domain).</p>
 

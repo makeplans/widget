@@ -265,12 +265,12 @@
     return [404, {error: {description: 'Not found'}}];
   }
 
-  document.querySelectorAll('makeplans-booking, makeplans-times').forEach(function(el) {
+  document.querySelectorAll('makeplans-booking, makeplans-slots').forEach(function(el) {
     if (params.get('account')) {
       el.setAttribute('account', params.get('account'));
       el.setAttribute('service-id', params.get('service-id'));
     }
-    ['template', 'theme', 'verification', 'accent', 'fields', 'timezone', 'hours', 'logo', 'categories'].forEach(function(name) {
+    ['theme', 'scheme', 'verification', 'accent', 'fields', 'timezone', 'hours', 'logo', 'categories'].forEach(function(name) {
       if (params.get(name)) el.setAttribute(name, params.get(name));
     });
   });

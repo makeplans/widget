@@ -1,4 +1,4 @@
-// <makeplans-times count="3">: the next free times as links, each opening
+// <makeplans-slots count="3">: the next free times as links, each opening
 // <makeplans-booking> with that time chosen. Part of the widget (see
 // makeplans-booking.js) and takes the same attributes, resource-id among
 // them: the times of one resource. Picks times at least three hours apart,
@@ -11,10 +11,10 @@
 //    [data-booking-bar] it sits in, and once a booking is confirmed it marks
 //    that bar .is-booked.
 // 2. Empty. It then draws the times itself as pills in a shadow root, in the
-//    theme named by its theme attribute (and accent), followed by a "More
+//    theme and scheme named by its theme and scheme attributes (and accent), followed by a "More
 //    times" pill that opens the widget with no time chosen. The pills are
-//    ::part(time) and ::part(more).
-class MakeplansTimes extends HTMLElement {
+//    ::part(slot) and ::part(more).
+class MakeplansSlots extends HTMLElement {
   connectedCallback() {
     if (!this.isConnected) return;
     // Put back in the page after being taken out of it
@@ -40,13 +40,13 @@ class MakeplansTimes extends HTMLElement {
     var texts;
 
     if (!template) {
-      if (typeof bookingTheme === 'undefined') return console.error('<makeplans-times> has no <template>, and this build of the widget has no theme.');
+      if (typeof bookingTheme === 'undefined') return console.error('<makeplans-slots> has no <template>, and this build of the widget has no theme.');
       texts = bookingTexts(language);
       var root = this.attachShadow({mode: 'open'});
-      root.innerHTML = '<div class="mt" part="times"></div>';
+      root.innerHTML = '<div class="mt" part="slots"></div>';
       list = root.firstElementChild;
       bookingSpeak(list, language);
-      bookingStyles(root, bookingTheme.themes + bookingTheme.times);
+      bookingStyles(root, bookingTheme.schemes + bookingThemeOf(this).slots);
       for (var i = 0; i < count; i++) list.appendChild(document.createElement('i'));
       bookingAccent(this);
     }
@@ -56,12 +56,12 @@ class MakeplansTimes extends HTMLElement {
       var el = template ? template.content.firstElementChild.cloneNode(true) : document.createElement('button');
       if (!template) {
         el.type = 'button';
-        el.setAttribute('part', slot ? 'time' : 'more');
+        el.setAttribute('part', slot ? 'slot' : 'more');
         el.setAttribute('data-booking-open', '');
         if (!slot) el.className = 'mt-more';
       }
       el.textContent = text;
-      if (slot) el.setAttribute('data-booking-time', slot.id);
+      if (slot) el.setAttribute('data-booking-slot', slot.id);
       el.setAttribute('data-booking-service-id', cfg.service);
       if (cfg.resource) el.setAttribute('data-booking-resource-id', cfg.resource);
       return el;
@@ -84,7 +84,7 @@ class MakeplansTimes extends HTMLElement {
         return link(slot, bookingFormat(language, slot.start, events ? {weekday: 'short', day: 'numeric', month: 'short'} : {weekday: 'short'}) + ' ' + bookingTime(language, slot.start));
       });
       // The same times read differently in another zone
-      var stamps = bookingZone + picked.map(function(el) { return el.getAttribute('data-booking-time'); }).join();
+      var stamps = bookingZone + picked.map(function(el) { return el.getAttribute('data-booking-slot'); }).join();
       if (stamps === self.shown) return;
       self.shown = stamps;
       if (bar) bar.hidden = !picked.length;
@@ -93,7 +93,7 @@ class MakeplansTimes extends HTMLElement {
         else list.textContent = events ? texts.no_events : texts.full;
         return;
       }
-      self.querySelectorAll('span, [data-booking-time]').forEach(function(old) { old.remove(); });
+      self.querySelectorAll('span, [data-booking-slot]').forEach(function(old) { old.remove(); });
       picked.forEach(function(el) { self.appendChild(el); });
     };
     this.store = store;
@@ -116,4 +116,4 @@ class MakeplansTimes extends HTMLElement {
     document.removeEventListener('makeplans-booking:confirmed', this.booked);
   }
 }
-customElements.define('makeplans-times', MakeplansTimes);
+customElements.define('makeplans-slots', MakeplansSlots);

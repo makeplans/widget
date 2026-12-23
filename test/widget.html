@@ -326,7 +326,7 @@
         fields + '<button data-submit data-label="Book">Book</button></form>' +
         '<div data-step="done" hidden><p data-pending><input data-code><button type="button" data-verify data-label="OK">OK</button></p><p data-confirmed hidden>Booked</p></div>' +
         '<template data-part="day"><button type="button" role="radio" data-day><span data-weekday></span><b data-date></b></button></template>' +
-        '<template data-part="group"><div><i data-label></i><div data-times></div></div></template>' +
+        '<template data-part="group"><div><i data-label></i><div data-group-slots></div></div></template>' +
         '<template data-part="slot"><button type="button" role="radio" data-slot></button></template>' +
         '</makeplans-booking>';
     }
@@ -356,12 +356,30 @@
     }
 
     var tests = {
+      'themes: the one named is drawn, and the default one for a name there is none of': async function() {
+        var warned = [];
+        var warn = console.warn;
+        console.warn = function(text) { warned.push(String(text)); };
+        try {
+          await mount('<makeplans-booking account="example" service-id="1" theme="san-francisco"></makeplans-booking><makeplans-booking account="example" service-id="1" theme="nowhere"></makeplans-booking>' +
+            '<makeplans-slots account="example" service-id="1" theme="nowhere"></makeplans-slots>');
+          var roots = Array.from(stage.querySelectorAll('makeplans-booking')).map(function(el) { return el.shadowRoot; });
+          assert(roots[0] && roots[0].querySelector('.mb-card [data-step="time"]'), 'draws the theme named');
+          assert(roots[1] && roots[1].querySelector('.mb-card [data-step="time"]'), 'draws the default theme for a name there is no theme of');
+          assert(getComputedStyle(roots[0].querySelector('.mb-sr')).position === 'absolute' && getComputedStyle(roots[0].querySelector('.mb-card')).maxWidth === '430px', 'with the styles all themes share, and its own');
+          var times = stage.querySelector('makeplans-slots').shadowRoot;
+          assert(times && getComputedStyle(times.querySelector('.mt')).display === 'flex', 'and the times in the default theme too');
+          assert(warned.length === 1 && warned[0].indexOf('nowhere') > 0 && warned[0].indexOf('san-francisco') > 0, 'and says so once: ' + warned.join(' | '));
+        } finally {
+          console.warn = warn;
+        }
+      },
       'ready-made: draws itself in the page language and books with a code': async function() {
         var confirmed = null;
         document.addEventListener('makeplans-booking:confirmed', function(event) { confirmed = event.detail; }, {once: true});
         var widget = await mount('<makeplans-booking account="example" service-id="1"></makeplans-booking>');
         var root = widget.shadowRoot;
-        assert(root && root.querySelector('[data-step="time"] h3').textContent === 'Pick a time', 'draws the English template');
+        assert(root && root.querySelector('[data-step="time"] h3').textContent === 'Pick a time', 'draws the English theme');
         assert(root.querySelectorAll('[data-slot]').length === 3, 'shows the three times');
         await book(root);
         var posted = sent.filter(function(call) { return call.method === 'POST'; }).pop().body.booking;
@@ -523,7 +541,7 @@
 
       'an event that lasts whole days is written by its days, the same in every zone': async function() {
         var widget = await mount('<makeplans-booking account="example" service-id="85"></makeplans-booking>' +
-          '<makeplans-times account="example" service-id="85" count="3"></makeplans-times>');
+          '<makeplans-slots account="example" service-id="85" count="3"></makeplans-slots>');
         var root = widget.shadowRoot;
         await wait();
         var whens = function() { return Array.from(root.querySelectorAll('[data-events] [data-event-when]')).map(function(el) { return el.textContent.replace(/\s/g, ' '); }); };
@@ -537,7 +555,7 @@
         assert(written.split(' ').length === 2 && /[–-]$/.test(written.split(' ')[0]), 'which can break between the two days only: ' + JSON.stringify(written));
         assert(/:00/.test(whens()[2]), 'one that only starts at midnight keeps its times: ' + whens()[2]);
         assert(widget.store.slots[0].day === dayKey(5) && widget.store.slots[1].day === dayKey(8), 'on the account\'s days, though it is another day there now');
-        var links = Array.from(stage.querySelector('makeplans-times').shadowRoot.querySelectorAll('[data-booking-time]')).map(function(el) { return el.textContent.replace(/\s/g, ' '); });
+        var links = Array.from(stage.querySelector('makeplans-slots').shadowRoot.querySelectorAll('[data-booking-slot]')).map(function(el) { return el.textContent.replace(/\s/g, ' '); });
         assert(links[0] === one && links[1] === three, 'and so are the links to them: ' + links.join(' | '));
         zone(root, home === 'Pacific/Kiritimati' ? 'Pacific/Pago_Pago' : 'Pacific/Kiritimati');
         await wait();
@@ -819,9 +837,9 @@
         assert(root.querySelectorAll('[data-slot]').length === 3 && root.querySelector('[data-events]').hidden && root.querySelector('[data-step="time"] h3').textContent === 'Pick a time', 'and the other its times');
       },
 
-      'own markup and <makeplans-times> with events': async function() {
+      'own markup and <makeplans-slots> with events': async function() {
         eventList.forEach(function(event) { if (event.id === 802) event.availability = 2; });
-        var widget = await mount('<makeplans-times account="example-own" service-id="80" count="2"><template><a href="#" data-booking-open></a></template></makeplans-times>' +
+        var widget = await mount('<makeplans-slots account="example-own" service-id="80" count="2"><template><a href="#" data-booking-open></a></template></makeplans-slots>' +
           '<makeplans-booking account="example-own" service-id="80">' +
           '<div data-step="time"><div data-events></div><div data-days></div><div data-slots></div></div>' +
           '<form data-step="details" hidden novalidate><label><input name="name" required><small data-error hidden data-required="Required"></small></label>' +
@@ -832,8 +850,8 @@
         await wait();
         var rows = widget.querySelectorAll('[data-events] > [data-event]');
         assert(rows.length === 4 && rows[1].textContent.indexOf('2 left') > 0 && rows[2].disabled, 'the page\'s own row for each event: ' + rows.length);
-        var links = stage.querySelectorAll('makeplans-times [data-booking-open]');
-        assert(links.length === 2 && links[0].getAttribute('data-booking-time') === '801' && links[1].getAttribute('data-booking-time') === '802', 'the next events that can be signed up for, as links');
+        var links = stage.querySelectorAll('makeplans-slots [data-booking-open]');
+        assert(links.length === 2 && links[0].getAttribute('data-booking-slot') === '801' && links[1].getAttribute('data-booking-slot') === '802', 'the next events that can be signed up for, as links');
         links[1].click();
         await wait();
         assert(step(widget) === 'details' && widget.store.slot.id === '802', 'that open the widget at that event');
@@ -866,10 +884,10 @@
       },
 
       'events follow the attributes and the account as times do': async function() {
-        var none = await mount('<makeplans-times account="example" service-id="84"></makeplans-times><makeplans-booking account="example" service-id="84"></makeplans-booking>');
+        var none = await mount('<makeplans-slots account="example" service-id="84"></makeplans-slots><makeplans-booking account="example" service-id="84"></makeplans-booking>');
         await wait();
         assert(showing(none.shadowRoot, '[data-empty]') && none.shadowRoot.querySelector('[data-empty-text]').textContent === 'There are no upcoming events.' && none.shadowRoot.querySelector('[data-retry]').hidden, 'a service without events says so');
-        assert(stage.querySelector('makeplans-times').shadowRoot.textContent === 'There are no upcoming events.', 'and so do its links');
+        assert(stage.querySelector('makeplans-slots').shadowRoot.textContent === 'There are no upcoming events.', 'and so do its links');
 
         var plain = await mount('<makeplans-booking account="plain-a" service-id="80" descriptions="false" resource-id="1"></makeplans-booking>');
         var root = plain.shadowRoot;
@@ -1135,16 +1153,16 @@
       },
 
       'times open the popup at the time clicked, for their resource': async function() {
-        var widget = await mount('<makeplans-times account="example" service-id="5" resource-id="2" count="2"></makeplans-times>' +
+        var widget = await mount('<makeplans-slots account="example" service-id="5" resource-id="2" count="2"></makeplans-slots>' +
           '<makeplans-booking mode="popup" account="example" service-id="5"></makeplans-booking>');
         await wait();
-        var pills = stage.querySelector('makeplans-times').shadowRoot.querySelectorAll('button');
+        var pills = stage.querySelector('makeplans-slots').shadowRoot.querySelectorAll('button');
         assert(pills.length === 3 && pills[2].textContent === 'More times', 'two times and "More times"');
         pills[1].click();
         await wait();
         var root = widget.shadowRoot;
         assert(root.querySelector('dialog').open && step(root) === 'details', 'opens on the details');
-        assert(widget.cfg.resource === 2 && widget.store.slot.raw.timestamp === pills[1].getAttribute('data-booking-time'), 'with that resource and time');
+        assert(widget.cfg.resource === 2 && widget.store.slot.raw.timestamp === pills[1].getAttribute('data-booking-slot'), 'with that resource and time');
         root.querySelector('[data-close]').click();
         pills[2].click();
         await wait();
@@ -1160,7 +1178,7 @@
           '<label><input name="shoe_size"><small data-error hidden></small></label><button data-submit data-label="Book">Book</button></form>' +
           '<div data-step="done" hidden><p data-pending><input data-code><button type="button" data-verify data-label="OK">OK</button></p><p data-confirmed hidden>Booked</p></div>' +
           '<template data-part="day"><button type="button" role="radio" data-day><span data-weekday></span><b data-date></b></button></template>' +
-          '<template data-part="group"><div><i data-label></i><div data-times></div></div></template>' +
+          '<template data-part="group"><div><i data-label></i><div data-group-slots></div></div></template>' +
           '<template data-part="slot"><button type="button" role="radio" data-slot></button></template>' +
           '</makeplans-booking>');
         assert(!widget.shadowRoot, 'uses the page\'s markup');
@@ -1206,8 +1224,8 @@
       },
 
       'taken out of the page it leaves the store, and joins it again when put back': async function() {
-        var widget = await mount('<makeplans-times account="example" service-id="23" count="2"></makeplans-times><makeplans-booking account="example" service-id="23"></makeplans-booking>');
-        var times = stage.querySelector('makeplans-times');
+        var widget = await mount('<makeplans-slots account="example" service-id="23" count="2"></makeplans-slots><makeplans-booking account="example" service-id="23"></makeplans-booking>');
+        var times = stage.querySelector('makeplans-slots');
         var store = widget.store;
         assert(store.views.length === 2, 'both show the store');
         widget.remove();
@@ -1241,9 +1259,9 @@
       },
 
       'the visitor can show the times in another time zone': async function() {
-        var widget = await mount('<makeplans-times account="example" service-id="30" count="1"></makeplans-times><makeplans-booking account="example" service-id="30"></makeplans-booking>');
+        var widget = await mount('<makeplans-slots account="example" service-id="30" count="1"></makeplans-slots><makeplans-booking account="example" service-id="30"></makeplans-booking>');
         var root = widget.shadowRoot;
-        var pill = function() { return stage.querySelector('makeplans-times').shadowRoot.querySelector('button').textContent; };
+        var pill = function() { return stage.querySelector('makeplans-slots').shadowRoot.querySelector('button').textContent; };
         var select = root.querySelector('[data-zone-select]');
         assert(select.value === home && select.options.length > 100, 'starts in the visitor\'s own zone, with the others to choose from');
         var slots = widget.store.slots;
@@ -1263,7 +1281,7 @@
           assert(root.querySelector('[data-day][aria-checked="true"]').getAttribute('data-key') === chosen.day, 'and shows the day of the chosen time');
           var label = new Intl.DateTimeFormat('en', {timeZone: far, hour: 'numeric', minute: '2-digit'}).format(chosen.start);
           assert(root.querySelector('[data-slot][aria-checked="true"]').textContent === label, 'writes the time as it is there: ' + label);
-          assert(root.querySelector('[data-zone]').textContent !== before[0] && pill() !== before[1], 'names the zone, and <makeplans-times> follows');
+          assert(root.querySelector('[data-zone]').textContent !== before[0] && pill() !== before[1], 'names the zone, and <makeplans-slots> follows');
           root.querySelector('[data-continue]').click();
           type(root, 'name', 'Kari Nordmann');
           type(root, 'email', 'kari@example.org');
@@ -1367,7 +1385,7 @@
       },
 
       'ready-made: the styles are one stylesheet for all the widgets, not a <style>': async function() {
-        var widget = await mount('<makeplans-booking account="example" service-id="27"></makeplans-booking><makeplans-booking account="example" service-id="27" theme="dark"></makeplans-booking>');
+        var widget = await mount('<makeplans-booking account="example" service-id="27"></makeplans-booking><makeplans-booking account="example" service-id="27" scheme="dark"></makeplans-booking>');
         var roots = Array.from(stage.querySelectorAll('makeplans-booking')).map(function(el) { return el.shadowRoot; });
         if (!('adoptedStyleSheets' in roots[0])) return;
         assert(!roots[0].querySelector('style'), 'no <style>, which a Content Security Policy can refuse');
@@ -1560,9 +1578,9 @@
 
       'ready-made: the card ends with the Makeplans logo, unless logo="false"': async function() {
         var widget = await mount('<makeplans-booking account="example" service-id="28"></makeplans-booking><makeplans-booking account="example" service-id="28" logo="false"></makeplans-booking>' +
-          '<makeplans-booking mode="popup" account="example" service-id="28"></makeplans-booking><makeplans-booking account="example" service-id="28" theme="dark"></makeplans-booking>' +
-          '<makeplans-booking account="example" service-id="28" logo="mono"></makeplans-booking><makeplans-booking account="example" service-id="28" logo="mono" theme="dark"></makeplans-booking>' +
-          '<makeplans-booking account="example" service-id="28" theme="mono"></makeplans-booking><makeplans-booking account="example" service-id="28" theme="mono" logo="color"></makeplans-booking>');
+          '<makeplans-booking mode="popup" account="example" service-id="28"></makeplans-booking><makeplans-booking account="example" service-id="28" scheme="dark"></makeplans-booking>' +
+          '<makeplans-booking account="example" service-id="28" logo="mono"></makeplans-booking><makeplans-booking account="example" service-id="28" logo="mono" scheme="dark"></makeplans-booking>' +
+          '<makeplans-booking account="example" service-id="28" scheme="mono"></makeplans-booking><makeplans-booking account="example" service-id="28" scheme="mono" logo="color"></makeplans-booking>');
         var roots = Array.from(stage.querySelectorAll('makeplans-booking')).map(function(el) { return el.shadowRoot; });
         var link = roots[0].querySelector('.mb-card > [data-logo]:last-child a');
         assert(link && link.href === 'https://makeplans.com/' && link.target === '_blank', 'linked to makeplans.com, in a new tab');
@@ -1572,7 +1590,7 @@
         assert(img.naturalWidth > 0 && link.querySelector('[data-logo-name]').hidden, 'which loads, so the name is not also written');
         assert(/makeplans-logo-dark\.svg$/.test(roots[3].querySelector('[data-logo] img').src), 'with a white name on a dark card');
         var srcs = roots.slice(4).map(function(root) { return root.querySelector('[data-logo] img').src.split('/').pop(); });
-        assert(srcs.join() === 'makeplans-logo-mono.svg,makeplans-logo-mono-dark.svg,makeplans-logo-mono.svg,makeplans-logo.svg', 'in one colour with logo="mono" and theme="mono", unless logo="color": ' + srcs);
+        assert(srcs.join() === 'makeplans-logo-mono.svg,makeplans-logo-mono-dark.svg,makeplans-logo-mono.svg,makeplans-logo.svg', 'in one colour with logo="mono" and scheme="mono", unless logo="color": ' + srcs);
         assert(!roots[1].querySelector('[data-logo]'), 'left out with logo="false"');
         assert(roots[2].querySelector('dialog .mb-card [data-logo]'), 'also in the popup');
       },
@@ -1626,8 +1644,8 @@
         assert(inner.shadowRoot.querySelector('[data-step="time"] h3').textContent === 'Zeit auswählen', 'the lang of what holds the shadow root');
       },
       'language: the next free times follow it too': async function() {
-        stage.innerHTML = '<makeplans-times account="example" service-id="96" lang="fr"></makeplans-times><makeplans-times account="example" service-id="96" lang="en-GB"></makeplans-times><makeplans-times account="example" service-id="96"></makeplans-times>';
-        var all = Array.from(stage.querySelectorAll('makeplans-times'));
+        stage.innerHTML = '<makeplans-slots account="example" service-id="96" lang="fr"></makeplans-slots><makeplans-slots account="example" service-id="96" lang="en-GB"></makeplans-slots><makeplans-slots account="example" service-id="96"></makeplans-slots>';
+        var all = Array.from(stage.querySelectorAll('makeplans-slots'));
         await wait(300);
         var pills = function(el) { return Array.from(el.shadowRoot.querySelectorAll('button')).map(function(b) { return b.textContent; }); };
         assert(pills(all[0]).pop() === 'Plus d\'horaires' && all[0].shadowRoot.querySelector('.mt').lang === 'fr', 'in French: ' + pills(all[0]).join(' | '));

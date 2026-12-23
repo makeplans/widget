@@ -1,0 +1,52 @@
+---
+title: "Makeplans widget: colour schemes"
+description: "The same booking widget in each of its ready-made looks: light, dark, auto, warm and mono."
+layout: demo
+head: |
+  <link rel="stylesheet" href="frame.css">
+  <style>
+    body { margin: 0; font-family: var(--font-text); color: var(--color-ink); background: var(--color-cream); }
+    header:not(.mp-bar) h1 { margin: .6rem 0 .5rem; font: 600 var(--type-headline-size)/1.1 var(--font-display); letter-spacing: -.015em; color: var(--color-oslo-brick); }
+    header:not(.mp-bar) > a:not(.open) { font-weight: 600; color: var(--color-oslo-brick); }
+    header:not(.mp-bar) { padding: 2rem 1rem 0; text-align: center; }
+    header:not(.mp-bar) p { max-width: 40rem; margin: .5rem auto; color: var(--color-ink-muted); }
+    code { padding: .1em .35em; font: .86em var(--font-code); background: #efe7df; border-radius: 4px; }
+    main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1.5rem; max-width: 1400px; margin: 0 auto; padding: 2rem 1rem; }
+    section { padding: 1.25rem; border-radius: 12px; }
+    section.dark { color: #eee; background: #0f1115; }
+    section.dark code { background: #2a2e37; }
+    @media (prefers-color-scheme: dark) {
+      section.auto { color: #eee; background: #0f1115; }
+      section.auto code { background: #2a2e37; }
+    }
+    h2 { margin: 0 0 1rem; font-size: 1rem; font-weight: 600; text-align: center; }
+    .open { display: inline-block; margin-top: .5rem; padding: .7rem 1.2rem; font-weight: 700; color: var(--color-on-brick); text-decoration: none; background: var(--color-oslo-brick-pressed); border-radius: var(--radius-md); }
+  </style>
+---
+  <header>
+    <h1>Colour schemes</h1>
+    <p>Each card is <code>&lt;makeplans-booking account="…" service-id="…" scheme="…"&gt;</code> with nothing inside. A scheme sets the colours, corners, shadow and heading font; the layout is the same in each (that is the <a href="themes.html">theme</a>). Dummy data; the confirmation code is 123456.</p>
+    <p>Try <code>?lang=nb</code>, <code>?lang=ar</code>, <code>?accent=%230a7d5a</code>, <code>?timezone=Europe/Oslo</code>, <code>?hours=7-21</code>, <code>?logo=mono</code>, <code>?verification=link</code>, <code>?via=sms</code>, <code>?state=full</code>.</p>
+    <a class="open" href="#" data-booking-open="popup">Open as a popup (<code style="color: inherit; background: none">scheme="auto"</code>)</a>
+  </header>
+  <main>
+    <section><h2><code>scheme="light"</code> (default)</h2>
+      <makeplans-booking account="example" service-id="1" scheme="light"></makeplans-booking>
+    </section>
+    <section class="dark"><h2><code>scheme="dark"</code></h2>
+      <makeplans-booking account="example" service-id="1" scheme="dark"></makeplans-booking>
+    </section>
+    <section class="auto"><h2><code>scheme="auto"</code> (dark or light after the visitor's system)</h2>
+      <makeplans-booking account="example" service-id="1" scheme="auto"></makeplans-booking>
+    </section>
+    <section><h2><code>scheme="warm"</code></h2>
+      <makeplans-booking account="example" service-id="1" scheme="warm"></makeplans-booking>
+    </section>
+    <section><h2><code>scheme="mono"</code></h2>
+      <makeplans-booking account="example" service-id="1" scheme="mono"></makeplans-booking>
+    </section>
+  </main>
+  <makeplans-booking mode="popup" account="example" service-id="1" scheme="auto"></makeplans-booking>
+
+  <script src="dummy.js"></script>
+  <script src="../dist/makeplans-widget.js"></script>

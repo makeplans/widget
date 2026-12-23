@@ -1,5 +1,6 @@
-/* The ready-made <makeplans-times>: the next free times as a row of pills.
-   Colours and corners are the variables from themes.css. */
+/* Theme "san-francisco", the ready-made <makeplans-slots>: the next free
+   times as a row of pills.
+   Colours and corners are the variables from schemes.css. */
 .mt {
   display: flex;
   flex-wrap: wrap;

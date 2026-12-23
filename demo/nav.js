@@ -4,6 +4,7 @@
   var groups = [
     ['Make it yours', [
       ['themes.html', 'Themes'],
+      ['schemes.html', 'Colour schemes'],
       ['styling.html', 'Match your brand'],
       ['custom.html', 'Your own markup'],
       ['languages.html', 'Languages (i18n)']

@@ -41,7 +41,7 @@ defaults:
       permalink: /docs.html
       render_with_liquid: false
       title: "Makeplans widget: documentation"
-      description: "How to put the Makeplans booking widget on your website: the tags and their attributes, themes and styling, events, time zones, languages, and your own markup."
+      description: "How to put the Makeplans booking widget on your website: the tags and their attributes, colour schemes and styling, events, time zones, languages, and your own markup."
       head: |
         <link rel="stylesheet" href="demo/demo.css">
         <link rel="stylesheet" href="site/docs.css">

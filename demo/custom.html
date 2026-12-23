@@ -29,7 +29,7 @@ head: |
     .like [data-day] small { display: block; font-size: .72rem; text-transform: capitalize; opacity: .75; }
     .like [data-day] b { display: block; font-size: 1.05rem; }
     .like .part { margin: 0 0 .35rem; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-    .like [data-times] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin-bottom: .9rem; }
+    .like [data-group-slots] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin-bottom: .9rem; }
     .like [data-slot] { padding: .55rem 0; font-size: .88rem; font-variant-numeric: tabular-nums; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; }
     .like [data-day]:hover, .like [data-slot]:hover { border-color: var(--accent); }
     .like [data-day][aria-checked="true"], .like [data-slot][aria-checked="true"] { font-weight: 600; color: #fff; background: var(--accent); border-color: var(--accent); }
@@ -43,7 +43,7 @@ head: |
     .like label small, .like [data-status] { display: block; margin-top: .3rem; font-size: .95em; font-weight: 400; color: #a5281b; }
 
     /* Example 1: a time is a row, with its price at the end */
-    #rows [data-times] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #rows [data-group-slots] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #rows [data-slot] { display: flex; justify-content: space-between; align-items: baseline; padding: .6rem .8rem; }
     #rows [data-slot] small { font-size: .78rem; font-weight: 400; color: var(--muted); }
     #rows [data-slot][aria-checked="true"] small { color: inherit; }
@@ -55,7 +55,7 @@ head: |
     #beside .month { display: flex; justify-content: space-between; align-items: center; }
     #beside [data-days] { grid-template-columns: 1fr; margin-bottom: .9rem; }
     #beside [data-day] { display: flex; justify-content: space-between; align-items: baseline; padding: .55rem .8rem; text-transform: capitalize; }
-    #beside [data-times] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #beside [data-group-slots] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     @media (max-width: 36rem) {
       #beside .cols { grid-template-columns: minmax(0, 1fr); }
       #beside [data-days] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -67,7 +67,7 @@ head: |
     .bare { display: block; max-width: 30rem; padding: 1rem 1.2rem; font-family: Georgia, serif; background: #fff; border: 1px dashed #b9b2a8; }
     .bare [hidden] { display: none !important; }
     .bare h3 { margin: 0 0 .6rem; font-size: 1.3rem; }
-    .bare [data-days], .bare [data-times] { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+    .bare [data-days], .bare [data-group-slots] { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
     .bare button { padding: .5rem .8rem; font: inherit; background: #fff; border: 1px solid #999; cursor: pointer; }
     .bare [aria-checked="true"] { color: #fff; background: #00695c; border-color: #00695c; }
     .bare label { display: block; margin: .6rem 0; }
@@ -114,7 +114,7 @@ head: |
     &lt;small data-slot-price&gt;&lt;/small&gt;
   &lt;/button&gt;
 &lt;/template&gt;</code></pre>
-<pre><code>[data-times] { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+<pre><code>[data-group-slots] { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
 [data-slot] { display: flex; justify-content: space-between; }</code></pre>
     <p>The widget fills <code>data-time</code> and <code>data-slot-price</code>, and marks the chosen time <code>aria-checked="true"</code> for your CSS. The price is filled in on a day where the times differ in price, as they do here between morning and afternoon.</p>
     <p class="note">Your own markup can't borrow a theme: changing one piece means bringing all of it. The rest of this card is the page's own copy of the default look, about forty lines of CSS.</p>
@@ -172,7 +172,7 @@ head: |
     </div>
 
     <template data-part="day"><button type="button" role="radio" data-day><small data-weekday></small><b data-date></b></button></template>
-    <template data-part="group"><div><p class="part" data-label></p><div data-times></div></div></template>
+    <template data-part="group"><div><p class="part" data-label></p><div data-group-slots></div></div></template>
     <!-- The one change: a time is a row with its price, not a bare button -->
     <template data-part="slot">
       <button type="button" role="radio" data-slot>
@@ -256,7 +256,7 @@ head: |
     </div>
 
     <template data-part="day"><button type="button" role="radio" data-day><span data-weekday></span><b data-date></b></button></template>
-    <template data-part="group"><div><p class="part" data-label></p><div data-times></div></div></template>
+    <template data-part="group"><div><p class="part" data-label></p><div data-group-slots></div></div></template>
     <template data-part="slot"><button type="button" role="radio" data-slot></button></template>
   </makeplans-booking>
     </div>
@@ -322,7 +322,7 @@ head: |
     </div>
 
     <template data-part="day"><button type="button" role="radio" data-day><span data-weekday></span> <b data-date></b></button></template>
-    <template data-part="group"><div><em data-label></em><div data-times></div></div></template>
+    <template data-part="group"><div><em data-label></em><div data-group-slots></div></div></template>
     <template data-part="slot"><button type="button" role="radio" data-slot></button></template>
   </makeplans-booking>
     </div>
