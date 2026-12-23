@@ -59,7 +59,7 @@
   transform: rotate(45deg);
 }
 /* More than three steps don't fit by name in every language: only the current one is named */
-.bk-steps:has([data-for="category"]:not([hidden]), [data-for="service"]:not([hidden])) li:not(.is-current) {
+.bk-steps:has([data-for="category"]:not([hidden]), [data-for="service"]:not([hidden]), [data-for="provider"]:not([hidden])) li:not(.is-current) {
   font-size: 0;
 }
 /* Narrow: only the current step is named */

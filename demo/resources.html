@@ -18,6 +18,10 @@ head: |
     .credit a { color: inherit; }
     article div { padding: 1rem; }
     h2 { margin: 0 0 .6rem; font-size: 1.1rem; }
+    .choose { max-width: 1000px; margin: 0 auto; padding: 1rem 1rem 2rem; }
+    .choose > h2 { margin-top: 1.5rem; font: 600 1.6rem/1.2 var(--font-display); color: var(--color-oslo-brick); }
+    .choose h3 { margin: 0 0 .7rem; font-size: 1rem; }
+    .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1.5rem; margin: 1.5rem 0; align-items: start; }
   </style>
 ---
   <header>
@@ -55,6 +59,22 @@ head: |
     <p>Once on the page:</p>
     <pre style="padding: 1rem; overflow-x: auto; font-size: .85rem; color: #e8eaf0; background: #1c1f26; border-radius: 10px"><code style="background: none">&lt;makeplans-booking mode="popup" account="example" service-id="1" scheme="warm" accent="#8a3b1c"&gt;&lt;/makeplans-booking&gt;</code></pre>
   </div>
+  <section class="choose">
+    <h2>Or let the visitor choose</h2>
+    <p>A service says in Makeplans how its provider is chosen on the booking site (under "Settings for the booking site"), and the widget does the same with nothing added to the tag. Here one massage is set up in two of the ways: a step before the times, and a list on the time step with "any available". With "Must select specific resource" on, "any available" is not offered; with "Hide button for selecting resource" there is no choice, as with one provider.</p>
+    <div class="pair">
+      <div>
+        <h3>Extra step for selecting resource</h3>
+        <makeplans-booking account="example" service-id="23" scheme="warm" accent="#8a3b1c"></makeplans-booking>
+      </div>
+      <div>
+        <h3>None of the settings</h3>
+        <makeplans-booking account="example" service-id="21" scheme="warm" accent="#8a3b1c"></makeplans-booking>
+      </div>
+    </div>
+    <pre style="padding: 1rem; overflow-x: auto; font-size: .85rem; color: #e8eaf0; background: #1c1f26; border-radius: 10px"><code style="background: none">&lt;makeplans-booking account="example" service-id="23" scheme="warm" accent="#8a3b1c"&gt;&lt;/makeplans-booking&gt;</code></pre>
+    <p>A page that shows each provider itself, as the saunas above, names the provider with <code>resource-id</code> or in the link that opens the popup, and the widget then asks nothing. <code>provider="none"</code> turns the choice off for a tag without either.</p>
+  </section>
   <p class="credit">Photos from Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Savusauna.jpg">Tanger</a> (public domain), <a href="https://commons.wikimedia.org/wiki/File:Eerikkil%C3%A4,_Tammela,_Finland_(03).jpg">Kanta-Hämeen kuvapankki</a> (CC0) and <a href="https://commons.wikimedia.org/wiki/File:Savusauna_rovaniemi.jpg">Yves Lemarcheix</a> (public domain).</p>
 
   <script src="dummy.js"></script>

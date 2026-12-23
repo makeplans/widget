@@ -186,6 +186,11 @@ h3 {
   background: none;
   border-block: 1px solid var(--mb-line);
 }
+/* The service and the provider chosen share the rule between them */
+.mb-chosen:not([hidden]) + .mb-chosen {
+  margin-top: -1rem;
+  border-top: 0;
+}
 .bk-field input,
 .bk-field select,
 .bk-field textarea {

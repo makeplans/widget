@@ -7,6 +7,11 @@
 // week calendar (events 1890 and up), service 20 as a month calendar (events
 // 2000 and up).
 // ?via=sms answers as an account that sends the code by SMS.
+// Services 21 to 24 are one massage with three providers, and differ in how
+// the provider is chosen: 21 in a list on the time step with "any available",
+// 22 there without it, 23 in a step before the times, 24 in that step
+// without "any available". ?providers= says the same of any other service:
+// optional | required | step | strict | hidden.
 //
 // ?state= forces a case:  full | error    no free times | times can't be fetched
 //                         later           no free times for three weeks, then some
@@ -136,6 +141,18 @@
     add(172, 17, 23, '19:00', 120, {title: 'Aufguss evening: citrus', price: 390, capacity: 20, availability: 4, booking_capacity: 6, description: '<p>Three rounds with lemon, orange and ice.</p>'});
     add(173, 17, 37, '18:00', 180, {title: 'Midwinter Aufguss, with supper', price: 690, capacity: 20, availability: 20, booking_capacity: 6, resource: {id: 3, title: 'Smoke sauna'}, description: '<p>A longer evening: four rounds, then soup and bread by the fire.</p>'});
   })();
+  // How the provider of a service is chosen, as the settings of the booking
+  // site say it; and the providers, who are the same for every service
+  var providerSettings = {
+    optional: {}, required: {hide_all_available: true}, step: {select_resource: true},
+    strict: {select_resource: true, hide_all_available: true}, hidden: {hide_resources: true}
+  };
+  var providerOf = {21: 'optional', 22: 'required', 23: 'step', 24: 'strict'};
+  var providers = [[1, 'Ingrid'], [2, 'Jonas'], [3, 'Maja']];
+  function settings(service) {
+    var how = providerOf[service] || params.get('providers');
+    return providerSettings[how] ? Object.assign({select_resource: false, hide_all_available: false, hide_resources: false}, providerSettings[how]) : undefined;
+  }
   // An account's own booking form, for ?state=form
   var form = [
     {name: 'name', object: 'person', custom: false, type: 'text', label: 'Name', required: true},
@@ -168,7 +185,7 @@
 
   function slots(from, to, service) {
     var known = services.filter(function(s) { return s.service.id === service; })[0];
-    var length = known ? known.service.interval : 30;
+    var length = known ? known.service.interval : (providerOf[service] ? 45 : 30);
     var all = [];
     var today = Makeplans.day(new Date());
     var last = new Date(to + 'T12:00:00');
@@ -206,8 +223,15 @@
     // One service by its id: the first two seat several
     var one = /^\/services\/(\d+)$/.exec(url.pathname);
     if (one) {
-      var found = services.filter(function(s) { return s.service.id === +one[1]; })[0] || {service: {id: +one[1], title: 'Sauna session', interval: 30, booking_type: 'appointment'}};
-      return [200, {service: Object.assign({booking_minimum: 1, booking_capacity: seats[one[1]] || 1}, found.service)}];
+      var found = services.filter(function(s) { return s.service.id === +one[1]; })[0] || {service: {id: +one[1], title: providerOf[one[1]] ? 'Massage' : 'Sauna session', interval: providerOf[one[1]] ? 45 : 30, booking_type: 'appointment', price: providerOf[one[1]] ? 750 : undefined}};
+      return [200, {service: Object.assign({booking_minimum: 1, booking_capacity: seats[one[1]] || 1, settings: settings(+one[1])}, found.service)}];
+    }
+    // The providers of a service: those of the massage are people
+    var offered = /^\/services\/(\d+)\/providers$/.exec(url.pathname);
+    if (offered) {
+      return [200, providers.map(function(p) {
+        return {provider: {id: 100 + p[0], service_id: +offered[1], resource_id: p[0], resource: {id: p[0], title: providerOf[offered[1]] ? p[1] : ['Birch', 'Lakeside', 'Smoke'][p[0] - 1] + ' sauna'}}};
+      })];
     }
     if (url.pathname === '/client') return [200, {client: {name: 'Example', currency: 'NOK', time_zone: 'Europe/Oslo', locale: 'nb', country_code: 'NO', require_terms_acceptance: forced === 'terms', verification_method: forced === 'vipps' ? 'vipps' : 'email', form_fields: forced === 'form' ? form : undefined}}];
     if (url.pathname === '/categories') {
@@ -270,7 +294,7 @@
       el.setAttribute('account', params.get('account'));
       el.setAttribute('service-id', params.get('service-id'));
     }
-    ['theme', 'scheme', 'verification', 'accent', 'fields', 'timezone', 'hours', 'logo', 'categories'].forEach(function(name) {
+    ['theme', 'scheme', 'verification', 'accent', 'fields', 'timezone', 'hours', 'logo', 'categories', 'provider'].forEach(function(name) {
       if (params.get(name)) el.setAttribute(name, params.get(name));
     });
   });

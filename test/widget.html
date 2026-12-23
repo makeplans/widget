@@ -104,6 +104,18 @@
       if (change) shifts.push({forward: change > 0, at: at + 3600000, times: [-2.5, -0.5, 0.5, 21.5].map(function(hours) { return new Date(at + 3600000 + hours * 3600000); })});
     }
     function answer(method, url, body) {
+      // Services that say how their provider is chosen, in settings as the
+      // booking site has them: 100 on the time step with "any", 101 there
+      // without it, 102 in a step of its own, 103 that step without "any",
+      // 104 not at all, 105 with one provider, 107 whose providers can't be
+      // fetched the first time, 108 with a setting written as text, and 110
+      // for two to four. The providers are Anna, Bo and Cy, and Cy has no times.
+      // 111 is as 101 with Cy first.
+      var chosenBy = {100: {}, 101: {hide_all_available: true}, 102: {select_resource: true}, 103: {select_resource: true, hide_all_available: true}, 104: {hide_resources: true}, 105: {}, 107: {select_resource: true}, 108: {select_resource: '1'}, 110: {}, 111: {hide_all_available: true}};
+      var settingsOf = function(id) {
+        return {id: id, title: id === 102 ? 'Colour' : 'Cut', interval: 30, booking_type: 'appointment', price: null, description: null, has_day_booking: false, form_fields: null, booking_minimum: id === 110 ? 2 : 1, booking_capacity: id === 110 ? 4 : 1,
+          settings: Object.assign({select_resource: false, hide_all_available: false, hide_resources: false, select_count: false}, chosenBy[id])};
+      };
       // The services of an account, by how its name starts
       if (/\/services$/.test(url.pathname)) {
         var account = url.hostname.split('.')[0];
@@ -116,6 +128,8 @@
         }).concat({service: {id: 54, title: 'Cabin', interval: 1, booking_type: 'appointment', has_day_booking: true, booking_minimum: 1, booking_capacity: 1}})];
         // Those named events… have a service with events beside one booked by the time
         if (/^events/.test(account)) return [200, [{service: eventServices[80]}, all[0]]];
+        // Those named whose… have two services that say how the provider is chosen
+        if (/^whose/.test(account)) return [200, [{service: settingsOf(100)}, {service: settingsOf(102)}]];
         if (/^flaky/.test(account) && !flaked[account]) { flaked[account] = true; return [500, {}]; }
         if (/^none/.test(account)) return [200, [all[2]]];
         if (/^solo/.test(account)) return [200, [all[0]]];
@@ -127,6 +141,8 @@
       if (/\/client$/.test(url.pathname)) {
         if (/^nocur/.test(url.hostname)) return [404, {}];
         var client = {name: 'Salon', currency: 'NOK', time_zone: 'Europe/Oslo', locale: 'nb', country_code: 'NO', require_terms_acceptance: /^terms/.test(url.hostname), verification_method: /^vipps/.test(url.hostname) ? 'vipps' : 'email'};
+        // Those named titled… have a word of their own for a provider
+        if (/^titled/.test(url.hostname)) client.resource_title = 'Hairdresser';
         // Those named form… say which fields their booking form has
         if (/^form/.test(url.hostname)) client.form_fields = [
           {name: 'name', object: 'person', custom: false, type: 'text', label: 'Navn', required: true},
@@ -171,6 +187,18 @@
         var found = eventList.filter(function(event) { return event.id === +oneEvent[1]; })[0];
         return found ? [200, {event: Object.assign({}, found)}] : [404, {}];
       }
+      var providing = /\/services\/(\d+)$/.exec(url.pathname);
+      if (providing && chosenBy[providing[1]]) return [200, {service: settingsOf(+providing[1])}];
+      var providersOf = /\/services\/(\d+)\/providers$/.exec(url.pathname);
+      if (providersOf) {
+        var asked = url.hostname + providersOf[1];
+        if (providersOf[1] === '107' && !flaked[asked]) { flaked[asked] = true; return [500, {}]; }
+        var people = [[1, 'Anna'], [2, 'Bo'], [3, 'Cy']];
+        if (providersOf[1] === '111') people.reverse();
+        return [200, people.slice(0, providersOf[1] === '105' ? 1 : 3).map(function(r) {
+          return {provider: {id: 900 + r[0], resource_id: r[0], service_id: +providersOf[1], resource: {id: r[0], title: r[1]}}};
+        })];
+      }
       var service = /\/services\/(\d+)\/slots/.exec(url.pathname);
       // A time every hour, offered as the app does: from and to are days in
       // the account's zone, and a from before its today is its today
@@ -203,7 +231,7 @@
       if (/\/services\/71$/.test(url.pathname)) return [200, {service: {id: 71, title: 'Court', interval: 30, booking_type: 'appointment', booking_minimum: 1, booking_capacity: 1, price: '300.0'}}];
       // A service for two to four, with room for four, two and three at its three times
       if (/\/services\/67$/.test(url.pathname)) return [200, {service: {id: 67, title: 'Table', interval: 30, booking_type: 'appointment', booking_minimum: 2, booking_capacity: 4}}];
-      if (service && service[1] === '67') {
+      if (service && (service[1] === '67' || service[1] === '110')) {
         var tomorrow = new Date();
         tomorrow.setDate(tomorrow.getDate() + 1);
         var many = +url.searchParams.get('count') || 2;
@@ -253,7 +281,7 @@
           refusedOnce[kind] = true;
           return [400, {person: ['is invalid'], person_attributes: {email: ['is not a real address'], city: ['can\'t be blank']}, terms_accepted: ['must be accepted']}];
         }
-        return [200, {booking: Object.assign({id: body.booking.service_id, state: 'awaiting_verification', token: 't', verification_method: 'email', expires_at: new Date(Date.now() + (kind === 'expiring' ? 300 : 600000)).toISOString()}, body.booking)}];
+        return [200, {booking: Object.assign({id: body.booking.service_id, state: 'awaiting_verification', token: 't', verification_method: 'email', expires_at: new Date(Date.now() + (kind === 'expiring' ? 300 : 600000)).toISOString()}, body.booking.service_id === 100 ? {resource_id: 2} : null, body.booking)}];
       }
       if (method === 'PUT') {
         var id = +/\/bookings\/(\d+)/.exec(url.pathname)[1];
@@ -1516,7 +1544,7 @@
         await wait();
         assert(step(root) === 'time' && widget.cfg.service === 51 && chosen.join() === '51', 'a click chooses the service');
         assert(sent.some(function(call) { return /salon-a.*\/services\/51\/slots/.test(call.url); }) && root.querySelectorAll('[data-slot]').length === 3, 'and shows its times');
-        assert(showing(root, '[data-service-chosen]') && root.querySelector('[data-service-chosen] [data-service-title]').textContent === 'Colour', 'under its name');
+        assert(showing(root, '[data-step="time"] [data-service-chosen]') && root.querySelector('[data-step="time"] [data-service-chosen] [data-service-title]').textContent === 'Colour', 'under its name');
         assert(widget.active() === root.querySelector('[data-step="time"] h3'), 'with the cursor on the time step');
         root.querySelector('[data-change-service]').click();
         assert(step(root) === 'service' && rows()[1].getAttribute('aria-current') === 'true' && !rows()[0].hasAttribute('aria-current'), 'Change goes back to the list, with the chosen one marked');
@@ -1532,7 +1560,7 @@
         var root = widget.shadowRoot;
         var shown = Array.from(root.querySelectorAll('[data-steps] li')).filter(function(li) { return !li.hidden; });
         assert(step(root) === 'time' && widget.cfg.service === 50 && root.querySelectorAll('[data-slot]').length === 3, 'goes straight to the times of the only service');
-        assert(shown.length === 3 && shown[0].textContent === '1Time' && !showing(root, '[data-service-chosen]'), 'in three steps, with nothing to change');
+        assert(shown.length === 3 && shown[0].textContent === '1Time' && !showing(root, '[data-step="time"] [data-service-chosen]'), 'in three steps, with nothing to change');
         widget = await mount('<makeplans-booking account="salon-b" category-id="7"></makeplans-booking>');
         assert(sent.some(function(call) { return /salon-b.*\/categories\/7\/services$/.test(call.url); }), 'category-id asks for that category');
         assert(Array.from(widget.shadowRoot.querySelectorAll('[data-service] [data-title]')).map(function(el) { return el.textContent; }).join() === 'Cut,Beard', 'and lists its services');
@@ -1568,7 +1596,7 @@
         widget.setAttribute('service-id', '55');
         await wait();
         assert(step(root) === 'time' && widget.cfg.service === 55 && root.querySelectorAll('[data-slot]').length === 3, 'added: the times of that service');
-        assert(root.querySelector('[data-steps] li[data-for="service"]').hidden && !showing(root, '[data-service-chosen]'), 'in three steps');
+        assert(root.querySelector('[data-steps] li[data-for="service"]').hidden && !showing(root, '[data-step="time"] [data-service-chosen]'), 'in three steps');
         widget.removeAttribute('service-id');
         await wait();
         assert(step(root) === 'service' && root.querySelectorAll('[data-service]').length === 2, 'taken away: the services to choose from');
@@ -1715,6 +1743,259 @@
         assert(root.querySelectorAll('[data-slot]')[1].getAttribute('aria-checked') === 'true', 'the left arrow goes on to the next time');
         await book(root);
         assert(!('locale' in lastBooking().person_attributes) || lastBooking().person_attributes.locale === undefined, 'no language for the customer, as the API has no Arabic');
+      },
+      'provider: a service that says nothing of it has no choice, and its providers are not asked for': async function() {
+        var widget = await mount('<makeplans-booking account="who-none" service-id="4"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        await wait();
+        assert(step(root) === 'time' && root.querySelectorAll('[data-slot]').length === 3, 'the times of any provider');
+        assert(root.querySelector('[data-provider]').hidden && root.querySelector('[data-steps] [data-for="provider"]').hidden, 'no list and no step');
+        assert(!sent.some(function(call) { return /who-none.*\/providers/.test(call.url); }), 'and no request for the providers');
+        await book(root);
+        assert(!('resource_id' in lastBooking()), 'booked without a provider');
+      },
+      'provider: chosen in a list on the time step, with any of them to begin with': async function() {
+        var widget = await mount('<makeplans-booking account="who-optional" service-id="100"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var select = root.querySelector('[data-provider-select]');
+        var heard = [];
+        widget.addEventListener('makeplans-booking:provider', function(event) { heard.push(event.detail.resourceId); });
+        assert(step(root) === 'time' && !root.querySelector('[data-provider]').hidden, 'the list is on the time step');
+        assert(Array.from(select.options).map(function(o) { return o.text; }).join() === 'Any available,Anna,Bo,Cy' && select.value === '', 'any available first and chosen: ' + Array.from(select.options).map(function(o) { return o.text; }).join());
+        assert(root.querySelector('[data-provider-label]').textContent === 'Any available' && select.getAttribute('aria-label') === 'Provider', 'which the line says');
+        assert(root.querySelectorAll('[data-slot]').length === 3 && root.querySelector('[data-steps] [data-for="provider"]').hidden, 'every time, and no step for it');
+        root.querySelectorAll('[data-slot]')[2].click();
+        select.value = '2';
+        select.dispatchEvent(new Event('change', {bubbles: true, composed: true}));
+        await wait();
+        assert(widget.cfg.resource === 2 && root.querySelectorAll('[data-slot]').length === 2, 'choosing Bo shows his times');
+        assert(root.querySelector('[data-provider-label]').textContent === 'Bo' && select.value === '2' && heard.join() === '2', 'and says so');
+        assert(root.querySelectorAll('[data-slot]')[1].getAttribute('aria-checked') === 'true', 'the time chosen stays chosen, as Bo has it too');
+        assert(root.querySelector('[data-step="time"] [data-resource]').textContent === '', 'he is not named a second time over the times');
+        assert(!sent.some(function(call) { return /who-optional.*\/resources\//.test(call.url); }), 'his name is the list\'s: not asked for');
+        root.querySelector('[data-continue]').click();
+        assert(root.querySelector('form [data-resource]').textContent === 'Bo', 'the form names him');
+        type(root, 'name', 'Kari Nordmann');
+        type(root, 'email', 'kari@example.org');
+        root.querySelector('[data-submit]').click();
+        await wait();
+        assert(lastBooking().resource_id === 2 && root.querySelector('[data-step="done"] [data-resource]').textContent === 'Bo', 'and he is booked and named');
+        await code(root, '123456');
+        root.querySelector('[data-again]').click();
+        select.value = '';
+        select.dispatchEvent(new Event('change', {bubbles: true, composed: true}));
+        await wait();
+        assert(widget.cfg.resource === null && heard.join() === '2,', 'back to any of them');
+        await book(root);
+        assert(!('resource_id' in lastBooking()), 'a booking for any names none');
+        assert(root.querySelector('[data-step="done"] [data-resource]').textContent === 'Bo', 'and the one Makeplans picked is named when it is made');
+      },
+      'provider: one must be chosen where the service says so, and the first is to begin with': async function() {
+        var widget = await mount('<makeplans-booking account="who-required" service-id="101"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var select = root.querySelector('[data-provider-select]');
+        assert(Array.from(select.options).map(function(o) { return o.text; }).join() === 'Anna,Bo,Cy', 'no "any available": ' + Array.from(select.options).map(function(o) { return o.text; }).join());
+        assert(widget.cfg.resource === 1 && select.value === '1' && root.querySelector('[data-provider-label]').textContent === 'Anna', 'the first is chosen');
+        assert(root.querySelectorAll('[data-slot]').length === 3, 'with her times');
+        await book(root);
+        assert(lastBooking().resource_id === 1, 'and she is booked');
+      },
+      'provider: a step of its own before the times': async function() {
+        var widget = await mount('<makeplans-booking account="who-step" service-id="102"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var rows = function() { return Array.from(root.querySelectorAll('[data-providers] [data-choose-provider]')); };
+        var line = function(name) { return root.querySelector('[data-steps] [data-for="' + name + '"]'); };
+        assert(step(root) === 'provider', 'starts on it: ' + step(root));
+        assert(rows().map(function(b) { return b.textContent; }).join() === 'Any available,Anna,Bo,Cy', 'any available, then each: ' + rows().map(function(b) { return b.textContent; }).join());
+        assert(root.querySelector('[data-providers-loading]').hidden && root.querySelector('[data-step="provider"] h3').textContent === 'Choose a provider', 'under its heading');
+        assert(!line('provider').hidden && line('provider').querySelector('b').textContent === '1' && line('time').querySelector('b').textContent === '2' && line('provider').classList.contains('is-current'), 'the step line has it first');
+        assert(root.querySelector('[data-provider]').hidden, 'and there is no list on the time step');
+        rows()[2].click();
+        await wait();
+        assert(step(root) === 'time' && widget.cfg.resource === 2 && root.querySelectorAll('[data-slot]').length === 2, 'choosing Bo goes on to his times');
+        var chosen = root.querySelector('[data-step="time"] [data-provider-chosen]');
+        assert(!chosen.hidden && chosen.querySelector('[data-provider-title]').textContent === 'Bo' && line('provider').classList.contains('is-done'), 'he is named there, with the way back');
+        chosen.querySelector('[data-change-provider]').click();
+        assert(step(root) === 'provider' && rows()[2].getAttribute('aria-current') === 'true' && rows()[2].part.contains('selected'), 'back on the step he is marked');
+        rows()[0].click();
+        await wait();
+        assert(step(root) === 'time' && widget.cfg.resource === null && root.querySelectorAll('[data-slot]').length === 3, 'any available is a choice');
+        assert(chosen.querySelector('[data-provider-title]').textContent === 'Any available', 'and is named as one');
+        await book(root);
+        assert(!('resource_id' in lastBooking()), 'booked without a provider');
+        var strict = await mount('<makeplans-booking account="who-strict" service-id="103"></makeplans-booking>');
+        assert(Array.from(strict.shadowRoot.querySelectorAll('[data-choose-provider]')).map(function(b) { return b.textContent; }).join() === 'Anna,Bo,Cy', 'without "any available" where one must be chosen');
+        var text = await mount('<makeplans-booking account="who-text" service-id="108"></makeplans-booking>');
+        assert(step(text.shadowRoot) === 'provider', 'a setting written as "1" counts');
+      },
+      'provider: one without free times is listed, and has none': async function() {
+        var widget = await mount('<makeplans-booking account="who-empty" service-id="102"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        root.querySelectorAll('[data-choose-provider]')[3].click();
+        await wait();
+        assert(step(root) === 'time' && widget.cfg.resource === 3 && showing(root, '[data-empty]') && !root.querySelectorAll('[data-slot]').length, 'Cy has nothing free, which is said');
+        assert(showing(root, '[data-change-provider]'), 'with the way back to the others');
+      },
+      'provider: no choice where the service hides it, has one provider, or the page says so': async function() {
+        var hidden = await mount('<makeplans-booking account="who-hidden" service-id="104"></makeplans-booking>');
+        assert(step(hidden.shadowRoot) === 'time' && hidden.shadowRoot.querySelector('[data-provider]').hidden && hidden.shadowRoot.querySelectorAll('[data-slot]').length === 3, 'hidden by the service');
+        assert(!sent.some(function(call) { return /who-hidden.*\/providers/.test(call.url); }), 'whose providers are not asked for');
+        var one = await mount('<makeplans-booking account="who-one" service-id="105"></makeplans-booking>');
+        assert(one.shadowRoot.querySelector('[data-provider]').hidden && one.cfg.resource === null && one.shadowRoot.querySelectorAll('[data-slot]').length === 3, 'one provider is nothing to choose from');
+        var off = await mount('<makeplans-booking account="who-off" service-id="102" provider="none"></makeplans-booking>');
+        assert(step(off.shadowRoot) === 'time' && off.shadowRoot.querySelectorAll('[data-slot]').length === 3, 'provider="none" skips the step');
+        assert(!sent.some(function(call) { return /who-off.*\/providers/.test(call.url); }), 'and the request');
+        off.removeAttribute('provider');
+        await off.load();
+        assert(step(off.shadowRoot) === 'provider', 'without it the step is back');
+        var named = await mount('<makeplans-booking account="who-named" service-id="102" resource-id="2"></makeplans-booking>');
+        await wait();
+        assert(step(named.shadowRoot) === 'time' && named.shadowRoot.querySelectorAll('[data-slot]').length === 2 && named.shadowRoot.querySelector('[data-resource]').textContent === 'Room two', 'resource-id goes before the setting, and is named as ever');
+        await book(named.shadowRoot);
+        assert(lastBooking().resource_id === 2, 'and booked');
+      },
+      'provider: a popup opened for one has that one, and the choice when opened for none': async function() {
+        var widget = await mount('<a id="for-two" href="#" data-booking-open data-booking-resource-id="2">Bo</a><a id="for-any" href="#" data-booking-open>Book</a>' +
+          '<makeplans-booking mode="popup" account="who-popup" service-id="102"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        document.getElementById('for-two').click();
+        await wait();
+        assert(step(root) === 'time' && widget.cfg.resource === 2 && root.querySelectorAll('[data-slot]').length === 2, 'opened for Bo: his times, and no step');
+        assert(root.querySelector('[data-step="time"] [data-provider-chosen]').hidden && root.querySelector('[data-resource]').textContent === 'Room two', 'named as a resource the page chose');
+        root.querySelector('[data-close]').click();
+        document.getElementById('for-any').click();
+        await wait();
+        assert(step(root) === 'provider' && widget.cfg.resource === null, 'opened for none: the visitor chooses');
+        root.querySelectorAll('[data-choose-provider]')[1].click();
+        await wait();
+        root.querySelector('[data-close]').click();
+        document.getElementById('for-any').click();
+        await wait();
+        assert(step(root) === 'time' && widget.cfg.resource === 1, 'and what they chose is still chosen when it opens again');
+        root.querySelector('[data-close]').click();
+      },
+      'provider: a link to a time goes on with any provider, or keeps the time for the one chosen': async function() {
+        var day = new Date();
+        day.setDate(day.getDate() + 1);
+        var time = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9).toISOString();
+        var widget = await mount('<a id="at-nine" href="#" data-booking-open data-booking-slot="' + time + '">9</a><makeplans-booking mode="popup" account="who-link" service-id="102"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        document.getElementById('at-nine').click();
+        await wait();
+        assert(step(root) === 'details' && widget.cfg.resource === null && widget.store.slot.id === time, 'where any can be chosen, the time is booked with any: ' + step(root));
+        root.querySelector('[data-close]').click();
+        widget = await mount('<a id="at-nine" href="#" data-booking-open data-booking-slot="' + time + '">9</a><makeplans-booking mode="popup" account="who-link" service-id="103"></makeplans-booking>');
+        root = widget.shadowRoot;
+        document.getElementById('at-nine').click();
+        await wait();
+        assert(step(root) === 'provider', 'where one must be chosen, the visitor chooses first');
+        root.querySelectorAll('[data-choose-provider]')[0].click();
+        await wait();
+        assert(step(root) === 'time' && widget.cfg.resource === 1 && widget.store.slot && widget.store.slot.id === time, 'and the time is then chosen among theirs');
+        root.querySelector('[data-close]').click();
+        var ten = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 10).toISOString();
+        widget = await mount('<a id="at-ten" href="#" data-booking-open data-booking-slot="' + ten + '">10</a><makeplans-booking mode="popup" account="who-link" service-id="111"></makeplans-booking>');
+        root = widget.shadowRoot;
+        assert(widget.cfg.resource === 3, 'the first provider, who has no times, is shown to begin with');
+        document.getElementById('at-ten').click();
+        await wait();
+        assert(step(root) === 'details' && widget.cfg.resource === 1 && widget.store.slot.id === ten, 'in a list where one must be chosen, a provider that has the time is shown: ' + step(root) + ' ' + widget.cfg.resource);
+        assert(root.querySelector('form [data-resource]').textContent === 'Anna', 'and named');
+        root.querySelector('[data-close]').click();
+      },
+      'provider: the account\'s own word for one is used': async function() {
+        var widget = await mount('<makeplans-booking account="titled-step" service-id="102"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        await wait();
+        assert(root.querySelector('[data-step="provider"] h3').textContent === 'Hairdresser' && root.querySelector('[data-steps] [data-for="provider"] span').textContent === 'Hairdresser', 'as the heading and in the step line');
+        var listed = await mount('<makeplans-booking account="titled-list" service-id="100"></makeplans-booking>');
+        await wait();
+        assert(listed.shadowRoot.querySelector('[data-provider-select]').getAttribute('aria-label') === 'Hairdresser', 'and as the name of the list');
+      },
+      'provider: providers that can\'t be fetched are said to be so, and can be tried again': async function() {
+        var widget = await mount('<makeplans-booking account="who-flaky" service-id="107"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        assert(step(root) === 'provider' && showing(root, '[data-providers-empty]') && root.querySelector('[data-providers]').hidden && root.querySelector('[data-providers-loading]').hidden, 'the step says it could not');
+        root.querySelector('[data-providers-retry]').click();
+        await wait();
+        assert(step(root) === 'provider' && root.querySelectorAll('[data-choose-provider]').length === 4 && !showing(root, '[data-providers-empty]'), 'and lists them on a second try');
+      },
+      'provider: how many and the day shown are kept from one to the next': async function() {
+        var widget = await mount('<makeplans-booking account="who-many" service-id="110"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var change = function(selector, value) {
+          var select = root.querySelector(selector);
+          select.value = value;
+          select.dispatchEvent(new Event('change', {bubbles: true, composed: true}));
+        };
+        await wait();
+        change('[data-count-select]', '3');
+        await wait();
+        assert(root.querySelectorAll('[data-slot]').length === 2, 'two times have room for three');
+        change('[data-provider-select]', '1');
+        await wait();
+        assert(widget.cfg.resource === 1 && root.querySelector('[data-count-select]').value === '3' && root.querySelectorAll('[data-slot]').length === 2, 'Anna\'s times are still those for three: ' + root.querySelector('[data-count-select]').value + ', ' + root.querySelectorAll('[data-slot]').length);
+        await book(root);
+        assert(lastBooking().resource_id === 1 && lastBooking().count === 3, 'and so is the booking');
+      },
+      'provider: one chosen for a service is not kept for the next service': async function() {
+        var widget = await mount('<makeplans-booking account="whose-two"></makeplans-booking>');
+        var root = widget.shadowRoot;
+        var line = function(name) { return root.querySelector('[data-steps] [data-for="' + name + '"]'); };
+        root.querySelectorAll('[data-service]')[0].click();
+        await wait();
+        assert(step(root) === 'time' && !root.querySelector('[data-provider]').hidden, 'the first service has the list');
+        var select = root.querySelector('[data-provider-select]');
+        select.value = '2';
+        select.dispatchEvent(new Event('change', {bubbles: true, composed: true}));
+        await wait();
+        root.querySelector('[data-step="time"] [data-change-service]').click();
+        root.querySelectorAll('[data-service]')[1].click();
+        await wait();
+        assert(step(root) === 'provider' && widget.cfg.resource === null, 'the second has the step, and starts with no provider: ' + step(root) + ' ' + widget.cfg.resource);
+        assert(line('service').querySelector('b').textContent === '1' && line('provider').querySelector('b').textContent === '2' && line('time').querySelector('b').textContent === '3' && line('done').querySelector('b').textContent === '5', 'five steps on the line');
+        assert(showing(root, '[data-step="provider"] [data-service-chosen]') && root.querySelector('[data-step="provider"] [data-service-title]').textContent === 'Colour', 'with the service named, and the way back to it');
+        root.querySelectorAll('[data-choose-provider]')[1].click();
+        await wait();
+        await book(root);
+        assert(lastBooking().service_id === 102 && lastBooking().resource_id === 1, 'booked with what was chosen for it');
+      },
+      'provider: every theme has the step and the list': async function() {
+        var themes = ['san-francisco', 'copenhagen', 'tokyo', 'berlin'];
+        for (var i = 0; i < themes.length; i++) {
+          var name = themes[i];
+          var widget = await mount('<div style="width: 960px"><makeplans-booking account="who-' + name + '" service-id="102" theme="' + name + '"></makeplans-booking></div>');
+          var root = widget.shadowRoot;
+          var rows = root.querySelectorAll('[data-providers] [data-choose-provider]');
+          assert(showing(root, '[data-step="provider"] h3') && rows.length === 4 && rows[1].offsetHeight > 20, name + ': the step lists them');
+          rows[2].click();
+          await wait();
+          assert(root.querySelectorAll('[data-slot]').length === 2 && showing(root, '[data-change-provider]'), name + ': on to the times, with the way back');
+          var title = Array.from(root.querySelectorAll('[data-provider-title]')).filter(function(el) { return el.offsetParent; })[0];
+          assert(title && title.textContent === 'Bo', name + ': the provider chosen is named');
+          var listed = await mount('<div style="width: 960px"><makeplans-booking account="who-' + name + '" service-id="100" theme="' + name + '"></makeplans-booking></div>');
+          var select = listed.shadowRoot.querySelector('[data-provider-select]');
+          assert(select.offsetParent && select.options.length === 4 && listed.shadowRoot.querySelector('[data-provider-label]').textContent === 'Any available', name + ': the list is on the time step');
+        }
+      },
+      'provider: own markup has the step, the list, or neither': async function() {
+        var listOnly = own(102, '').replace('<div data-days>', '<span data-provider hidden><select data-provider-select data-any="Anyone"></select></span><div data-days>');
+        var widget = await mount(listOnly.replace('account="example"', 'account="who-own-list"'));
+        var select = widget.querySelector('[data-provider-select]');
+        assert(step(widget) === 'time' && !widget.querySelector('[data-provider]').hidden, 'a service with the step has the list where the markup has only that');
+        assert(Array.from(select.options).map(function(o) { return o.text; }).join() === 'Anyone,Anna,Bo,Cy', 'with the page\'s word for any: ' + Array.from(select.options).map(function(o) { return o.text; }).join());
+        var stepOnly = own(101, '').replace('<div data-step="time">', '<div data-step="provider" hidden><h2 data-provider-name>Who?</h2><div data-providers data-any="Anyone"></div></div><div data-step="time"><p data-provider-chosen hidden><b data-provider-title></b><button type="button" data-change-provider>Change</button></p>')
+          .replace('<template data-part="day">', '<template data-part="provider"><button type="button" data-choose-provider></button></template><template data-part="day">');
+        widget = await mount(stepOnly.replace('account="example"', 'account="who-own-step"'));
+        var rows = widget.querySelectorAll('[data-choose-provider]');
+        assert(step(widget) === 'provider' && Array.from(rows).map(function(b) { return b.textContent; }).join() === 'Anna,Bo,Cy', 'a service with the list has the step where the markup has only that: ' + step(widget));
+        assert(widget.querySelector('[data-provider-name]').textContent === 'Who?', 'under the page\'s own heading');
+        rows[1].click();
+        await wait();
+        assert(step(widget) === 'time' && widget.querySelectorAll('[data-slot]').length === 2 && widget.querySelector('[data-provider-title]').textContent === 'Bo', 'and goes on to the times');
+        widget = await mount(own(102, '').replace('account="example"', 'account="who-own-none"'));
+        assert(step(widget) === 'time' && widget.querySelectorAll('[data-slot]').length === 3 && widget.cfg.resource === null, 'markup with neither shows any provider\'s times');
+        assert(!sent.some(function(call) { return /who-own-none.*\/providers/.test(call.url); }), 'and asks for no providers');
       },
       'language: one the widget lacks gets English texts and its own dates': async function() {
         var widget = await mount('<makeplans-booking account="example" service-id="93" lang="fi"></makeplans-booking>');

@@ -5,6 +5,40 @@ page with the widget on it can notice. Before 1.0 a new minor version (0.5,
 0.6) can change names a page has written; those changes are listed first,
 under "Changed names", with what to write now.
 
+## Unreleased
+
+Changed for widgets already on a page:
+
+- A widget for a service with several providers gets the choice of provider
+  by itself, once the Makeplans API gives the service's settings: nothing
+  on the page changes, and the widget then shows what the service is set to
+  on the booking site. With none of the three settings on, that is a list on
+  the time step with "Any available" chosen, where there was no choice
+  before. To keep a widget as it was, add `provider="none"` to its tag, or
+  tick "Hide button for selecting resource" on the service in Makeplans.
+- After a booking for any provider, the confirmation names the provider
+  Makeplans picked, in the element marked `data-resource`. It was empty
+  there without `resource-id`.
+
+New:
+
+- The visitor can choose the provider, as on the account's booking site. A
+  service's settings in Makeplans say how: in a list on the time step with
+  "Any available", in that list with a provider required, in a step of its
+  own before the times, or not at all. Every theme has both the step and the
+  list, in 20 languages, and the provider chosen is named on the form and
+  the confirmation. It needs the service's settings from the Makeplans API,
+  and until the API gives them the widget is as before.
+- `provider="none"` leaves the choice out, for a page that shows each
+  provider itself. So do `resource-id` and a link with
+  `data-booking-resource-id`, as they name the provider.
+- `makeplans-booking:provider` fires when the visitor chooses one, with
+  `event.detail.resourceId`.
+- For a page's own markup: `data-step="provider"` with `data-providers` and
+  a `provider` template part, `<select data-provider-select>` in an element
+  marked `data-provider`, and `data-provider-name` for the account's own
+  word for a provider. The parts `provider` and `providers` for `::part()`.
+
 ## 0.6.0
 
 23 December 2026

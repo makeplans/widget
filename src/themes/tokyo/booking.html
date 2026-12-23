@@ -34,6 +34,23 @@
     </div>
   </div>
 
+  <div class="bk-step" data-step="provider" hidden>
+    <p class="bk-sum"><small data-provider-name>{step_provider}</small><b data-provider-title data-any="{any_provider}"></b><button type="button" class="mb-link" data-change-provider>{change}</button></p>
+    <p class="bk-todo" data-provider-name>{step_provider}</p>
+    <div class="bk-body">
+      <h3 part="heading" tabindex="-1" data-provider-name>{pick_provider}</h3>
+      <div class="mb-skeleton bk-services" data-providers-loading role="status">
+        <span class="mb-sr">{loading_providers}</span>
+        <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+      </div>
+      <div class="bk-services bk-providers" part="providers" data-providers data-any="{any_provider}" hidden></div>
+      <div class="mb-empty" data-providers-empty hidden>
+        <p>{providers_error}</p>
+        <p><button type="button" class="mb-small" data-providers-retry>{retry}</button></p>
+      </div>
+    </div>
+  </div>
+
   <div class="bk-step" data-step="time">
     <p class="bk-sum"><small data-text-time="{step_time}" data-text-event="{step_event}">{step_time}</small><b><span data-when></span><small data-count-text data-label="{how_many}"></small><small data-total></small></b><button type="button" class="mb-link" data-back>{change}</button></p>
     <p class="bk-todo" data-text-time="{step_time}" data-text-event="{step_event}">{step_time}</p>
@@ -87,6 +104,7 @@
         <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-duration></span></span>
         <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg><label class="mb-zone"><span data-zone></span><svg class="mb-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select data-zone-select aria-label="{zone}"></select></label></span>
         <span data-count hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 010 6.400M18.500 14.900c1.700.800 2.700 2.500 3 5.100"/></svg><label class="mb-zone"><span data-count-label></span><svg class="mb-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select data-count-select aria-label="{how_many}"></select></label></span>
+        <span data-provider hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 4.500h7l9.500 9.500-7 7L3.500 11.500z"/><circle cx="7.800" cy="8.800" r="1.300"/></svg><label class="mb-zone"><span data-provider-label></span><svg class="mb-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select data-provider-select data-provider-name data-any="{any_provider}" aria-label="{step_provider}"></select></label></span>
       </p>
     </div>
   </div>
@@ -151,6 +169,7 @@
 
 <template data-part="category"><button type="button" class="bk-service" part="category" data-category><b data-title></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></template>
 <template data-part="service"><div class="bk-service-row" part="service"><button type="button" class="bk-service" data-service><b data-title></b><small data-length></small><small data-price></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><details class="bk-about" data-about hidden><summary><span>{more_info}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary><div class="bk-about-body"><div class="bk-rich" part="description" data-description></div><button type="button" class="mb-small" data-choose>{pick}</button></div></details></div></template>
+<template data-part="provider"><button type="button" class="bk-service bk-provider" part="provider" data-choose-provider><b data-title></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></template>
 <template data-part="event"><div class="bk-event-row"><p class="bk-part" data-event-month></p><div class="bk-service-row" part="event"><button type="button" class="bk-service bk-event" data-event><span><b data-event-when></b><small data-event-title></small><small data-event-resource></small></span><small class="bk-places" data-event-places data-left="{places_left}" data-full="{event_full}" data-closed="{event_closed}"></small><small data-price data-event-price></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><details class="bk-about" data-event-about hidden><summary><span>{more_info}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary><div class="bk-about-body"><div class="bk-rich" part="description" data-event-description></div><button type="button" class="mb-small" data-choose-event>{sign_up}</button></div></details></div></div></template>
 <template data-part="calendar-day"><div class="bk-calday"><p class="bk-calhead" data-day-name><small data-day-weekday aria-hidden="true"></small><b data-day-date aria-hidden="true"></b></p><button type="button" class="bk-calpick" data-calendar-pick><span data-day-date></span></button><div class="bk-calevents" data-day-events></div></div></template>
 <template data-part="calendar-event"><button type="button" class="bk-calevent" part="event" data-calendar-event><b data-event-time></b><span data-event-title></span><small data-event-places data-left="{places_left}" data-full="{event_full}" data-closed="{event_closed}"></small></button></template>

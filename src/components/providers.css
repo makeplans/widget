@@ -1,0 +1,20 @@
+/* Standard component: the providers of a service, one to a row, in a step of their own.
+   Colours and corners are the variables from schemes.css. A theme gets it
+   with @import, alone or with the rest in standard.css, and can restyle any
+   of it in the rules that follow. */
+/* The rows are those of the services (services.css): a provider is a
+   .bk-service too, and what a theme does to a service it does to a provider */
+[data-step="provider"] h3 {
+  margin-bottom: .9rem;
+}
+/* "Any available" comes first and is not one of them */
+.bk-provider[data-any] b {
+  font-weight: 500;
+}
+.bk-providers:has(.bk-provider:not([data-any])) .bk-provider[data-any] {
+  margin-bottom: .35rem;
+}
+/* The service and the provider chosen, as two lines of one box */
+.mb-chosen:not([hidden]) + .mb-chosen {
+  margin-top: -.85rem;
+}

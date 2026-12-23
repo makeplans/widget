@@ -1,4 +1,4 @@
-/* Standard component: the length of a time, the time zone and how many, the last two as lists to choose from.
+/* Standard component: the length of a time, the time zone, how many and the provider, the last three as lists to choose from.
    Colours and corners are the variables from schemes.css. A theme gets it
    with @import, alone or with the rest in standard.css, and can restyle any
    of it in the rules that follow. */
@@ -38,6 +38,16 @@
   font: inherit;
   opacity: 0;
   cursor: pointer;
+}
+/* A provider's name can be long: it is cut where the line ends */
+[data-provider],
+[data-provider] .mb-zone {
+  min-width: 0;
+}
+[data-provider-label] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .mb-zone .mb-chevron {
   color: inherit;

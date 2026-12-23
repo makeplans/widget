@@ -157,9 +157,10 @@ makeplans-booking::part(slot selected) { background: #222; }
 makeplans-booking::part(button) { text-transform: uppercase; }
 ```
 
-The pieces are `card`, `steps`, `heading`, `category`, `service`, `day`, `slot`, `button` (the main
-action), `field` (the inputs), `status` (errors), `resource` and `logo`. The
-chosen day and time are also `selected`. On `<makeplans-slots>` they are
+The pieces are `card`, `steps`, `heading`, `category`, `service`, `provider`
+(one row of the provider step) and `providers` (the rows together), `day`,
+`slot`, `button` (the main action), `field` (the inputs), `status` (errors),
+`resource` and `logo`. The chosen day, time and provider are also `selected`. On `<makeplans-slots>` they are
 `slot` and `more`.
 
 `theme`, `scheme` and `accent` work the same on `<makeplans-slots>`.
@@ -193,6 +194,35 @@ Your own links can say what they are for in the same way:
 
 Widgets for different services can sit on the same page; each keeps its own
 times.
+
+### Letting the visitor choose the provider
+
+A widget without a `resource-id` does what the service is set to do on your
+Makeplans booking site: the three boxes under "Settings for the booking
+site" on the service. Nothing is added to the tag.
+
+| On the service in Makeplans | In the widget |
+|---|---|
+| None of the three | A list on the time step: "Any available" first and chosen, then each provider. |
+| Must select specific resource | The same list without "Any available". The first provider is shown to begin with. |
+| Extra step for selecting resource | A step before the times that lists the providers, with "Any available" first. |
+| Both of those | That step without "Any available". |
+| Hide button for selecting resource, or a service with one provider | No choice. Makeplans picks a free provider. |
+
+The provider chosen is named with the time, on the form and on the
+confirmation, and is who gets the booking. With "Any available" Makeplans
+picks one, by the service's own order of priority, and the confirmation
+names who it was. Where the account has its own word for a resource
+("Hairdresser", "Room"), the step is called that.
+
+The visitor is not asked where the page has already said: with
+`resource-id`, in a popup opened by a link with `data-booking-resource-id`,
+or with `provider="none"`, for a page that shows each provider itself.
+Demo: `demo/resources.html`.
+
+This needs the service's settings from the Makeplans API. Until the API
+gives them, the widget is as before: any free provider, or the one
+`resource-id` names.
 
 **Let the visitor choose the service.** Leave out `service-id` and the form
 starts with a list of your services; choosing one shows its times. Demo:
@@ -299,7 +329,8 @@ There is no waitlist in the widget: a full event can't be chosen.
 | `categories` | Without `service-id`: `false` lists every service at once, also for an account with categories. |
 | `event-template` | For a service with events: `week_calendar` shows them as a week calendar, `month_calendar` as a month calendar, `list` as a list. Without it the service's own setting decides. |
 | `descriptions` | Without `service-id`: `false` lists the services without their descriptions. |
-| `resource-id` | Only this resource of the service. Without it, any free resource. |
+| `resource-id` | Only this resource of the service. Without it, any free resource, or the one the visitor chooses where the service lets them. |
+| `provider` | `none`: the visitor is not asked to choose a provider, whatever the service is set to. |
 | `mode` | `inline` (default) sits in the page. `popup` is a dialog, opened by anything with `data-booking-open`. |
 | `theme` | The whole look: markup and layout. `san-francisco` (default), `copenhagen`, `tokyo` or `berlin`. A name there is no theme of shows the default. |
 | `scheme` | The colours of the theme: `light` (default), `dark`, `auto`, `warm` or `mono`. |
@@ -313,7 +344,7 @@ There is no waitlist in the widget: a full event can't be chosen.
 | `verification` | Only for accounts set to confirm bookings with a link in an email: `link`. See below. |
 | `count` | On `<makeplans-slots>`: how many times to show. Default 3. |
 
-`account`, `service-id`, `event-id`, `category-id`, `categories`, `resource-id`, `events` and `timezone` on
+`account`, `service-id`, `event-id`, `category-id`, `categories`, `resource-id`, `provider`, `events` and `timezone` on
 `<makeplans-booking>`
 can be changed while the page is open: the widget then shows the times of what
 they name. The other attributes are read once, when the widget starts.
@@ -431,7 +462,10 @@ own, a different layout, and a complete, small one to copy from. The parts:
 | `data-next-up` | Optional: an element that offers the next free time, shown whenever `data-picker` is. In it `data-next-time`, `data-next-day` and `data-next-price` are filled in, and a button marked `data-next-slot` chooses that time as a press on it among the times does; it has `aria-pressed` when that is the time chosen. |
 | `data-flow="page"` on any element, `data-state` | Optional: with it the steps of the booking all stay on the page until it is made, not one at a time. Every step says where it is with `data-state`: `done`, `current` or `todo` (also without `data-flow`), and the styles decide what a done one and a coming one show. |
 | `data-continue`, `data-back`, `data-submit`, `data-close`, `data-again` | Buttons. `data-again` starts a new booking after one is through. |
-| `data-when`, `data-zone`, `data-duration`, `data-email`, `data-resource` | Filled with the chosen time, the name of the time zone shown, the length of a time, the email typed and the name of the resource (with `resource-id`). |
+| `data-when`, `data-zone`, `data-duration`, `data-email`, `data-resource` | Filled with the chosen time, the name of the time zone shown, the length of a time, the email typed and the name of the resource (with `resource-id`, or the provider the visitor chose; one inside `data-step="time"` is left empty when the visitor chooses there). |
+| `data-step="provider"`, `data-providers`, `template[data-part="provider"]` | Optional, for a service whose provider is chosen in a step of its own: the step (before `data-step="time"`), where the providers go, and what each is made from: a button marked `data-choose-provider`, or an element with it inside, with `data-title` for the name. `data-any` on `data-providers` holds the text for "any available". In the step, all optional: `data-providers-loading`, and `data-providers-empty` with a button marked `data-providers-retry`, shown when the providers can't be fetched. Once one is chosen, an element marked `data-provider-chosen` is shown, where `data-provider-title` is filled with the name (it holds the text for any in `data-any`) and a button marked `data-change-provider` goes back to the step. |
+| `data-provider`, `<select data-provider-select>`, `data-provider-label` | Optional, for a service whose provider is chosen on the time step: an element shown then, the select the visitor chooses in (with `data-any` holding the text for "any available"), and an element that names the one chosen. |
+| `data-provider-name` | Optional: an element whose text is replaced by the account's own word for a provider, where it has one. On a `select` it is the `aria-label`. |
 | `<select data-zone-select>` | Filled with the time zones to choose from. Optional: without it the times stay in the visitor's zone, or the one `timezone` names. |
 | `data-count`, `<select data-count-select>`, `data-count-label`, `data-count-text` | Optional, for a service that takes several: an element shown then, the select the visitor chooses how many in, and elements that say the number (the latter with the words in `data-label`). |
 | `data-total`, `data-slot-price` | Optional: what the time chosen costs, and (inside the `slot` template, with the time in `data-time`) what a time costs on a day where the times differ in price. |
@@ -466,9 +500,9 @@ each time is made from.
 
 ### Events
 
-On the element, bubbling: `makeplans-booking:open`, `:category` and
-`:service` (the visitor chose one, with `event.detail.categoryId` and
-`serviceId`), `:time` (a time was chosen), `:event` (an event was chosen, with `event.detail.eventId`) and `:booked` (the booking was made, not yet confirmed). On
+On the element, bubbling: `makeplans-booking:open`, `:category`, `:service`
+and `:provider` (the visitor chose one, with `event.detail.categoryId`,
+`serviceId` and `resourceId`, which is `null` for any), `:time` (a time was chosen), `:event` (an event was chosen, with `event.detail.eventId`) and `:booked` (the booking was made, not yet confirmed). On
 `document`: `makeplans-booking:confirmed`, once the booking is confirmed (not
 while it awaits payment or approval), with `event.detail.serviceId`,
 `resourceId` and, for an event, `eventId`. Use them for analytics. Also on `document`:
@@ -553,6 +587,10 @@ src/themes/tokyo/
 
 To make one, copy the folder of the theme nearest to what you want under the
 new name and change the three files. A theme has no code of its own.
+
+`booking.html` has every step (`category`, `service`, `provider`, `time`,
+`details`, `done`) and a template for each part the widget fills in, the
+`provider` part among them: `npm test` names what a theme lacks.
 
 A theme with letters of its own has two things more, as `berlin` does: the
 font files in `fonts/`, with the licence they come under, and
@@ -712,6 +750,13 @@ are changed, the events are listed.
 
 ## Limits
 
+- The visitor chooses the provider only when the API gives the service's
+  settings (`settings` on a service), which it does not do yet. A page's own
+  markup needs the step or the list for it: with only one of them, that one
+  is used for either setting, and with neither Makeplans picks the provider.
+- A provider is a name: the API has no picture or description of one. How
+  many ("Extra step for selecting count") is a list on the time step, not a
+  step of its own.
 - An account that confirms with a link has to say so (`verification="link"`);
   the API does not tell a link from a code.
 - The list of services shows the service's standard price. A price that

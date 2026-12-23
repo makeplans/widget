@@ -60,7 +60,7 @@
 .bk-steps li:not([hidden]) ~ li::before {
   content: none;
 }
-.bk-steps:has([data-for="category"]:not([hidden]), [data-for="service"]:not([hidden])) li:not(.is-current) {
+.bk-steps:has([data-for="category"]:not([hidden]), [data-for="service"]:not([hidden]), [data-for="provider"]:not([hidden])) li:not(.is-current) {
   font-size: inherit;
 }
 .bk-steps b {
@@ -78,6 +78,10 @@
 }
 .bk-main h3 {
   margin-bottom: 1rem;
+}
+/* The list of providers, over the month: the line is not there when the list is not */
+.bk-who:has(> [data-provider][hidden]) {
+  display: none;
 }
 .bk-pick {
   display: grid;

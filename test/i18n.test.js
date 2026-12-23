@@ -42,8 +42,8 @@ test('every theme has what the widget needs', () => {
     for (const file of ['booking.html', 'booking.css', 'slots.css']) assert.ok(has('themes/' + name + '/' + file), name + ': ' + file);
     const html = src('themes/' + name + '/booking.html');
     assert.match(html, /^<\w+ class="([^"]* )?mb-card[ "]/, name + ': its outermost element is .mb-card');
-    for (const step of ['category', 'service', 'time', 'details', 'done']) assert.ok(html.includes('data-step="' + step + '"'), name + ': the step ' + step);
-    for (const part of ['category', 'service', 'event', 'day', 'slot']) assert.ok(html.includes('<template data-part="' + part + '"'), name + ': the part ' + part);
+    for (const step of ['category', 'service', 'provider', 'time', 'details', 'done']) assert.ok(html.includes('data-step="' + step + '"'), name + ': the step ' + step);
+    for (const part of ['category', 'service', 'provider', 'event', 'day', 'slot']) assert.ok(html.includes('<template data-part="' + part + '"'), name + ': the part ' + part);
     assert.ok(html.includes('data-logo'), name + ': the logo');
   }
 });

@@ -83,6 +83,18 @@
 // GET /categories?parent_id=…. A service that is in no category is not
 // offered when the categories are.
 //
+// A service with several providers (the resources that offer it) says in
+// its settings how the visitor chooses one, as on the account's booking
+// site: in a step before the times ([data-step="provider"], which lists
+// them in [data-providers], each made from template[data-part="provider"]),
+// or in a list on the time step (<select data-provider-select> in an
+// element marked data-provider), with "any available" among them or
+// without. Not at all when the service says so or has one provider, when
+// the API doesn't give the settings, with resource-id, in a popup a link
+// opened for one provider, or with provider="none": Makeplans then picks
+// one. The account's own word for a provider (resource_title in
+// GET /client) is written where the markup says data-provider-name.
+//
 // The form asks for what the account's booking form asks for: form_fields
 // in GET /client (or on the service, when it has a form of its own) lists
 // the fields, each with its label, type, whether it is required and where
@@ -128,8 +140,9 @@
 // link has been clicked. An element marked data-via="email" or "sms" shows
 // for that way of sending.
 //
-// Fires makeplans-booking:open, :category and :service (one was chosen, with
-// detail.categoryId and detail.serviceId), :time and :booked (bubbling), and
+// Fires makeplans-booking:open, :category, :service and :provider (one was
+// chosen, with detail.categoryId, detail.serviceId and detail.resourceId,
+// which is null for any), :time and :booked (bubbling), and
 // makeplans-booking:confirmed on the document once the booking is confirmed
 // (not while it awaits payment or approval), with detail.serviceId and
 // detail.resourceId, and makeplans-booking:zone on the document when the
@@ -493,6 +506,38 @@ function bookingServiceInfo(cfg) {
   return bookingServiceInfos[key];
 }
 
+// How the visitor chooses the provider of a service, as the service's
+// settings say it for the account's booking site: {mode, any}. The mode is
+// 'none' (Makeplans picks one), 'optional' or 'required' (a list on the time
+// step, with or without "any available") or 'step' (a step before the
+// times); `any` is whether "any available" is offered. Null for a service
+// the API gives no settings of.
+function bookingProviderMode(service) {
+  var settings = service && service.settings;
+  if (!settings || typeof settings !== 'object') return null;
+  var on = function(name) { return [true, 1, '1', 'true'].indexOf(settings[name]) >= 0; };
+  if (on('hide_resources')) return {mode: 'none', any: false};
+  var any = !on('hide_all_available');
+  return {mode: on('select_resource') ? 'step' : (any ? 'optional' : 'required'), any: any};
+}
+
+// The providers of a service as [{id, title}], the id being the resource's:
+// in the order the API has them, which is by name. Fetched once.
+var bookingProviderLists = {};
+function bookingProviders(cfg) {
+  var key = cfg.api + ' ' + cfg.service;
+  if (!bookingProviderLists[key]) {
+    bookingProviderLists[key] = bookingClient(cfg).providers(cfg.service).then(function(providers) {
+      return providers.map(function(provider) {
+        var resource = provider.resource || {};
+        return {id: parseInt(provider.resource_id || resource.id, 10) || null, title: resource.title || ''};
+      }).filter(function(provider) { return provider.id; });
+    });
+    bookingProviderLists[key].catch(function() { delete bookingProviderLists[key]; });
+  }
+  return bookingProviderLists[key];
+}
+
 // The account's top-level categories, or those inside the category
 // `parent`, for a widget that starts with categories. Only what the answer
 // has on that level counts, should a server ignore parent_id and answer
@@ -611,8 +656,8 @@ function bookingStoreFor(cfg) {
           delete bookingTimes[times];
         });
         this.limits(cfg);
-        // The resource's name, for [data-resource]
-        if (cfg.resource) bookingClient(cfg).resource(cfg.resource).then(function(resource) {
+        // The resource's name, for [data-resource], unless the list of providers has said
+        if (cfg.resource && !store.title) bookingClient(cfg).resource(cfg.resource).then(function(resource) {
           store.set({title: resource.title || ''});
         }, function() {});
       }
@@ -837,8 +882,9 @@ function bookingTaken(store, slot, resource) {
 // slots}}, i18n}) is added by the build. A theme's outermost element is .mb-card,
 // and its optional form fields are marked data-field. Its pieces carry the
 // part names a page can style with ::part(): card, steps, heading, day,
-// slot, category, service, button, field, status, resource and logo; the
-// chosen day, time, category and service are also part "selected".
+// slot, category, service, provider, providers, button, field, status,
+// resource and logo; the chosen day, time, category, service and provider
+// are also part "selected".
 // The ready-made widget's i18n in `language`, English where a key is missing
 function bookingI18n(language) {
   return Object.assign({}, bookingTheme.i18n.en, bookingTheme.i18n[bookingSpoken(language)]);
@@ -1040,7 +1086,7 @@ function bookingThemed(el) {
 class MakeplansBooking extends HTMLElement {
   // A change to one of these, once the widget has started, shows the times of
   // what it now names
-  static observedAttributes = ['account', 'service-id', 'event-id', 'category-id', 'categories', 'resource-id', 'timezone', 'event-template'];
+  static observedAttributes = ['account', 'service-id', 'event-id', 'category-id', 'categories', 'resource-id', 'provider', 'timezone', 'event-template'];
 
   connectedCallback() {
     if (!this.isConnected) return;
@@ -1107,6 +1153,9 @@ class MakeplansBooking extends HTMLElement {
       else if (button.hasAttribute('data-continue')) { if (self.elsewhere) self.handoff(); else self.go('details'); }
       else if (button.hasAttribute('data-back')) self.go('time');
       else if (button.hasAttribute('data-service') || button.hasAttribute('data-choose')) self.pick(button.getAttribute('data-key'));
+      else if (button.hasAttribute('data-choose-provider')) { self.chooseProvider(button.getAttribute('data-key')); self.focusStep(); }
+      else if (button.hasAttribute('data-change-provider')) self.go('provider');
+      else if (button.hasAttribute('data-providers-retry')) { self.providers = null; self.load(); }
       else if (button.hasAttribute('data-category')) self.narrow(button.getAttribute('data-key'));
       else if (button.hasAttribute('data-change-category')) self.go('category');
       else if (button.hasAttribute('data-category-up')) self.up();
@@ -1133,6 +1182,7 @@ class MakeplansBooking extends HTMLElement {
     this.root.addEventListener('change', function(event) {
       if (event.target.hasAttribute('data-zone-select')) bookingSetZone(event.target.value);
       if (event.target.hasAttribute('data-count-select') || event.target.hasAttribute('data-seats-select')) self.store.recount(event.target.value);
+      if (event.target.hasAttribute('data-provider-select')) self.chooseProvider(event.target.value);
     });
 
     this.root.addEventListener('input', function(event) {
@@ -1184,8 +1234,17 @@ class MakeplansBooking extends HTMLElement {
     }
     // How the events are shown is this element's own; the events are the same
     if (name === 'event-template') return this.render();
+    // Whether the visitor chooses the provider: one they chose is let go of
+    if (name === 'provider') {
+      var begun = this.state !== 'idle' || this.listState !== 'idle' || !!this.providers;
+      this.providerChosen = false;
+      if (!this.providerFromLink) this.use(this.getAttribute('resource-id'));
+      this.render();
+      if (this.isConnected && begun) this.load();
+      return;
+    }
     var cfg = bookingConfig(this);
-    var loaded = this.state !== 'idle' || this.listState !== 'idle';
+    var loaded = this.state !== 'idle' || this.listState !== 'idle' || !!this.providers;
     // Another resource of the service the visitor chose is still that service
     if (name === 'resource-id' && this.choosing && !cfg.service) {
       cfg.service = this.cfg.service;
@@ -1219,6 +1278,10 @@ class MakeplansBooking extends HTMLElement {
     this.trail = []; // the categories chosen on the way down to it
     this.leaf = null; // the category whose services are listed
     this.asked = null;
+    this.providers = null; // how the provider of the service is chosen, and which there are
+    this.providerChosen = false; // the visitor has chosen one in the provider step ("any" is a choice)
+    this.providerFromLink = false; // a link opened the widget for one provider
+    this.wantedTime = null; // a time a link named, kept until the provider is chosen
     if (this.choosing && !this.root.querySelector('[data-step="service"]')) console.error('<makeplans-booking> has no service-id, and its markup has no [data-step="service"] to choose one in.');
   }
 
@@ -1320,7 +1383,7 @@ class MakeplansBooking extends HTMLElement {
         self.trail.push(item);
         self.levels.push(inside);
       }
-      self.join(Object.assign({}, self.cfg, {category: inside.length ? null : item.id, service: null}));
+      self.join(self.configForService(null, {category: inside.length ? null : item.id}));
       self.step = inside.length ? 'category' : 'service';
       var loading = self.load();
       self.render();
@@ -1337,10 +1400,20 @@ class MakeplansBooking extends HTMLElement {
     this.go('category');
   }
 
+  // What the element is set to for another service (null: none yet). A
+  // provider the visitor chose was one of the service left, and is let go
+  // of; one the page named stays.
+  configForService(service, more) {
+    var cfg = Object.assign({}, this.cfg, {service: service}, more);
+    if (this.canChooseProvider()) cfg.resource = null;
+    this.providerChosen = false;
+    return cfg;
+  }
+
   // The service the visitor chose in the list, or a link named: on to its times
   pick(service) {
     service = parseInt(service, 10);
-    if (service !== this.cfg.service) this.join(Object.assign({}, this.cfg, {service: service}));
+    if (service !== this.cfg.service) this.join(this.configForService(service));
     this.store.restart();
     this.step = 'time';
     this.dispatchEvent(new CustomEvent('makeplans-booking:service', {bubbles: true, detail: {serviceId: service}}));
@@ -1360,6 +1433,16 @@ class MakeplansBooking extends HTMLElement {
     if (this.sorted && !this.cfg.category && !this.cfg.service) return Promise.resolve();
     var listed = this.choosing ? this.list() : null;
     if (!this.cfg.service && !this.cfg.event) return Promise.resolve(listed).then(function() { if (self.cfg.service) return self.load(); });
+    // How the provider is chosen, where the visitor may: the service says.
+    // In a step of its own the times wait for the choice; where one must be
+    // chosen in the list, the first is to begin with.
+    if (this.cfg.service && !this.cfg.event && this.canChooseProvider()) {
+      var found = this.providers;
+      if (!found || found.key !== this.cfg.api + ' ' + this.cfg.service || !found.settled) return this.loadProviders().then(function() { return self.load(); });
+      var how = this.providerMode();
+      if (how === 'step' && !this.providerChosen) return Promise.resolve();
+      if (how === 'required' && !found.list.some(function(provider) { return provider.id === self.cfg.resource; })) this.showProvider(found.list[0]);
+    }
     // Its own promise, which is done when this element has drawn what came
     if (this.state === 'loading' || this.state === 'ready') return this.loading;
     this.state = 'loading';
@@ -1378,6 +1461,108 @@ class MakeplansBooking extends HTMLElement {
       self.render();
     });
     return this.loading;
+  }
+
+  // Whether the visitor may choose the provider here: not where the page has
+  // named one (resource-id, or a link that opened the widget for one) or
+  // has said provider="none"
+  canChooseProvider() {
+    return !this.providerFromLink && !this.hasAttribute('resource-id') && this.getAttribute('provider') !== 'none';
+  }
+
+  // How the visitor chooses the provider of the service shown: 'step',
+  // 'optional', 'required', or 'none' when they don't
+  providerMode() {
+    var found = this.providers;
+    if (!found || !found.mode || found.key !== this.cfg.api + ' ' + this.cfg.service || !this.canChooseProvider()) return 'none';
+    return found.mode;
+  }
+
+  // Finds out how the provider of the service is chosen, and which there
+  // are: the service's settings say how, and its providers are asked for
+  // only when the visitor is to choose. With one provider, or none, there is
+  // nothing to choose. Resolves when it is known, or can't be.
+  loadProviders() {
+    var self = this;
+    var cfg = this.cfg;
+    var key = cfg.api + ' ' + cfg.service;
+    if (this.providers && this.providers.key === key) return this.providers.ready;
+    var mine = this.providers = {key: key, mode: null, any: false, list: null, failed: false, settled: false, ready: null};
+    // The times are asked for meanwhile, as they are without this: they are
+    // the service's, whichever provider is shown
+    if (bookingServiceKinds[key] !== 'attendance' && this.store.kind !== 'event') this.store.fetch(cfg).catch(function() {});
+    // The page's own markup has a step for it, a list, both or neither: the
+    // way the service asks for where there is a place for it, else the other
+    var stepped = !!this.root.querySelector('[data-step="provider"]') && !!this.root.querySelector('template[data-part="provider"]');
+    var listed = !!this.root.querySelector('select[data-provider-select]');
+    mine.ready = bookingServiceInfo(cfg).then(function(info) {
+      var said = info && info.booking_type !== 'attendance' ? bookingProviderMode(info) : null;
+      if (!said || said.mode === 'none' || (!stepped && !listed)) return;
+      var mode = said.mode === 'step' ? (stepped ? 'step' : (said.any ? 'optional' : 'required')) : (listed ? said.mode : 'step');
+      // The step is shown while its providers are fetched
+      if (mode === 'step' && self.providers === mine) {
+        mine.mode = 'step';
+        mine.any = said.any;
+        self.render();
+      }
+      return bookingProviders(cfg).then(function(list) {
+        mine.list = list;
+        mine.mode = list.length > 1 ? mode : null;
+        mine.any = said.any;
+      }, function() {
+        // The step says so, with a way to try again; a list is left out
+        mine.failed = mode === 'step';
+        mine.mode = mine.failed ? 'step' : null;
+        mine.any = said.any;
+      });
+    }).then(function() {
+      mine.mode = mine.mode || 'none';
+      mine.list = mine.list || [];
+      mine.settled = true;
+      if (self.providers === mine) self.render();
+    });
+    return mine.ready;
+  }
+
+  // Shows the times of `provider`, which the visitor did not choose
+  showProvider(provider) {
+    this.use(provider.id);
+    if (!this.store.title) this.store.title = provider.title;
+  }
+
+  // The provider the visitor chose (nothing: any of them): on to its times.
+  // The times are the service's and already fetched, so they are there at
+  // once, for as many as were asked for and from the day that was shown.
+  chooseProvider(resource) {
+    var self = this;
+    var found = this.providers || {list: []};
+    resource = parseInt(resource, 10) || null;
+    var was = this.store;
+    var day = this.day;
+    var time = (was.slot && was.slot.id) || this.wantedTime;
+    this.wantedTime = null;
+    this.providerChosen = true;
+    this.use(resource);
+    var store = this.store;
+    if (store !== was) {
+      var named = (found.list || []).filter(function(provider) { return provider.id === resource; })[0];
+      if (named && !store.title) store.title = named.title;
+      if ((store.count || null) !== (was.count || null) || (store.from || null) !== (was.from || null)) {
+        store.count = was.count;
+        store.from = was.from;
+        if (store.request) store.reload();
+      }
+      this.day = day;
+    }
+    this.step = 'time';
+    this.dispatchEvent(new CustomEvent('makeplans-booking:provider', {bubbles: true, detail: {resourceId: resource}}));
+    var loading = this.load().then(function() {
+      // The time that was chosen stays chosen where this provider has it too
+      var same = time && self.store === store && !store.slot && (store.slots || []).filter(function(slot) { return slot.id === time; })[0];
+      if (same) store.set({slot: same});
+    });
+    this.render();
+    return loading;
   }
 
   // An element for one event (event-id) follows the rules of the event's
@@ -1408,6 +1593,8 @@ class MakeplansBooking extends HTMLElement {
       var first = self.terms === undefined;
       self.currency = account && account.currency;
       self.terms = !!(account && account.require_terms_acceptance);
+      // The account's own word for a provider: "Hairdresser", "Room"
+      self.providerName = (account && typeof account.resource_title === 'string' && account.resource_title.trim()) || '';
       if (first && self.terms && !self.root.querySelector('form [name="terms_accepted"]')) console.error('<makeplans-booking>: the account requires its terms accepted, and the form has no checkbox named terms_accepted.');
       // Confirmed with BankID or Vipps, which is done on the account's booking site
       self.elsewhere = !!account && ['id_porten', 'vipps'].indexOf(account.verification_method) >= 0;
@@ -1474,8 +1661,15 @@ class MakeplansBooking extends HTMLElement {
   open(time, resource, service) {
     var self = this;
     service = this.choosing && parseInt(service, 10);
-    if (service && service !== this.cfg.service) this.join(Object.assign({}, this.cfg, {service: service}));
-    this.use(resource || this.getAttribute('resource-id'));
+    if (service && service !== this.cfg.service) this.join(this.configForService(service));
+    // A provider the link names is the page's choice, as resource-id is.
+    // Without one, a provider the visitor chose here earlier is still chosen.
+    resource = parseInt(resource, 10) || null;
+    if (resource || !this.providerChosen) {
+      this.providerFromLink = !!resource;
+      this.providerChosen = false;
+      this.use(resource || this.getAttribute('resource-id'));
+    }
     this.store.restart();
     if (this.mode === 'popup' && !this.host.open) {
       this.host.showModal();
@@ -1495,13 +1689,38 @@ class MakeplansBooking extends HTMLElement {
       this.render();
       return this.focusStep();
     }
-    loading.then(function() {
+    var begin = function() {
       var slot = (self.store.slots || []).find(function(s) { return s.id === time; });
       if (slot && (self.store.kind !== 'event' || bookingOpen(self.store, slot))) {
         self.step = 'details';
         self.store.set({slot: slot});
       }
       self.focusStep();
+    };
+    loading.then(function() {
+      // The time is one of any provider's. Where the provider is chosen in a
+      // step first, any of them is the choice when that can be chosen; when
+      // one must be, the time is kept for the provider the visitor chooses.
+      // Where one must be chosen in the list and the one shown doesn't have
+      // the time, a provider that has it is shown
+      var has = function(s) { return s.id === time; };
+      if (self.providerMode() === 'required' && !self.providerChosen && !(self.store.slots || []).some(has)) {
+        return self.store.fetch(self.cfg).then(function(items) {
+          var raw = items.filter(function(item) { return item.timestamp === time; })[0];
+          var free = (raw && raw.available_resources) || [];
+          var other = self.providers.list.filter(function(provider) { return free.indexOf(provider.id) >= 0; })[0];
+          if (!other) return begin();
+          self.showProvider(other);
+          return self.load().then(begin);
+        }, begin);
+      }
+      if (self.providerMode() !== 'step' || self.providerChosen) return begin();
+      if (!self.providers.any) {
+        self.wantedTime = time;
+        return self.focusStep();
+      }
+      self.providerChosen = true;
+      return self.load().then(begin);
     });
   }
 
@@ -1564,6 +1783,7 @@ class MakeplansBooking extends HTMLElement {
     if (this.sorting && !this.cfg.service && (!this.categories || (this.sorted && !this.cfg.category))) return 'category';
     if (this.sorted && this.step === 'category') return 'category';
     if (this.choosing && !this.single && (!this.cfg.service || this.step === 'service')) return 'service';
+    if (this.providerMode() === 'step' && (!this.providerChosen || this.step === 'provider')) return 'provider';
     return this.step === 'details' && this.store.slot ? 'details' : 'time';
   }
 
@@ -1589,7 +1809,7 @@ class MakeplansBooking extends HTMLElement {
     // the only one of a category is, with the way back to the categories
     var named = this.choosing && this.cfg.service && (!this.single || this.sorted);
     this.root.querySelectorAll('[data-service-title]').forEach(function(el) { el.textContent = chosen && named ? chosen.title : ''; });
-    this.part('service-chosen').hidden = !named;
+    this.root.querySelectorAll('[data-service-chosen]').forEach(function(el) { el.hidden = !named; });
     this.root.querySelectorAll('[data-category-title]').forEach(function(el) { el.textContent = self.sorted && category ? category.title : ''; });
     this.part('category-chosen').hidden = !this.sorted || !category;
     this.part('category-parent').hidden = !above;
@@ -1641,6 +1861,63 @@ class MakeplansBooking extends HTMLElement {
     });
   }
 
+  // The providers to choose from, in the step or in the list on the time
+  // step, and the name of the one chosen wherever the markup has a place
+  // for it
+  renderProviders() {
+    var self = this;
+    var found = this.providers || {};
+    var mode = this.providerMode();
+    var list = (mode !== 'none' && found.list) || [];
+    var any = mode !== 'none' && found.any;
+    var chosen = list.filter(function(provider) { return provider.id === self.cfg.resource; })[0] || null;
+    // The account's word for a provider, where it has one, in place of the widget's
+    this.root.querySelectorAll('[data-provider-name]').forEach(function(el) {
+      var select = el.matches('select');
+      if (!el.hasAttribute('data-text')) el.setAttribute('data-text', select ? el.getAttribute('aria-label') || '' : el.textContent);
+      var text = self.providerName || el.getAttribute('data-text');
+      if (select) el.setAttribute('aria-label', text); else el.textContent = text;
+    });
+    // What "any of them" is called, as the element that shows it says in data-any
+    var called = function(el, provider) { return provider ? provider.title : (el.getAttribute('data-any') || ''); };
+    var stepped = mode === 'step';
+    this.root.querySelectorAll('[data-provider-chosen]').forEach(function(el) { el.hidden = !stepped || !self.providerChosen; });
+    this.root.querySelectorAll('[data-provider-title]').forEach(function(el) { el.textContent = stepped && self.providerChosen ? called(el, chosen) : ''; });
+    this.part('providers-loading').hidden = !stepped || !!found.list || found.failed;
+    this.part('providers').hidden = !stepped || !found.list || found.failed;
+    this.part('providers-empty').hidden = !stepped || !found.failed;
+    var rows = this.part('providers');
+    if (stepped && found.list && this.root.querySelector('template[data-part="provider"]')) {
+      this.fill(rows, 'provider', (any ? [null] : []).concat(list), function(node, provider) {
+        // The template is the button itself, or has it inside
+        var button = node.matches('[data-choose-provider]') ? node : node.querySelector('[data-choose-provider]') || node;
+        var title = node.querySelector('[data-title]') || button;
+        var current = self.providerChosen && provider === chosen;
+        button.setAttribute('data-key', provider ? provider.id : '');
+        title.textContent = called(rows, provider);
+        node.toggleAttribute('data-any', !provider);
+        if (current) button.setAttribute('aria-current', 'true');
+        [node, button].forEach(function(el) {
+          if (el.hasAttribute('part')) el.part.toggle('selected', current);
+        });
+      });
+    }
+    // In the list on the time step
+    var select = this.root.querySelector('select[data-provider-select]');
+    var listed = !!select && (mode === 'optional' || mode === 'required');
+    this.part('provider').hidden = !listed;
+    if (!listed) return;
+    var sign = (any ? 'any ' : '') + list.map(function(provider) { return provider.id + ' ' + provider.title; }).join('|');
+    if (select.getAttribute('data-list') !== sign) {
+      select.setAttribute('data-list', sign);
+      select.replaceChildren.apply(select, (any ? [new Option(called(select, null), '')] : []).concat(list.map(function(provider) {
+        return new Option(provider.title, provider.id);
+      })));
+    }
+    select.value = chosen ? chosen.id : '';
+    this.part('provider-label').textContent = called(select, chosen);
+  }
+
   // Replaces the children of `parent` with one clone of the template per
   // item, keeping keyboard focus on the item it was on
   fill(parent, part, items, setup) {
@@ -1659,7 +1936,7 @@ class MakeplansBooking extends HTMLElement {
     var self = this;
     var slot = this.store.slot;
     var step = this.current();
-    var steps = (this.sorted ? ['category'] : []).concat(this.choosing && !this.single ? ['service'] : [], ['time', 'details', 'done']);
+    var steps = (this.sorted ? ['category'] : []).concat(this.choosing && !this.single ? ['service'] : [], this.providerMode() === 'step' ? ['provider'] : [], ['time', 'details', 'done']);
     // Until the categories are there, the step line is the one without them
     var place = function(name) { return steps.indexOf(name === 'category' && !self.sorted ? 'service' : name); };
 
@@ -1687,6 +1964,7 @@ class MakeplansBooking extends HTMLElement {
       if (at === now) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
     });
     this.renderServices();
+    this.renderProviders();
     this.part('status').textContent = this.message;
     this.part('status').hidden = !this.message;
 
@@ -1770,7 +2048,13 @@ class MakeplansBooking extends HTMLElement {
     var verify = this.part('verify');
     verify.disabled = !!this.verifying;
     verify.textContent = verify.getAttribute(this.verifying ? 'data-sending' : 'data-label');
-    this.root.querySelectorAll('[data-resource]').forEach(function(el) { el.textContent = self.cfg.resource ? self.store.title : ''; });
+    // The provider by name: the one shown, or after a booking for any of
+    // them, the one Makeplans picked. On the time step it is named where it
+    // was chosen, when the visitor chose it.
+    var chooses = this.providerMode() !== 'none';
+    var given = chooses && !this.cfg.resource && booking && (this.providers.list || []).filter(function(provider) { return provider.id === booking.resource_id; })[0];
+    var provider = this.cfg.resource ? this.store.title : (given ? given.title : '');
+    this.root.querySelectorAll('[data-resource]').forEach(function(el) { el.textContent = chooses && el.closest('[data-step="time"]') ? '' : provider; });
     this.root.querySelectorAll('[data-email]').forEach(function(el) { el.textContent = self.store.fields[via === 'sms' ? 'phonenumber' : 'email'] || ''; });
     // "Add to calendar" is the booking as a calendar file from Makeplans
     if (this.store.booking) this.part('calendar').href = bookingClient(this.cfg).calendarUrl(this.store.booking.id, this.store.booking.token);
