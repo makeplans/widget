@@ -20,12 +20,12 @@ fs.readdirSync(path.join(__dirname, 'src', 'themes'), {withFileTypes: true}).fil
   ['booking.html', 'booking.css', 'slots.css'].forEach(file => { if (!has(file)) throw new Error('The theme ' + name + ' has no ' + file); });
   themes[name] = {html: src('themes/' + name + '/booking.html').replace(/\n\s*/g, ''), css: css(src('themes/' + name + '/booking.css')), slots: css(src('themes/' + name + '/slots.css'))};
 });
-// Every src/texts/<language>.json is a language the widget has
-const texts = {};
-fs.readdirSync(path.join(__dirname, 'src', 'texts')).filter(file => file.endsWith('.json')).sort().forEach(file => {
-  texts[file.replace('.json', '')] = JSON.parse(src('texts/' + file));
+// Every src/i18n/<language>.json is a language the widget has
+const i18n = {};
+fs.readdirSync(path.join(__dirname, 'src', 'i18n')).filter(file => file.endsWith('.json')).sort().forEach(file => {
+  i18n[file.replace('.json', '')] = JSON.parse(src('i18n/' + file));
 });
-const theme = 'var bookingTheme = ' + JSON.stringify({schemes: css(src('schemes.css')), base: css(src('base.css')), themes: themes, texts: texts}) + ';';
+const theme = 'var bookingTheme = ' + JSON.stringify({schemes: css(src('schemes.css')), base: css(src('base.css')), themes: themes, i18n: i18n}) + ';';
 
 // One scope for all the files, as they name each other's functions directly
 const bundle = parts => '(function() {\n' + parts.join('\n') + '\n})();\n';

@@ -9,7 +9,7 @@
 //    and times by cloning the <template data-part> elements. The page styles
 //    it. A part the page leaves out is skipped.
 // 2. Empty. The widget then draws itself in a shadow root, in the page's
-//    language (src/texts/), and two attributes choose how:
+//    language (src/i18n/), and two attributes choose how:
 //    theme: the markup and layout, one of the folders in src/themes/. So
 //      far only "san-francisco" (default).
 //    scheme: the colours and styling, one of the blocks in schemes.css: light
@@ -170,12 +170,12 @@ function bookingLanguage(el) {
   }
   return tag || bookingTag(navigator.language);
 }
-// The language of the texts for `language`: its own where src/texts/ has it,
+// The language of the i18n for `language`: its own where src/i18n/ has it,
 // else English
 function bookingSpoken(language) {
   var lang = String(language || 'en').toLowerCase().split('-')[0];
   if (lang === 'nn') lang = 'nb';
-  return typeof bookingTheme !== 'undefined' && bookingTheme.texts[lang] ? lang : 'en';
+  return typeof bookingTheme !== 'undefined' && bookingTheme.i18n[lang] ? lang : 'en';
 }
 // Says of `el`, which holds the widget's texts, which language they are in
 // and which way they read: the page around it may be in another
@@ -834,14 +834,14 @@ function bookingTaken(store, slot, resource) {
 
 // The widget's own markup and styles in a shadow root, for an element the
 // page left empty. bookingTheme ({schemes, base, themes: {name: {html, css,
-// slots}}, texts}) is added by the build. A theme's outermost element is .mb-card,
+// slots}}, i18n}) is added by the build. A theme's outermost element is .mb-card,
 // and its optional form fields are marked data-field. Its pieces carry the
 // part names a page can style with ::part(): card, steps, heading, day,
 // slot, category, service, button, field, status, resource and logo; the
 // chosen day, time, category and service are also part "selected".
-// The ready-made widget's texts in `language`, English where one is missing
-function bookingTexts(language) {
-  return Object.assign({}, bookingTheme.texts.en, bookingTheme.texts[bookingSpoken(language)]);
+// The ready-made widget's i18n in `language`, English where a key is missing
+function bookingI18n(language) {
+  return Object.assign({}, bookingTheme.i18n.en, bookingTheme.i18n[bookingSpoken(language)]);
 }
 
 // accent="#rrggbb" as the scheme's main colour. Text on it is white or near
@@ -892,7 +892,7 @@ function bookingLogo(el, root) {
 var bookingOwnLabels = {name: 'name', email: 'email', phone_number: 'phone', notes: 'notes'};
 var bookingAutofill = {name: 'name', email: 'email', phone_number: 'tel', street: 'street-address', postal_code: 'postal-code', city: 'address-level2', state: 'address-level1', country_code: 'country', date_of_birth: 'bday'};
 var bookingCountries = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW';
-function bookingField(entry, texts, language) {
+function bookingField(entry, i18n, language) {
   var name = entry && entry.name;
   var own = !entry.custom;
   // The terms and the number of people have their own places; a hidden field has nothing to ask
@@ -900,7 +900,7 @@ function bookingField(entry, texts, language) {
   var label = document.createElement('label');
   var span = document.createElement('span');
   var error = document.createElement('small');
-  var text = (own && texts[bookingOwnLabels[name]]) || entry.label || name;
+  var text = (own && i18n[bookingOwnLabels[name]]) || entry.label || name;
   var field;
   var option = function(value, said) { return new Option(said === undefined ? value : said, value); };
   if (own && name === 'country_code') {
@@ -925,7 +925,7 @@ function bookingField(entry, texts, language) {
     if (field.type === 'email') {
       field.pattern = '[^@\\s]+@[^@\\s]+\\.[^@\\s]+';
       field.inputMode = 'email';
-      error.setAttribute('data-invalid', texts.email_invalid);
+      error.setAttribute('data-invalid', i18n.email_invalid);
     }
   }
   // The phone number keeps the name it has in a form without form_fields
@@ -934,7 +934,7 @@ function bookingField(entry, texts, language) {
   if (own && bookingAutofill[name]) field.autocomplete = bookingAutofill[name];
   error.hidden = true;
   error.setAttribute('data-error', '');
-  error.setAttribute('data-required', texts.required);
+  error.setAttribute('data-required', i18n.required);
   span.textContent = text;
   label.className = 'bk-field';
   label.setAttribute('data-field', name);
@@ -945,7 +945,7 @@ function bookingField(entry, texts, language) {
     field.setAttribute('part', 'field');
     if (!entry.required && text.indexOf('(') < 0) {
       var em = document.createElement('em');
-      em.textContent = '(' + texts.optional + ')';
+      em.textContent = '(' + i18n.optional + ')';
       span.append(' ', em);
     }
     label.append(span, field, error);
@@ -978,12 +978,12 @@ function bookingThemeOf(el) {
 }
 
 function bookingThemed(el) {
-  var texts = bookingTexts(el.language);
+  var i18n = bookingI18n(el.language);
   var escape = function(text) {
     return text.replace(/[&<>"]/g, function(c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; });
   };
   var theme = bookingThemeOf(el);
-  var html = theme.html.replace(/\{(\w+)\}/g, function(all, key) { return key in texts ? escape(texts[key]) : all; });
+  var html = theme.html.replace(/\{(\w+)\}/g, function(all, key) { return key in i18n ? escape(i18n[key]) : all; });
   var root = el.attachShadow({mode: 'open'});
   root.innerHTML = html;
   bookingStyles(root, bookingTheme.schemes + bookingTheme.base + theme.css);
@@ -997,16 +997,16 @@ function bookingThemed(el) {
     var required = asked[label.getAttribute('data-field')];
     if (required === undefined) return label.remove();
     label.querySelector('[name]').required = required;
-    if (!required) label.querySelector('span').insertAdjacentHTML('beforeend', ' <em>(' + escape(texts.optional) + ')</em>');
+    if (!required) label.querySelector('span').insertAdjacentHTML('beforeend', ' <em>(' + escape(i18n.optional) + ')</em>');
   });
 
   if (el.getAttribute('mode') === 'popup') {
     var dialog = document.createElement('dialog');
     dialog.className = 'mb-host';
-    dialog.setAttribute('aria-label', texts.title);
+    dialog.setAttribute('aria-label', i18n.title);
     bookingSpeak(dialog, el.language);
     dialog.appendChild(root.querySelector('.mb-card'));
-    dialog.firstChild.insertAdjacentHTML('beforeend', '<button type="button" class="mb-close" data-close aria-label="' + escape(texts.close) +
+    dialog.firstChild.insertAdjacentHTML('beforeend', '<button type="button" class="mb-close" data-close aria-label="' + escape(i18n.close) +
       '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>');
     root.appendChild(dialog);
     // The page behind the popup stays put
@@ -1405,13 +1405,13 @@ class MakeplansBooking extends HTMLElement {
     var sign = JSON.stringify(entries);
     if (sign === this.shaped) return;
     this.shaped = sign;
-    var texts = bookingTexts(self.language);
+    var i18n = bookingI18n(self.language);
     var form = this.root.querySelector('form');
     var before = form.querySelector('[data-terms]') || form.querySelector('[data-submit]');
     form.querySelectorAll('[data-field]').forEach(function(label) { label.remove(); });
     this.places = {}; // where each field's value goes in the booking, by the field's name
     entries.forEach(function(entry) {
-      var label = bookingField(entry, texts, self.language);
+      var label = bookingField(entry, i18n, self.language);
       if (!label) return;
       self.places[label.querySelector('[name]').name] = entry;
       form.insertBefore(label, before);

@@ -479,7 +479,7 @@ examples.
 
 ```
 npm run build   # dist/ from src/
-npm test        # builds, then tests the texts and the built file
+npm test        # builds, then tests the i18n, the themes and the built file
 ```
 
 No dependencies but the client. The elements are tested in a browser: open
@@ -499,8 +499,8 @@ page is this README in a layout of its own.
 - `src/schemes.css`: the colour schemes, as variables only.
 - `src/base.css`: the styles every theme gets, before its own.
 - `src/themes/<name>/`: a theme, one folder for each. See below.
-- `src/texts/<language>.json`: the texts, one file for each language, with
-  the same keys in all of them. `{key}` in a theme is a text. A new text
+- `src/i18n/<language>.json`: the i18n, one file for each language, with
+  the same keys in all of them. `{key}` in a theme is an i18n key. A new key
   goes into every file in the same change (`en.json` first: the tests then
   name the languages that lack it), and a new file is a new language.
 - `demo/`: one page per use case, on dummy data (`demo/dummy.js` lists the
@@ -546,7 +546,7 @@ the three files. A theme has no code of its own.
   `<template data-part>` elements listed under
   [Your own markup](#your-own-markup-for-developers). They are the same for a
   theme as for a page's own markup.
-- `{key}` is a text from `src/texts/`, in the language of the page.
+- `{key}` is an i18n key from `src/i18n/`, shown in the language of the page.
 - The pieces carry the `part` names listed under
   [Make it yours](#make-it-yours), so that a page can restyle them.
 
@@ -574,7 +574,7 @@ fetched again.
 Then:
 
 1. `npm test` builds the widget and checks that the theme has its three
-   files, its steps and its parts, and that every text it names exists.
+   files, its steps and its parts, and that every i18n key it names exists.
 2. Add it to `demo/themes.html` and to the list of themes under
    [Make it yours](#make-it-yours).
 

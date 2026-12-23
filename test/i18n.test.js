@@ -1,37 +1,37 @@
-// The texts and the themes that use them. Run with: npm test
+// The i18n and the themes that use it. Run with: npm test
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
 const src = name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
-const texts = {};
-for (const file of fs.readdirSync(path.join(__dirname, '../src/texts')).filter(name => name.endsWith('.json'))) {
-  texts[file.replace('.json', '')] = JSON.parse(src('texts/' + file));
+const i18n = {};
+for (const file of fs.readdirSync(path.join(__dirname, '../src/i18n')).filter(name => name.endsWith('.json'))) {
+  i18n[file.replace('.json', '')] = JSON.parse(src('i18n/' + file));
 }
-const keys = Object.keys(texts.en).sort();
+const keys = Object.keys(i18n.en).sort();
 // Every folder in src/themes/ is a theme
 const themes = fs.readdirSync(path.join(__dirname, '../src/themes'), {withFileTypes: true}).filter(entry => entry.isDirectory()).map(entry => entry.name);
 const has = file => fs.existsSync(path.join(__dirname, '../src', file));
 
-test('every language has every text', () => {
-  for (const lang of Object.keys(texts)) {
-    assert.deepEqual(Object.keys(texts[lang]).sort(), keys, lang);
-    for (const key of keys) assert.ok(texts[lang][key].trim(), lang + '.' + key);
+test('every language has every i18n key', () => {
+  for (const lang of Object.keys(i18n)) {
+    assert.deepEqual(Object.keys(i18n[lang]).sort(), keys, lang);
+    for (const key of keys) assert.ok(i18n[lang][key].trim(), lang + '.' + key);
   }
 });
 
 // {count} and {date} are filled in by the script, whatever the language
 test('every language fills in what English fills in', () => {
   const filled = text => (text.match(/\{\w+\}/g) || []).sort();
-  for (const lang of Object.keys(texts)) {
-    for (const key of keys) assert.deepEqual(filled(texts[lang][key]), filled(texts.en[key]), lang + '.' + key);
+  for (const lang of Object.keys(i18n)) {
+    for (const key of keys) assert.deepEqual(filled(i18n[lang][key]), filled(i18n.en[key]), lang + '.' + key);
   }
 });
 
-test('every text a theme names exists', () => {
+test('every i18n key a theme names exists', () => {
   for (const name of themes) {
-    for (const [, key] of src('themes/' + name + '/booking.html').matchAll(/\{(\w+)\}/g)) assert.ok(key in texts.en, name + ': {' + key + '}');
+    for (const [, key] of src('themes/' + name + '/booking.html').matchAll(/\{(\w+)\}/g)) assert.ok(key in i18n.en, name + ': {' + key + '}');
   }
 });
 

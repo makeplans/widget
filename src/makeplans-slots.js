@@ -37,11 +37,11 @@ class MakeplansSlots extends HTMLElement {
     var cfg = bookingConfig(this);
     var language = bookingLanguage(this);
     var list = null; // the ready-made row
-    var texts;
+    var i18n;
 
     if (!template) {
       if (typeof bookingTheme === 'undefined') return console.error('<makeplans-slots> has no <template>, and this build of the widget has no theme.');
-      texts = bookingTexts(language);
+      i18n = bookingI18n(language);
       var root = this.attachShadow({mode: 'open'});
       root.innerHTML = '<div class="mt" part="slots"></div>';
       list = root.firstElementChild;
@@ -89,8 +89,8 @@ class MakeplansSlots extends HTMLElement {
       self.shown = stamps;
       if (bar) bar.hidden = !picked.length;
       if (list) {
-        if (picked.length) list.replaceChildren.apply(list, picked.concat(link(null, texts.more)));
-        else list.textContent = events ? texts.no_events : texts.full;
+        if (picked.length) list.replaceChildren.apply(list, picked.concat(link(null, i18n.more)));
+        else list.textContent = events ? i18n.no_events : i18n.full;
         return;
       }
       self.querySelectorAll('span, [data-booking-slot]').forEach(function(old) { old.remove(); });
@@ -103,7 +103,7 @@ class MakeplansSlots extends HTMLElement {
     store.views.push(this);
     store.load(cfg).then(this.render, function() {
       if (bar) bar.hidden = true;
-      if (list) list.textContent = texts.load_error;
+      if (list) list.textContent = i18n.load_error;
     });
     document.addEventListener('makeplans-booking:confirmed', this.booked);
   }
