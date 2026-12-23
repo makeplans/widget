@@ -203,7 +203,7 @@ form .bk-summary {
   background: currentColor;
   border-radius: 50%;
 }
-.bk-times {
+.bk-slotlist {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -219,13 +219,13 @@ form .bk-summary {
   padding: 3px;
   overflow: auto;
 }
-.bk-times .bk-slots {
+.bk-slotlist .bk-slots {
   grid-template-columns: minmax(0, 1fr);
 }
-.bk-times .bk-group:last-child {
+.bk-slotlist .bk-group:last-child {
   margin-bottom: 0;
 }
-.bk-times .mb-go {
+.bk-slotlist .mb-go {
   margin-top: auto;
 }
 .mb-skeleton .bk-days {
@@ -257,7 +257,7 @@ form .bk-summary {
   .bk-scroll {
     max-height: none;
   }
-  .bk-times .bk-slots {
+  .bk-slotlist .bk-slots {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .mb-skeleton .bk-slots {

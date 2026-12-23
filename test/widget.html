@@ -396,7 +396,7 @@
           assert(roots[1] && roots[1].querySelector('.mb-card [data-step="time"]'), 'draws the default theme for a name there is no theme of');
           assert(getComputedStyle(roots[0].querySelector('.mb-sr')).position === 'absolute' && getComputedStyle(roots[0].querySelector('.mb-card')).maxWidth === '430px', 'with the styles all themes share, and its own');
           var times = stage.querySelector('makeplans-slots').shadowRoot;
-          assert(times && getComputedStyle(times.querySelector('.mt')).display === 'flex', 'and the times in the default theme too');
+          assert(times && getComputedStyle(times.querySelector('.mb-slots')).display === 'flex', 'and the times in the default theme too');
           assert(warned.length === 1 && warned[0].indexOf('nowhere') > 0 && warned[0].indexOf('san-francisco') > 0, 'and says so once: ' + warned.join(' | '));
         } finally {
           console.warn = warn;
@@ -2020,7 +2020,7 @@
         var all = Array.from(stage.querySelectorAll('makeplans-slots'));
         await wait(300);
         var pills = function(el) { return Array.from(el.shadowRoot.querySelectorAll('button')).map(function(b) { return b.textContent; }); };
-        assert(pills(all[0]).pop() === 'Plus d\'horaires' && all[0].shadowRoot.querySelector('.mt').lang === 'fr', 'in French: ' + pills(all[0]).join(' | '));
+        assert(pills(all[0]).pop() === 'Plus d\'horaires' && all[0].shadowRoot.querySelector('.mb-slots').lang === 'fr', 'in French: ' + pills(all[0]).join(' | '));
         assert(pills(all[2]).pop() === 'More times', 'beside one in the page\'s language');
         assert(!/AM|PM/i.test(pills(all[1])[0]) && /AM|PM/i.test(pills(all[2])[0]), 'en-GB writes the time with 24 hours, en with 12: ' + pills(all[1])[0] + ' | ' + pills(all[2])[0]);
       }

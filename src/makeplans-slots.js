@@ -43,7 +43,7 @@ class MakeplansSlots extends HTMLElement {
       if (typeof bookingTheme === 'undefined') return console.error('<makeplans-slots> has no <template>, and this build of the widget has no theme.');
       i18n = bookingI18n(language);
       var root = this.attachShadow({mode: 'open'});
-      root.innerHTML = '<div class="mt" part="slots"></div>';
+      root.innerHTML = '<div class="mb-slots" part="slots"></div>';
       list = root.firstElementChild;
       bookingSpeak(list, language);
       bookingStyles(root, bookingTheme.schemes + bookingThemeOf(this).slots);
@@ -58,7 +58,7 @@ class MakeplansSlots extends HTMLElement {
         el.type = 'button';
         el.setAttribute('part', slot ? 'slot' : 'more');
         el.setAttribute('data-booking-open', '');
-        if (!slot) el.className = 'mt-more';
+        if (!slot) el.className = 'mb-slots-more';
       }
       el.textContent = text;
       if (slot) el.setAttribute('data-booking-slot', slot.id);

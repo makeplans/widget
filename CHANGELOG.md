@@ -5,6 +5,21 @@ page with the widget on it can notice. Before 1.0 a new minor version (0.5,
 0.6) can change names a page has written; those changes are listed first,
 under "Changed names", with what to write now.
 
+## 0.6.1
+
+23 December 2026
+
+Changed names:
+
+- The event `makeplans-booking:time`, which fires when the visitor chooses
+  a time, is `makeplans-booking:slot`. It was the one name 0.6.0 left as
+  it was when a free time became a slot in what a page writes.
+
+New:
+
+- The demos show the choice of provider: two cases on "What the widget
+  handles for you", beside the one on the page with several resources.
+
 ## 0.6.0
 
 23 December 2026

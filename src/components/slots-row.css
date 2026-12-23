@@ -1,7 +1,7 @@
 /* Standard component: the row of <makeplans-slots>, the next free times as
    pills. Colours and corners are the variables from schemes.css. For a
    theme's slots.css. */
-.mt {
+.mb-slots {
   display: flex;
   flex-wrap: wrap;
   gap: .4rem;
@@ -32,7 +32,7 @@ button:focus-visible {
   outline: 2px solid var(--mb-accent);
   outline-offset: 2px;
 }
-.mt-more:not(:hover, :focus-visible) {
+.mb-slots-more:not(:hover, :focus-visible) {
   background: none;
   border-style: dashed;
 }
@@ -42,14 +42,14 @@ i {
   height: 2.1rem;
   background: var(--mb-soft);
   border-radius: 999px;
-  animation: mt-pulse 1.2s ease-in-out infinite alternate;
+  animation: mb-slots-pulse 1.2s ease-in-out infinite alternate;
 }
 @media (pointer: coarse) {
   button {
     padding-block: .6rem;
   }
 }
-@keyframes mt-pulse {
+@keyframes mb-slots-pulse {
   to { opacity: .45; }
 }
 @media (prefers-reduced-motion: reduce) {

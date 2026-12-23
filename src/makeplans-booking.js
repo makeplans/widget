@@ -142,7 +142,7 @@
 //
 // Fires makeplans-booking:open, :category, :service and :provider (one was
 // chosen, with detail.categoryId, detail.serviceId and detail.resourceId,
-// which is null for any), :time and :booked (bubbling), and
+// which is null for any), :slot and :booked (bubbling), and
 // makeplans-booking:confirmed on the document once the booking is confirmed
 // (not while it awaits payment or approval), with detail.serviceId and
 // detail.resourceId, and makeplans-booking:zone on the document when the
@@ -357,11 +357,11 @@ function bookingZoneOption(name) {
 }
 
 // What the widgets on a page share. The free times of a service are fetched
-// once (bookingTimes), there is one client per account (bookingClients), and
+// once (bookingSlots), there is one client per account (bookingClients), and
 // one store per account, service and resource: <makeplans-booking> and
 // <makeplans-slots> elements for the same thing show the same times, and a
 // time chosen or a field filled in one shows in the others.
-var bookingTimes = {};
+var bookingSlots = {};
 var bookingClients = {};
 var bookingStores = {};
 // What the visitor has typed, by field name: kept for every widget on the
@@ -653,7 +653,7 @@ function bookingStoreFor(cfg) {
         });
         this.request.catch(function() {
           store.request = null;
-          delete bookingTimes[times];
+          delete bookingSlots[times];
         });
         this.limits(cfg);
         // The resource's name, for [data-resource], unless the list of providers has said
@@ -667,7 +667,7 @@ function bookingStoreFor(cfg) {
     // The service's times from the API, asked for once
     fetch: function(cfg) {
       var times = this.key();
-      if (!bookingTimes[times]) {
+      if (!bookingSlots[times]) {
         // The API reads from and to as days in the account's zone, and the
         // days offered are those of the zone shown. Either can be a day or
         // two from the day it is here, so two days more are asked for at
@@ -680,9 +680,9 @@ function bookingStoreFor(cfg) {
         to.setDate(to.getDate() + cfg.daysAhead + 2);
         var range = {from: from, to: to};
         if (this.count) range.count = this.count;
-        bookingTimes[times] = bookingClient(cfg).slots(cfg.service, range);
+        bookingSlots[times] = bookingClient(cfg).slots(cfg.service, range);
       }
-      return bookingTimes[times];
+      return bookingSlots[times];
     },
 
     // How many the service is booked for, where it is for more than one, and
@@ -831,7 +831,7 @@ function bookingStoreFor(cfg) {
     // Fetches the times again, for every widget that shows them
     reload: function() {
       var store = this;
-      delete bookingTimes[this.key()];
+      delete bookingSlots[this.key()];
       delete bookingEvents[bookingEventsKey(this.cfg)];
       this.request = null;
       this.next = undefined;
@@ -1737,7 +1737,7 @@ class MakeplansBooking extends HTMLElement {
     var slot = this.store.slots.find(function(s) { return s.id === timestamp; });
     this.store.set({slot: slot});
     if (this.store.kind === 'event') this.dispatchEvent(new CustomEvent('makeplans-booking:event', {bubbles: true, detail: {eventId: slot.raw.id}}));
-    else this.dispatchEvent(new CustomEvent('makeplans-booking:time', {bubbles: true}));
+    else this.dispatchEvent(new CustomEvent('makeplans-booking:slot', {bubbles: true}));
   }
 
   go(step) {
@@ -2374,12 +2374,12 @@ class MakeplansBooking extends HTMLElement {
     var list = this.part('slots');
     if (!this.tallest) {
       this.tallest = Math.max.apply(null, days.map(function(day) {
-        self.renderTimes(day, null);
+        self.renderSlots(day, null);
         return list.offsetHeight;
       }));
       list.style.minHeight = this.tallest ? this.tallest + 'px' : '';
     }
-    this.renderTimes(this.day, slot);
+    this.renderSlots(this.day, slot);
 
     var go = this.part('continue');
     go.disabled = !slot;
@@ -2415,7 +2415,7 @@ class MakeplansBooking extends HTMLElement {
   }
 
   // The times of a day: morning and afternoon, each a heading and a grid
-  renderTimes(day, slot) {
+  renderSlots(day, slot) {
     var self = this;
     var slots = this.store.slots.filter(function(s) { return s.day === day; });
     var groups = [

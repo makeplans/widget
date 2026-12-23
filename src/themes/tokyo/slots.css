@@ -4,7 +4,7 @@
 @import "../../components/slots-row.css";
 
 /* The next one is the one to take */
-button:first-child:not(.mt-more) {
+button:first-child:not(.mb-slots-more) {
   color: var(--mb-on-accent);
   background: var(--mb-accent);
   border-color: var(--mb-accent);

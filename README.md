@@ -17,6 +17,7 @@ API key, no server of your own.
 | To show the next free times | [The next free times](#the-next-free-times) |
 | It to look like your site | [Make it yours](#make-it-yours) |
 | Several rooms, people or services on one page | [Several resources or services](#several-resources-or-services) |
+| The visitor to choose who they book | [Letting the visitor choose the provider](#letting-the-visitor-choose-the-provider) |
 | Full control of the HTML and CSS | [Your own markup](#your-own-markup-for-developers) |
 
 Every case has a demo page with the code to copy:
@@ -218,7 +219,7 @@ names who it was. Where the account has its own word for a resource
 The visitor is not asked where the page has already said: with
 `resource-id`, in a popup opened by a link with `data-booking-resource-id`,
 or with `provider="none"`, for a page that shows each provider itself.
-Demo: `demo/resources.html`.
+Demos: `demo/resources.html` and `demo/cases.html`.
 
 This needs the service's settings from the Makeplans API. Until the API
 gives them, the widget is as before: any free provider, or the one
@@ -502,7 +503,7 @@ each time is made from.
 
 On the element, bubbling: `makeplans-booking:open`, `:category`, `:service`
 and `:provider` (the visitor chose one, with `event.detail.categoryId`,
-`serviceId` and `resourceId`, which is `null` for any), `:time` (a time was chosen), `:event` (an event was chosen, with `event.detail.eventId`) and `:booked` (the booking was made, not yet confirmed). On
+`serviceId` and `resourceId`, which is `null` for any), `:slot` (a time was chosen), `:event` (an event was chosen, with `event.detail.eventId`) and `:booked` (the booking was made, not yet confirmed). On
 `document`: `makeplans-booking:confirmed`, once the booking is confirmed (not
 while it awaits payment or approval), with `event.detail.serviceId`,
 `resourceId` and, for an event, `eventId`. Use them for analytics. Also on `document`:
@@ -557,7 +558,8 @@ page is this README in a layout of its own.
 - `demo/`: one page per use case, on dummy data (`demo/dummy.js` lists the
   cases it can show). `demo/cases.html` shows the cases side by side: an
   account with its own booking form, terms to accept, a service for several
-  with prices by the time, full days, and refused and lapsed bookings.
+  with prices by the time, the choice of provider, full days, and refused
+  and lapsed bookings.
   `demo/events.html` has the services with events, `demo/calendar.html` a
   week and a month of them.
 
@@ -635,7 +637,7 @@ itself leaves the set and imports the components it still wants one by one:
 | `events.css` | A service's events as a list. |
 | `calendar.css` | A service's events as a calendar of a week or a month. |
 | `days.css` | The days as a strip of five. |
-| `times.css` | The times of a day in a grid, morning and afternoon. |
+| `slots-grid.css` | The times of a day in a grid, morning and afternoon. |
 | `buttons.css` | The button that moves the booking on, and the smaller ones. |
 | `form.css` | The fields of the form. |
 | `done.css` | The confirmation, in every state a booking can be in. |
@@ -682,7 +684,8 @@ once.
   for a checkbox
 
 **`slots.css`** styles the row of `<makeplans-slots>`, whose markup the code
-writes: `.mt` around a `button` for each time, the last of them `.mt-more`,
+writes: `.mb-slots` around a `button` for each time, the last of them
+`.mb-slots-more`,
 and an `i` for each time while they load.
 
 In both stylesheets the colours, corners, shadow and heading font are the
@@ -720,6 +723,7 @@ not read.
 | `<makeplans-times>` | `<makeplans-slots>` |
 | `::part(time)` and `::part(times)` on it | `::part(slot)` and `::part(slots)` |
 | `data-booking-time` | `data-booking-slot` |
+| The event `makeplans-booking:time` | `makeplans-booking:slot` (from 0.6.1) |
 | `data-times`, in `template[data-part="group"]` | `data-group-slots` |
 
 Until `theme="dark"` is changed, the widget is shown in the light scheme,
