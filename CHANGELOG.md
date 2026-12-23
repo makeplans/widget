@@ -5,7 +5,27 @@ page with the widget on it can notice. Before 1.0 a new minor version (0.5,
 0.6) can change names a page has written; those changes are listed first,
 under "Changed names", with what to write now.
 
-## Unreleased
+## 0.6.0
+
+23 December 2026
+
+The widget takes the names Makeplans uses. The old names are not read:
+[Moving from 0.5](README.md#moving-from-05)
+has them side by side.
+
+Changed names:
+
+- `theme` is now the whole look of the widget, its markup and layout, and a
+  theme has the name of the city it was designed in. The first is
+  `san-francisco`, the look the widget has had all along. It was
+  `template="steps"`.
+- A set of colours is a scheme: `theme="dark"` is `scheme="dark"`, and the
+  same for `light`, `auto`, `warm` and `mono`.
+- `<makeplans-times>` is `<makeplans-slots>`, with the parts `slot` and
+  `slots` where it had `time` and `times`. `data-booking-time` is
+  `data-booking-slot`. What the visitor reads still says "times".
+- In a page's own markup, `data-times` in the `group` part is
+  `data-group-slots`.
 
 Changed for widgets already on a page:
 
@@ -38,31 +58,6 @@ New:
   a `provider` template part, `<select data-provider-select>` in an element
   marked `data-provider`, and `data-provider-name` for the account's own
   word for a provider. The parts `provider` and `providers` for `::part()`.
-
-## 0.6.0
-
-23 December 2026
-
-The widget takes the names Makeplans uses. The old names are not read:
-[Moving from 0.5](README.md#moving-from-05)
-has them side by side.
-
-Changed names:
-
-- `theme` is now the whole look of the widget, its markup and layout, and a
-  theme has the name of the city it was designed in. The first is
-  `san-francisco`, the look the widget has had all along. It was
-  `template="steps"`.
-- A set of colours is a scheme: `theme="dark"` is `scheme="dark"`, and the
-  same for `light`, `auto`, `warm` and `mono`.
-- `<makeplans-times>` is `<makeplans-slots>`, with the parts `slot` and
-  `slots` where it had `time` and `times`. `data-booking-time` is
-  `data-booking-slot`. What the visitor reads still says "times".
-- In a page's own markup, `data-times` in the `group` part is
-  `data-group-slots`.
-
-New:
-
 - Three more themes. `copenhagen` shows the month as a calendar with the
   times of the chosen day beside it, `tokyo` has the next free time in a
   band over the days and keeps the steps on the page, and `berlin` is a
