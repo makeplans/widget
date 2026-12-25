@@ -1,6 +1,6 @@
 {
   "name": "@makeplans/widget",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Booking widget for the Makeplans public API, as a web component",
   "keywords": ["makeplans", "booking", "appointments", "scheduling", "widget", "web-component"],
   "homepage": "https://widget.makeplans.com",
@@ -11,7 +11,9 @@
   "main": "dist/makeplans-widget.js",
   "exports": {
     ".": "./dist/makeplans-widget.js",
-    "./core": "./dist/makeplans-widget.core.js"
+    "./core": "./dist/makeplans-widget.core.js",
+    "./src/schemes.css": "./src/schemes.css",
+    "./src/components/*.css": "./src/components/*.css"
   },
   "unpkg": "dist/makeplans-widget.js",
   "jsdelivr": "dist/makeplans-widget.js",

@@ -22,7 +22,9 @@
   .bk-service[aria-current="true"],
   .bk-service-row:has(> .bk-service[aria-current="true"]),
   .bk-day[aria-checked="true"],
-  .bk-slot[aria-checked="true"] {
+  .bk-day[aria-pressed="true"],
+  .bk-slot[aria-checked="true"],
+  .bk-slot[aria-pressed="true"] {
     outline: 3px solid Highlight;
     outline-offset: -3px;
   }

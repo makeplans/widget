@@ -44,14 +44,16 @@
 .bk-slot small:empty {
   display: none;
 }
-.bk-slot[aria-checked="true"] small {
+.bk-slot[aria-checked="true"] small,
+.bk-slot[aria-pressed="true"] small {
   color: inherit;
   opacity: .85;
 }
 .bk-slot:hover {
   border-color: var(--mb-accent);
 }
-.bk-slot[aria-checked="true"] {
+.bk-slot[aria-checked="true"],
+.bk-slot[aria-pressed="true"] {
   font-weight: 600;
   color: var(--mb-on-accent);
   background: var(--mb-accent);

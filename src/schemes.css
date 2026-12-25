@@ -1,8 +1,14 @@
 /* Schemes: the colours, corners, shadow and heading font of the themed widget,
    as variables that every theme's styles are written with. A scheme is one
    block here; it changes no layout. A page can also set any variable on the
-   element (makeplans-booking { --mb-accent: #0a7; }). */
-:host {
+   element (makeplans-booking { --mb-accent: #0a7; }).
+
+   The same variables on a page with no widget: each block is also for the
+   page's root element, where data-mb-scheme on <html> chooses the scheme.
+   The widget's own :host rules set every variable again, so a page that has
+   both is as before inside the widget. */
+:host,
+:root {
   --mb-accent: #2f5bea;      /* the chosen day and time, links, focus */
   --mb-on-accent: #fff;
   --mb-action: var(--mb-accent); /* the button that moves the booking on */
@@ -22,10 +28,13 @@
   --mb-backdrop: rgba(15, 20, 35, .55);
   --mb-heading-font: inherit;
 
-  display: block;
   color-scheme: light;
 }
-:host([scheme="dark"]) {
+:host {
+  display: block;
+}
+:host([scheme="dark"]),
+:root[data-mb-scheme="dark"] {
   --mb-accent: #8fb0ff;
   --mb-on-accent: #0e1424;
   --mb-bg: #181b22;
@@ -42,7 +51,8 @@
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
-  :host([scheme="auto"]) {
+  :host([scheme="auto"]),
+  :root[data-mb-scheme="auto"] {
     --mb-accent: #8fb0ff;
     --mb-on-accent: #0e1424;
     --mb-bg: #181b22;
@@ -59,7 +69,8 @@
     color-scheme: dark;
   }
 }
-:host([scheme="warm"]) {
+:host([scheme="warm"]),
+:root[data-mb-scheme="warm"] {
   --mb-accent: #bb4e45;
   --mb-action: #f2c14e;
   --mb-on-action: #3d261b;
@@ -73,7 +84,8 @@
   --mb-backdrop: rgba(60, 25, 20, .55);
   --mb-heading-font: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
 }
-:host([scheme="mono"]) {
+:host([scheme="mono"]),
+:root[data-mb-scheme="mono"] {
   --mb-accent: #111;
   --mb-soft: #f2f2f2;
   --mb-text: #111;

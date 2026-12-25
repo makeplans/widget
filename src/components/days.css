@@ -52,13 +52,15 @@
   display: block;
   font-size: 1.05rem;
 }
-.bk-day[aria-checked="true"] small {
+.bk-day[aria-checked="true"] small,
+.bk-day[aria-pressed="true"] small {
   opacity: 1;
 }
 .bk-day:hover {
   border-color: var(--mb-accent);
 }
-.bk-day[aria-checked="true"] {
+.bk-day[aria-checked="true"],
+.bk-day[aria-pressed="true"] {
   color: var(--mb-on-accent);
   background: var(--mb-accent);
 }

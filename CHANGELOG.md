@@ -5,11 +5,32 @@ page with the widget on it can notice. Before 1.0 a new minor version (0.5,
 0.6) can change names a page has written; those changes are listed first,
 under "Changed names", with what to write now.
 
+## 0.6.2
+
+24 December 2026
+
+For a project that loads the widget's stylesheets from the package, as the
+Makeplans booking site does. A page with the widget on it notices nothing.
+
+New:
+
+- `src/schemes.css` sets its variables on a page too, not only in the
+  widget. The page has the light scheme, or the one `data-mb-scheme` on
+  `<html>` names: `dark`, `auto`, `warm` or `mono`.
+- `src/schemes.css` and the files in `src/components/` are named in the
+  package's `exports`. A file that gets a new name is from now on listed
+  under "Changed names".
+- A chosen day or slot has its look as a toggle button too
+  (`aria-pressed="true"`), beside the radio button the widget has
+  (`aria-checked="true"`).
+
 ## 0.6.1
 
 23 December 2026
 
 Changed names:
+
+- The stylesheet `src/components/times.css` is `slots-grid.css`.
 
 - The event `makeplans-booking:time`, which fires when the visitor chooses
   a time, is `makeplans-booking:slot`. It was the one name 0.6.0 left as

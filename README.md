@@ -149,6 +149,20 @@ set. The full list is at the top of `src/schemes.css`:
 makeplans-booking { --mb-radius: 4px; --mb-action: #ffd24a; --mb-on-action: #222; }
 ```
 
+**The schemes on a page of your own.** A project that installs the package
+can load `src/schemes.css` in its own stylesheet, for a page that is to look
+like the widget without being it. The variables are then on the page's root
+element. The page has the light scheme, or the one `<html>` names:
+
+```html
+<html data-mb-scheme="dark">
+```
+
+The values are `dark`, `auto`, `warm` and `mono`. A colour of your own is
+set on the same element (`:root { --mb-accent: #0a7d5a; }`), so that the
+button that moves a booking on follows it. The widget on such a page is as
+before: it sets every variable itself.
+
 **Restyle single pieces.** Your page's CSS does not reach inside the widget,
 except for the pieces it names:
 
@@ -648,7 +662,15 @@ itself leaves the set and imports the components it still wants one by one:
 
 A component styles the class names the themes' markup uses (`bk-…`,
 `mb-…`), so a theme that imports one keeps those names in its
-`booking.html`. `@import` names a file beside the one that has the line;
+`booking.html`. A chosen day or slot is styled as a radio button
+(`aria-checked="true"`), which it is in the widget, and as a toggle button
+(`aria-pressed="true"`), for markup where several can be chosen.
+
+Another project can load `src/schemes.css` and the files in
+`src/components/` from the package, as the Makeplans booking site does:
+they are named in `exports` in `package.json`. A file that gets a new name
+is listed under "Changed names" in `CHANGELOG.md`, and
+`test/styles.test.js` fails until its list has the name. `@import` names a file beside the one that has the line;
 the build writes it in, and a file many themes import is in the built script
 once.
 
